@@ -18,8 +18,8 @@ const BASE = "id, nombre, tipo, diseno, precio, precio_anterior, etiqueta, activ
 export default async function Productos({ searchParams }: PageProps<"/admin/productos">) {
   const { tanda } = await searchParams;
   const { supabase } = await requireAdmin();
-  const [completo, { data: stock }, { data: lotes }, packsRes, { data: espera }, categorias, { data: fichas }] = await Promise.all([
-    supabase.from("productos").select(`${BASE}, verbo, descripcion, foto_path`).order("orden"),
+  const [completo, { data: stock }, { data: lotes }, packsRes, { data: espera }, categorias, { data: fichas }, { data: colores }] = await Promise.all([
+    supabase.from("productos").select(`${BASE}, verbo, descripcion, foto_path`).order("orden").order("nombre"),
     supabase.from("v_stock").select("producto_id, disponibles"),
     supabase
       .from("lotes")
@@ -31,6 +31,7 @@ export default async function Productos({ searchParams }: PageProps<"/admin/prod
     categoriasDeProductos(supabase),
     // Aparte: frase y medidas de la ficha llegan con la migración 0012; sin ella, la pantalla anda igual.
     supabase.from("productos").select("id, frase, medidas"),
+    supabase.from("colores").select("id, nombre").order("orden"),
   ]);
   const fichaDe = new Map((fichas ?? []).map((f) => [f.id as string, { frase: (f.frase as string | null) ?? null, medidas: (f.medidas as string | null) ?? null }]));
   // Sin la migración 0006 (fotos, packs, lista de espera) la pantalla sigue andando con lo de siempre.
@@ -85,7 +86,7 @@ export default async function Productos({ searchParams }: PageProps<"/admin/prod
           <p className="font-caption-italic text-caption-italic text-on-surface-variant">Lo que cambies acá se ve en la tienda online.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2 self-start md:self-auto">
-          {!sinMigracion && <NuevoProducto categorias={categorias.lista} puedeCrearCategoria={categorias.disponibles} />}
+          {!sinMigracion && <NuevoProducto colores={colores ?? []} categorias={categorias.lista} puedeCrearCategoria={categorias.disponibles} />}
           <button
             form="catalogo"
             className="flex items-center gap-1.5 rounded-full bg-surface-container-high px-4 py-1.5 font-label-md text-label-md uppercase tracking-widest text-on-surface shadow-sm transition-all hover:bg-surface-dim"

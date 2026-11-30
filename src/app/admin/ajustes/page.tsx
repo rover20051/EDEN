@@ -8,7 +8,7 @@ import { SOCIOS } from "@/lib/textos";
 import { mpConfigurado } from "@/lib/mercadopago";
 import { naveConfigurado } from "@/lib/nave";
 import { pasarelaElegida } from "@/lib/pagos";
-import { EditarAdmin, FormAjustes, FormPasarela } from "./forms";
+import { EditarAdmin, FormAjustes, FormColor, FormPasarela } from "./forms";
 
 const PREVIA = "/admin/ajustes/mensajes?plantilla=";
 const MAILS = [
@@ -32,7 +32,7 @@ const cabecera = (rotulo: string, titulo: string, icono: string, ayuda?: string)
 
 export default async function Ajustes() {
   const { supabase } = await requireAdmin();
-  const [{ data: ajustes }, { data: admins }, { data: productos }, { data: envios }, barra] = await Promise.all([
+  const [{ data: ajustes }, { data: admins }, { data: productos }, { data: envios }, barra, { data: colores }] = await Promise.all([
     supabase.from("ajustes").select("alias_transferencia, email_contacto, whatsapp_contacto, precio_set").eq("id", 1).single(),
     supabase.from("admins").select("email, nombre, socio").order("nombre"),
     supabase.from("productos").select("tipo, precio").eq("activo", true),
@@ -40,6 +40,7 @@ export default async function Ajustes() {
     supabase.from("ajustes").select("envio_tarifas, envio_gratis_desde").eq("id", 1).maybeSingle(),
     // Aparte: el aviso de la barra llega con la migración 0012. Sin ella el campo no aparece.
     supabase.from("ajustes").select("aviso_barra").eq("id", 1).maybeSingle(),
+    supabase.from("colores").select("id, nombre, hex").order("orden"),
   ]);
   const pasarelaActual = await pasarelaElegida(); // null: la migración 0013 todavía no corrió
   const pasarelas = [
@@ -126,6 +127,16 @@ export default async function Ajustes() {
               ))}
             </div>
             <p className="font-caption-italic text-[12px] italic text-outline">Son las únicas cuentas: no se pueden crear más.</p>
+          </article>
+
+          <article className={tarjeta}>
+            {cabecera("Catálogo", "Colores", "palette", "Los que se eligen en la web para cada Biblia y Journal.")}
+            <div className="flex flex-col gap-1.5">
+              {(colores ?? []).map((c) => (
+                <FormColor key={c.id} c={c} />
+              ))}
+              <FormColor />
+            </div>
           </article>
         </div>
 

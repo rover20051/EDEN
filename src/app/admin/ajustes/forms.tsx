@@ -1,7 +1,7 @@
 "use client";
 
 import { startTransition, useActionState, useState } from "react";
-import { editarAdmin, guardarAjustes, guardarPasarela, type Resultado } from "@/app/admin/actions";
+import { editarAdmin, guardarAjustes, guardarColor, guardarPasarela, type Resultado } from "@/app/admin/actions";
 import { Mensaje } from "@/components/accion";
 import { ars } from "@/lib/format";
 
@@ -227,5 +227,26 @@ export function EditarAdmin({ a }: { a: { email: string; nombre: string; socio: 
         </form>
       )}
     </>
+  );
+}
+
+/** Un color de las Biblias y Journals (sin `c`, el alta de uno nuevo). */
+export function FormColor({ c }: { c?: { id: string; nombre: string; hex: string } }) {
+  const { estado, onSubmit, pendiente } = useForm(guardarColor);
+  return (
+    <form onSubmit={onSubmit} className="flex flex-col gap-1.5 rounded-2xl bg-surface-container p-space-sm">
+      <input type="hidden" name="id" value={c?.id ?? ""} />
+      <div className="flex flex-wrap items-center gap-space-sm">
+        <input name="hex" type="color" defaultValue={c?.hex ?? "#6E412C"} aria-label="Tono" className="h-8 w-10 shrink-0 cursor-pointer rounded-lg border-0 bg-transparent p-0" />
+        <input name="nombre" required defaultValue={c?.nombre} aria-label="Nombre del color" placeholder={c ? "Nombre" : "Color nuevo"} className={`${chico} min-w-0 flex-1`} />
+        <button
+          disabled={pendiente}
+          className="whitespace-nowrap rounded-full bg-primary px-3 py-1.5 font-label-md text-label-md uppercase tracking-wider text-surface transition-all hover:bg-primary-container disabled:opacity-50"
+        >
+          {pendiente ? "…" : c ? "Guardar" : "+ Agregar"}
+        </button>
+      </div>
+      <Mensaje estado={estado} />
+    </form>
   );
 }

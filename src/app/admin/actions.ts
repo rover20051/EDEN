@@ -317,6 +317,38 @@ export async function guardarPasarela(_prev: Resultado | null, form: FormData): 
   return ok(`Desde ahora la tarjeta se cobra con ${pasarela === "nave" ? "Nave" : "Mercado Pago"}`);
 }
 
+const colorSchema = z.object({
+  id: z.string().trim().max(30),
+  nombre: z.string().trim().min(2, "Falta el nombre del color").max(30, "El nombre es muy largo").refine((v) => !v.includes("·"), "El nombre no puede llevar «·»"),
+  hex: z.string().regex(/^#[0-9A-Fa-f]{6}$/, "Elegí el color"),
+});
+
+/** Crea un color, o cambia el nombre y el tono de uno que ya está (los productos de ese color toman el nombre nuevo). */
+export async function guardarColor(_prev: Resultado | null, form: FormData): Promise<Resultado> {
+  const parsed = colorSchema.safeParse({ id: String(form.get("id") ?? ""), nombre: form.get("nombre"), hex: form.get("hex") });
+  if (!parsed.success) return fallo(parsed.error.issues[0]?.message ?? "Datos inválidos");
+  const { supabase } = await requireAdmin();
+  const { id, nombre, hex } = parsed.data;
+
+  if (!id) {
+    const nuevo = nombre.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+    const { data: ultimo } = await supabase.from("colores").select("orden").order("orden", { ascending: false }).limit(1).maybeSingle();
+    const { error } = await supabase.from("colores").insert({ id: nuevo, nombre, hex, orden: (ultimo?.orden ?? 0) + 1 });
+    if (error) return fallo(error.code === "23505" ? "Ya hay un color con ese nombre" : error.message);
+    revalidatePath("/admin", "layout");
+    return ok("Color agregado. Para venderlo, creá en Productos cada diseño en ese color.");
+  }
+
+  const { error } = await supabase.from("colores").update({ nombre, hex }).eq("id", id);
+  if (error) return fallo(error.message);
+  const { data: productos } = await supabase.from("productos").select("id, nombre").eq("color", id);
+  for (const p of productos ?? []) {
+    await supabase.from("productos").update({ nombre: `${p.nombre.split(" · ")[0]} · ${nombre}` }).eq("id", p.id);
+  }
+  revalidatePath("/admin", "layout");
+  return ok("Guardado");
+}
+
 const adminSchema = z.object({
   email: z.email("Mail inválido").transform((e) => e.toLowerCase()),
   nombre: z.string().trim().min(1, "Falta el nombre"),

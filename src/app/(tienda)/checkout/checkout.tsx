@@ -371,6 +371,7 @@ export function Checkout({
       medio_pago: medio,
       cupon: cupon && !cuponFaltaMinimo ? cupon.codigo : undefined,
       regalo: regalo ? { para: texto("regalo_para"), mensaje: texto("regalo_mensaje") } : undefined,
+      novedades: texto("novedades") === "on",
       items: lineas.map((l) => ({ slug: l.slug, cantidad: l.cantidad })),
       web: texto("web"),
     };
@@ -549,6 +550,10 @@ export function Checkout({
               <p className="-mt-3 text-base italic text-tenue">Si lo mandamos directo a esa persona, poné su dirección en Envío.</p>
             </div>
           )}
+          <label className="mt-5 flex cursor-pointer items-start gap-4 px-4">
+            <input type="checkbox" name="novedades" className="mt-1.5 h-4 w-4 accent-tinta" />
+            <span className="text-base text-tenue">Quiero recibir las cartas y novedades de Edén por mail.</span>
+          </label>
         </section>
 
         <Capitulo num="III." titulo="Pago">

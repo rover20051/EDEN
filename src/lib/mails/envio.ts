@@ -168,7 +168,7 @@ export async function mandarAviso(m: { pedidoId: string | null; tipo: string; te
   const entregas = await mandarPush({
     titulo,
     cuerpo: [detalle.join(" · "), ...m.texto.split("\n").slice(1).map(aTexto)].filter(Boolean).join("\n").slice(0, 180),
-    url: m.pedidoId ? `/admin/pedidos/${m.pedidoId}` : "/admin",
+    url: m.pedidoId ? `/admin/pedidos/${m.pedidoId}` : m.tipo === "aviso_consulta" ? "/admin/contactos" : "/admin",
     tag: m.pedidoId ? `pedido-${m.pedidoId}` : undefined,
   });
   let peor: EstadoMensaje = "simulado";

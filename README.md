@@ -25,6 +25,12 @@ Para entrar a `/admin`, el mail tiene que estar en **Ajustes → Cuentas** y ten
 - Freno: 8 intentos de contraseña cada 15 minutos por conexión (también 0014; sin ella no frena).
 - En la web se pueden pedir hasta 10 unidades de un mismo producto por compra, contando los sets.
 
+## Colores y consultas (migración 0015)
+
+- Cada color de un diseño es un producto propio (`productos.color`): tiene su stock y su foto, y el nombre termina en " · Color" para que se vea en pedidos, mails y etiquetas. Los colores se editan en Ajustes → Colores.
+- El formulario de contacto de la web guarda la consulta y avisa a las cuentas. Back office → Contactos junta a todos (compras, consultas, cartas, lista de espera) y los descarga en CSV.
+- A las cartas y promociones solo entra quien marca la casilla (portada, contacto o pago).
+
 ## Abrir la tienda
 
 La web publicada queda **cerrada** hasta que se cargue `TIENDA_ABIERTA=1` en Vercel: se ve, pero no permite hacer pedidos.

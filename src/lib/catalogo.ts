@@ -11,6 +11,8 @@ export type ProductoPublico = {
   /** Solo en tipo "otro": la web arma una fila por categoría. */
   categoria: Categoria | null;
   diseno: string;
+  /** Color de esta variante (id de `colores`). null: sin colores, o sin la migración 0015. */
+  color: string | null;
   precio: number;
   precio_anterior: number | null;
   etiqueta: string | null;
@@ -43,6 +45,8 @@ export type CatalogoPublico = {
   precio_set: number;
   /** Aviso de la barra de arriba de la web (Ajustes). Falta si no corrió la migración 0012: la web deja el suyo. */
   aviso_barra?: string | null;
+  /** Colores de las Biblias y Journals, en el orden en que se muestran. */
+  colores: { id: string; nombre: string; hex: string }[];
   productos: ProductoPublico[];
   packs: PackPublico[];
   /** Envío por provincia (null = a coordinar) y desde qué monto es gratis. */
@@ -98,8 +102,8 @@ const COLUMNAS_BASE = "id, slug, nombre, tipo, diseno, precio, precio_anterior, 
  */
 export async function catalogoPublico(): Promise<CatalogoPublico> {
   const sb = supabaseServidor();
-  const [completo, { data: stock }, { data: ajustes }, packsRes, categorias, fichas] = await Promise.all([
-    sb.from("productos").select(`${COLUMNAS_BASE}, descripcion, verbo, foto_path`).order("orden"),
+  const [completo, { data: stock }, { data: ajustes }, packsRes, categorias, fichas, colores, variantes] = await Promise.all([
+    sb.from("productos").select(`${COLUMNAS_BASE}, descripcion, verbo, foto_path`).order("orden").order("slug"),
     sb.from("v_stock").select("producto_id, disponibles"),
     sb.from("ajustes").select("*").eq("id", 1).single(),
     sb
@@ -109,7 +113,11 @@ export async function catalogoPublico(): Promise<CatalogoPublico> {
     categoriasDeProductos(sb),
     // Aparte: sin la migración 0012 estas columnas no existen y el resto del catálogo tiene que seguir andando.
     sb.from("productos").select("id, frase, medidas"),
+    // Aparte: sin la migración 0015 no hay colores.
+    sb.from("colores").select("id, nombre, hex").order("orden"),
+    sb.from("productos").select("id, color"),
   ]);
+  const colorDe = new Map((variantes.data ?? []).map((f) => [f.id as string, (f.color as string | null) ?? null]));
   const textosFicha = fichas.error
     ? null
     : new Map((fichas.data ?? []).map((f) => [f.id as string, { frase: (f.frase as string | null) ?? null, medidas: (f.medidas as string | null) ?? null }]));
@@ -127,8 +135,10 @@ export async function catalogoPublico(): Promise<CatalogoPublico> {
   return {
     precio_set: (ajustes?.precio_set as number) ?? 0,
     ...(ajustes && "aviso_barra" in ajustes ? { aviso_barra: (ajustes.aviso_barra as string | null) ?? null } : {}),
+    colores: (colores.data ?? []) as CatalogoPublico["colores"],
     productos: (productos ?? []).map(({ id, foto_path, descripcion, verbo, ...p }) => ({
       ...p,
+      color: colorDe.get(id) ?? null,
       categoria: categorias.dePorId.get(id) ?? null,
       descripcion: descripcion ?? null,
       verbo: verbo ?? null,

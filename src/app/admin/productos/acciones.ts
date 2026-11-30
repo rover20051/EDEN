@@ -112,6 +112,7 @@ const nuevoProductoSchema = z.object({
   categoria: z.string().trim().min(1, "Elegí una categoría"),
   categoria_nueva: opcional(40, "El nombre de la categoría es muy largo"),
   diseno: opcional(40, "El diseño es muy largo"),
+  color: opcional(30, "Color inválido"),
   precio: z.number().int().positive("Falta el precio"),
   precio_anterior: z.number().int().positive().nullable(),
   etiqueta: opcional(30, "La etiqueta puede tener hasta 30 letras"),
@@ -147,6 +148,7 @@ export async function crearProducto(_prev: ResultadoAlta, form: FormData): Promi
     categoria: texto(form, "categoria"),
     categoria_nueva: texto(form, "categoria_nueva"),
     diseno: texto(form, "diseno"),
+    color: texto(form, "color"),
     precio: aPesos(form.get("precio")) ?? 0,
     precio_anterior: aPesos(form.get("precio_anterior")),
     etiqueta: texto(form, "etiqueta"),
@@ -165,13 +167,23 @@ export async function crearProducto(_prev: ResultadoAlta, form: FormData): Promi
   if (destino.tipo !== "otro" && !d.diseno) return fallo("Falta el diseño");
   const diseno = d.diseno ?? d.nombre;
 
-  // La web une cada producto con su par (Biblia ↔ Journal) y con sus fotos por tipo + diseño: no puede repetirse.
+  // El color solo aplica a Biblias y Journals; el nombre lo lleva al final para que se vea en pedidos, mails y etiquetas.
+  let color: { id: string; nombre: string } | null = null;
+  if (destino.tipo !== "otro" && d.color) {
+    const { data } = await supabase.from("colores").select("id, nombre").eq("id", d.color).maybeSingle();
+    if (!data) return fallo("Ese color no existe");
+    color = data;
+  }
+  const nombre = color ? `${d.nombre.split(" · ")[0]} · ${color.nombre}` : d.nombre;
+
+  // La web une cada producto con su par (Biblia ↔ Journal) y con sus fotos por tipo + diseño + color: no puede repetirse.
   let repetidos = supabase.from("productos").select("nombre").eq("tipo", destino.tipo).ilike("diseno", diseno.replace(/[\\%_]/g, "\\$&"));
   if (destino.categoria) repetidos = repetidos.eq("categoria", destino.categoria);
+  if (color) repetidos = repetidos.eq("color", color.id);
   const { data: mismos } = await repetidos;
   if (mismos?.length) return fallo(`Ya existe ${mismos[0].nombre} con el diseño ${diseno}`);
 
-  const slug = await slugLibre(supabase, "productos", d.nombre);
+  const slug = await slugLibre(supabase, "productos", nombre);
   const foto = await subirFoto(supabase, form, "productos", slug);
   if ("error" in foto) return fallo(foto.error as string);
 
@@ -180,8 +192,9 @@ export async function crearProducto(_prev: ResultadoAlta, form: FormData): Promi
     .from("productos")
     .insert({
       slug,
-      nombre: d.nombre,
+      nombre,
       tipo: destino.tipo,
+      ...(color ? { color: color.id } : {}),
       ...(destino.categoria ? { categoria: destino.categoria } : {}),
       diseno,
       precio: d.precio,
@@ -223,6 +236,11 @@ export async function editarProducto(_prev: ResultadoAlta, form: FormData): Prom
   const { data: actual, error: e1 } = await supabase.from("productos").select("slug, foto_path").eq("id", d.id).single();
   if (e1 || !actual) return fallo("No encontramos el producto");
 
+  // Con color, el nombre termina siempre en su color: así se ve en pedidos, mails y etiquetas.
+  const { data: variante } = await supabase.from("productos").select("color:colores(nombre)").eq("id", d.id).maybeSingle();
+  const color = (variante?.color as unknown as { nombre: string } | null | undefined)?.nombre;
+  const nombre = color ? `${d.nombre.split(" · ")[0]} · ${color}` : d.nombre;
+
   const foto = await subirFoto(supabase, form, "productos", actual.slug);
   if ("error" in foto) return fallo(foto.error as string);
   const quitar = form.get("quitar_foto") === "on";
@@ -230,7 +248,7 @@ export async function editarProducto(_prev: ResultadoAlta, form: FormData): Prom
 
   const { error } = await supabase
     .from("productos")
-    .update({ nombre: d.nombre, descripcion: d.descripcion, verbo: d.verbo ? d.verbo.toUpperCase() : null, ...ficha.datos, foto_path })
+    .update({ nombre, descripcion: d.descripcion, verbo: d.verbo ? d.verbo.toUpperCase() : null, ...ficha.datos, foto_path })
     .eq("id", d.id);
   if (error) {
     await borrarFoto(supabase, foto.path);

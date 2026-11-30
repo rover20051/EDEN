@@ -43,6 +43,23 @@ export async function sincronizarContacto(email: string): Promise<boolean> {
   }
 }
 
+/**
+ * Anota en nuestra lista a quien pidió recibir las cartas y novedades. Una baja solo se revierte desde la suscripción de
+ * la web: el contacto y la compra no la tocan (cualquiera podría escribir el mail de otro).
+ * Devuelve si quedó activa. La copia a Resend va aparte (`sincronizarContacto`).
+ */
+export async function anotarSuscriptor(email: string, origen: "web" | "contacto" | "compra"): Promise<boolean> {
+  if (origen !== "web") {
+    const { data } = await supabaseServidor().from("suscriptores").select("baja_at").eq("email", email).maybeSingle();
+    if (data?.baja_at) return false;
+  }
+  const { error } = await supabaseServidor()
+    .from("suscriptores")
+    .upsert({ email, baja_at: null, consentimiento_at: new Date().toISOString(), origen, sincronizado_at: null }, { onConflict: "email" });
+  if (error) console.error("[cartas] no se pudo anotar un contacto:", error.message);
+  return !error;
+}
+
 /** Pasa a nuestra lista las bajas hechas con el link de los mails. Devuelve cuántas hubo. */
 export async function traerBajas(): Promise<number> {
   if (!cartasConfiguradas()) return 0;

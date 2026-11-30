@@ -26,6 +26,7 @@ const OPCIONES: Opcion[] = [
   { id: "plata", grupo: "Ir a", label: "Plata", icono: "account_balance_wallet", href: "/admin/plata", claves: "cobros finanzas caja", atajo: ["g", "l"] },
   { id: "numeros", grupo: "Ir a", label: "Números", icono: "query_stats", href: "/admin/numeros", claves: "metricas estadisticas ganancia ventas", atajo: ["g", "u"] },
   { id: "cupones", grupo: "Ir a", label: "Cupones", icono: "confirmation_number", href: "/admin/cupones", claves: "descuento codigo promocion promo", atajo: ["g", "c"] },
+  { id: "contactos", grupo: "Ir a", label: "Contactos", icono: "contacts", href: "/admin/contactos", claves: "consultas mensajes preguntas formulario mails clientes descargar" },
   { id: "cartas", grupo: "Ir a", label: "Cartas del jardín", icono: "drafts", href: "/admin/cartas", claves: "newsletter suscriptores carta mensual devocional difusion" },
   { id: "ajustes", grupo: "Ir a", label: "Ajustes", icono: "settings", href: "/admin/ajustes", claves: "configuracion precios mail alias", atajo: ["g", "a"] },
   { id: "mensajes", grupo: "Ir a", label: "Mails y avisos", icono: "mail", href: "/admin/ajustes/mensajes", claves: "mail correo aviso notificacion enviados venta" },

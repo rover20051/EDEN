@@ -110,7 +110,15 @@ function enviarCon(enviar: (f: FormData) => void) {
 }
 
 /** Botón "Nuevo producto" del encabezado: abre el alta y, al terminar, ofrece cargar su primera tanda. */
-export function NuevoProducto({ categorias, puedeCrearCategoria }: { categorias: Categoria[]; puedeCrearCategoria: boolean }) {
+export function NuevoProducto({
+  categorias,
+  puedeCrearCategoria,
+  colores,
+}: {
+  categorias: Categoria[];
+  puedeCrearCategoria: boolean;
+  colores: { id: string; nombre: string }[];
+}) {
   const [categoria, setCategoria] = useState("biblia");
   const esParDelSet = categoria === "biblia" || categoria === "journal";
   const [abierto, setAbierto] = useState(false);
@@ -201,6 +209,21 @@ export function NuevoProducto({ categorias, puedeCrearCategoria }: { categorias:
                     <label className="flex flex-col gap-0.5">
                       <span className={rotulo}>Diseño</span>
                       <input name="diseno" required maxLength={40} placeholder="Jardín" className={campo} />
+                    </label>
+                  )}
+                  {esParDelSet && colores.length > 0 && (
+                    <label className="flex flex-col gap-0.5">
+                      <span className={rotulo}>Color</span>
+                      <select name="color" required defaultValue="" className={campo}>
+                        <option value="" disabled>
+                          Elegí el color
+                        </option>
+                        {colores.map((c) => (
+                          <option key={c.id} value={c.id}>
+                            {c.nombre}
+                          </option>
+                        ))}
+                      </select>
                     </label>
                   )}
                   {categoria === CATEGORIA_NUEVA && (

@@ -2,6 +2,7 @@
 
 import { after } from "next/server";
 import { z } from "zod";
+import { anotarSuscriptor, sincronizarContacto } from "@/lib/cartas";
 import { ars } from "@/lib/format";
 import { notificarPedidoNuevo } from "@/lib/mensajes";
 import { efectivoAparte, modoPago, pasarelaElegida } from "@/lib/pagos";
@@ -38,6 +39,7 @@ const checkoutSchema = z.object({
     .array(z.object({ slug: z.string().min(1).max(80), cantidad: z.number().int().min(1).max(10) }))
     .min(1, "Tu carrito está vacío")
     .max(20),
+  novedades: z.boolean().optional(), // casilla «Quiero recibir las cartas y novedades»
   web: z.string().max(0).optional(), // trampa para bots: tiene que llegar vacío
 });
 export type DatosCheckout = z.input<typeof checkoutSchema>;
@@ -130,6 +132,7 @@ export async function confirmarPedido(datos: DatosCheckout): Promise<ResultadoCh
   }
   const pedido = data as { id: string; token: string; numero: number; total: number };
   after(() => notificarPedidoNuevo(pedido.id));
+  if (d.novedades) after(async () => void ((await anotarSuscriptor(d.email, "compra")) && (await sincronizarContacto(d.email))));
   return { ok: true, token: pedido.token, numero: pedido.numero, total: pedido.total, pagarConTarjeta: d.medio_pago !== "transferencia", soloEfectivo: d.medio_pago === "efectivo" };
 }
 

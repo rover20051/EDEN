@@ -32,7 +32,8 @@ export default async function NuevoPedido({ searchParams }: PageProps<"/admin/pe
   const lista: ProductoVenta[] = (productos ?? []).map((p) => ({
     id: p.id,
     nombre: p.nombre,
-    diseno: p.diseno,
+    // Con colores, el nombre termina en " · Color": se suma al diseño para distinguirlos.
+    diseno: [p.diseno, p.nombre.split(" · ")[1]].filter(Boolean).join(" · "),
     tipo: p.tipo,
     categoria: categorias.dePorId.get(p.id)?.nombre ?? null,
     precio: p.precio,
