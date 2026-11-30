@@ -145,8 +145,8 @@ function Pasos({ volver = true }: { volver?: boolean }) {
       <ol className="flex items-center gap-1.5 whitespace-nowrap font-maquina sm:gap-2 text-[0.7rem] uppercase tracking-[0.12em]">
         {pasos.map((p, i) => (
           <li key={p} className="flex items-center gap-1.5 sm:gap-2">
-            {i > 0 && <span aria-hidden className="h-px w-3 bg-borde sm:w-5" />}
-            <span aria-current={i === 1 ? "step" : undefined} className={i === 1 ? "text-tinta" : i === 0 ? "text-musgo" : "text-tenue"}>
+            {i > 0 && <span aria-hidden className="h-px w-3 bg-oro/50 sm:w-5" />}
+            <span aria-current={i === 1 ? "step" : undefined} className={i === 1 ? "text-oro" : i === 0 ? "text-musgo" : "text-tenue"}>
               {i === 0 ? "✓ " : `${i + 1}. `}
               {p}
             </span>
@@ -159,9 +159,9 @@ function Pasos({ volver = true }: { volver?: boolean }) {
 
 function Capitulo({ num, titulo, children }: { num: string; titulo: string; children: React.ReactNode }) {
   return (
-    <section className="border-t border-borde pt-6">
-      <p className="mb-1 italic text-tenue">{num}</p>
-      <h2 className="mb-5 text-3xl font-light">{titulo}</h2>
+    <section className="costura-arriba pt-7">
+      <p className="mb-1 font-maquina text-[0.68rem] uppercase tracking-[0.22em] text-oro">{num}</p>
+      <h2 className="mb-5 font-mano text-[2.6rem] leading-none font-medium text-musgo">{titulo}</h2>
       {children}
     </section>
   );
@@ -447,24 +447,24 @@ export function Checkout({
 
   const resumen = (
     <>
-      <ul className="flex flex-col gap-3">
+      <ul className="flex flex-col">
         {lineas.map((l) => {
           const nombre = l.tipo === "producto" ? l.p.nombre : l.k.nombre;
           const precio = (l.tipo === "producto" ? l.p.precio : l.k.precio) * l.cantidad;
           const foto = (l.tipo === "producto" ? l.p.foto_url : l.k.foto_url) ?? l.foto;
           return (
-            <li key={l.slug} className="flex items-center justify-between gap-4">
+            <li key={l.slug} className="costura-abajo flex items-center justify-between gap-4 py-4 first:pt-1">
               {foto ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={foto} alt="" width={56} height={70} loading="lazy" className="h-[70px] w-14 shrink-0 bg-nota object-cover" />
+                <img src={foto} alt="" width={56} height={70} loading="lazy" className="polaroid h-[78px] w-[60px] shrink-0 object-cover" />
               ) : (
-                <span aria-hidden className="h-[70px] w-14 shrink-0 bg-nota" />
+                <span aria-hidden className="polaroid h-[78px] w-[60px] shrink-0" />
               )}
-              <span className="min-w-0 flex-1">
+              <span className="min-w-0 flex-1 font-mano text-[1.65rem] leading-none text-musgo">
                 {nombre}
-                {l.cantidad > 1 && <span className="text-tenue"> × {l.cantidad}</span>}
-                {l.tipo === "pack" && <span className="block text-base italic text-tenue">{l.contenido}</span>}
-                {sinStock.has(l.slug) && <span className="block text-base italic text-error">Sin stock suficiente</span>}
+                {l.cantidad > 1 && <span className="font-serif text-[1.05rem] text-tenue"> × {l.cantidad}</span>}
+                {l.tipo === "pack" && <span className="mt-1 block font-serif text-base italic text-tenue">{l.contenido}</span>}
+                {sinStock.has(l.slug) && <span className="mt-1 block font-serif text-base italic text-error">Sin stock suficiente</span>}
               </span>
               <span className="shrink-0 text-right tabular-nums">
                 {l.tipo === "pack" && l.lista > l.k.precio && (
@@ -476,7 +476,7 @@ export function Checkout({
           );
         })}
       </ul>
-      <dl className="mt-5 flex flex-col gap-2 border-t border-borde pt-4 text-base">
+      <dl className="mt-4 flex flex-col gap-2 text-base">
         {ahorroSet > 0 && (
           <div className="flex justify-between text-musgo">
             <dt>Set Biblia + Journal</dt>
@@ -503,8 +503,8 @@ export function Checkout({
           </dd>
         </div>
         {faltaParaGratis > 0 && <p className="text-[0.95rem] italic text-tenue">Te faltan {ars(faltaParaGratis)} para el envío gratis.</p>}
-        <div className="mt-2 flex justify-between text-xl">
-          <dt>Total</dt>
+        <div className="costura-arriba mt-2 flex items-baseline justify-between pt-4 text-2xl">
+          <dt className="font-maquina text-[0.72rem] uppercase tracking-[0.22em] text-tenue">Total</dt>
           <dd className="tabular-nums">{ars(total)}</dd>
         </div>
       </dl>
@@ -528,8 +528,9 @@ export function Checkout({
       <div className="flex min-w-0 flex-col gap-10">
         <header>
           <Pasos />
-          <h1 className="text-4xl font-light md:text-5xl">Tu pedido</h1>
-          <p className="mt-2 italic text-tenue">Un paso más y empezamos a prepararlo a mano.</p>
+          <p className="font-maquina text-[0.68rem] uppercase tracking-[0.22em] text-oro">Edén · de vuelta al jardín</p>
+          <h1 className="mt-1 font-mano text-[3.4rem] leading-none font-medium text-musgo md:text-[4.2rem]">Tu pedido</h1>
+          <p className="mt-3 italic text-tenue">Un paso más y empezamos a prepararlo a mano.</p>
           <p className="mt-3 text-base italic text-tenue">
             Los datos con <span className="text-error">*</span> son obligatorios.
           </p>
@@ -537,7 +538,7 @@ export function Checkout({
 
         {/* Celular: resumen plegable arriba */}
         {/* Se abre solo si algo impide comprar (sin stock), así el motivo queda a la vista. */}
-        <details open={bloqueado || undefined} className="group border border-borde bg-nota lg:hidden">
+        <details open={bloqueado || undefined} className="group con-cinta border border-dashed border-oro/60 bg-nota lg:hidden">
           <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 px-4 py-3 [&::-webkit-details-marker]:hidden">
             <span className="flex items-center gap-2.5">
               <svg aria-hidden viewBox="0 0 12 8" className="h-2 w-3 shrink-0 text-tenue transition-transform group-open:rotate-180" fill="none" stroke="currentColor" strokeWidth="1.5">
@@ -551,7 +552,7 @@ export function Checkout({
             </span>
             <span className="tabular-nums">{ars(total)}</span>
           </summary>
-          <div className="border-t border-borde px-4 pt-4 pb-4">{resumen}</div>
+          <div className="costura-arriba px-4 pt-4 pb-4">{resumen}</div>
         </details>
 
         <Capitulo num="I." titulo="Tus datos">
@@ -664,11 +665,11 @@ export function Checkout({
           </p>
         </Capitulo>
 
-        <section className="border-t border-borde pt-6">
-          <label className={`flex cursor-pointer gap-4 border p-4 transition-colors ${regalo ? "border-tinta bg-nota" : "border-borde hover:border-tinta"}`}>
-            <input type="checkbox" checked={regalo} onChange={(e) => setRegalo(e.target.checked)} className="mt-1 h-5 w-5 shrink-0 accent-tinta" />
+        <section className="costura-arriba pt-7">
+          <label className={`flex cursor-pointer gap-4 border p-4 transition-colors ${regalo ? "border-musgo bg-nota" : "border-dashed border-oro/60 hover:border-musgo"}`}>
+            <input type="checkbox" checked={regalo} onChange={(e) => setRegalo(e.target.checked)} className="mt-1 h-5 w-5 shrink-0 accent-musgo" />
             <span>
-              <span className="block">Es para regalar</span>
+              <span className="block font-mano text-[1.7rem] leading-none text-musgo">Es para regalar</span>
               <span className="block text-base italic text-tenue">Sumamos una tarjeta escrita con tu mensaje y el paquete va sin precios.</span>
             </span>
           </label>
@@ -684,7 +685,7 @@ export function Checkout({
             </div>
           )}
           <label className="mt-3 flex min-h-11 cursor-pointer items-start gap-4 px-4 py-2.5">
-            <input type="checkbox" name="novedades" className="mt-0.5 h-5 w-5 shrink-0 accent-tinta" />
+            <input type="checkbox" name="novedades" className="mt-0.5 h-5 w-5 shrink-0 accent-musgo" />
             <span className="text-base text-tenue">Quiero recibir las cartas y novedades de Edén por mail.</span>
           </label>
         </section>
@@ -792,8 +793,8 @@ export function Checkout({
               <label
                 key={o.v}
                 className={`flex cursor-pointer gap-4 border p-4 transition-colors ${
-                  medio === o.v ? "border-tinta bg-nota" : "border-borde"
-                } ${o.deshabilitado ? "cursor-not-allowed opacity-50" : "hover:border-tinta"}`}
+                  medio === o.v ? "border-musgo bg-nota shadow-[0_16px_24px_-20px_rgba(44,34,28,.45)]" : "border-dashed border-oro/60"
+                } ${o.deshabilitado ? "cursor-not-allowed opacity-50" : "hover:border-musgo"}`}
               >
                 <input
                   type="radio"
@@ -801,7 +802,7 @@ export function Checkout({
                   checked={medio === o.v}
                   disabled={o.deshabilitado}
                   onChange={() => setMedio(o.v)}
-                  className="mt-1 h-5 w-5 shrink-0 accent-tinta"
+                  className="mt-1 h-5 w-5 shrink-0 accent-musgo"
                 />
                 <span>
                   <span className="block">
@@ -819,7 +820,7 @@ export function Checkout({
           </fieldset>
         </Capitulo>
 
-        <section className="grid items-start gap-6 border-t border-borde pt-6 md:grid-cols-2">
+        <section className="costura-arriba grid items-start gap-6 pt-7 md:grid-cols-2">
           <Campo etiqueta="¿Cómo nos conociste?" opcional>
             <select name="origen" defaultValue="" style={FLECHA} className={desplegable}>
               <option value="">Elegí una opción</option>
@@ -840,7 +841,7 @@ export function Checkout({
         {/* Celular: total y botón siempre a mano, pegados abajo mientras se completa el formulario (con el margen de la
             rayita del iPhone). Al llegar al final quedan en su lugar, debajo del último campo. Con el celular acostado (poca
             altura) no se pegan, para no comerse la pantalla. */}
-        <div className="sticky bottom-0 z-20 -mx-5 -mt-4 flex flex-col gap-2 border-t border-borde bg-papel/95 px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-14px_24px_-22px_rgba(44,34,28,.55)] backdrop-blur-sm md:-mx-10 md:px-10 lg:hidden [@media(max-height:480px)]:static">
+        <div className="sticky bottom-0 z-20 -mx-5 -mt-4 flex flex-col gap-2 border-t border-oro/40 bg-papel/95 px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-14px_24px_-22px_rgba(44,34,28,.55)] backdrop-blur-sm md:-mx-10 md:px-10 lg:hidden [@media(max-height:480px)]:static">
           {error && (
             <p role="alert" className="text-base italic text-error">
               {error}
@@ -861,8 +862,8 @@ export function Checkout({
 
       {/* Compu: resumen fijo a la derecha */}
       <aside className="hidden lg:block">
-        <div className="sticky top-8 border border-borde bg-nota p-6 shadow-[0_18px_28px_-24px_rgba(44,34,28,.45)]">
-          <h2 className="mb-5 font-maquina text-xs uppercase tracking-[0.14em] text-tenue">Tu pedido</h2>
+        <div className="con-cinta sticky top-10 rotate-[-0.6deg] bg-nota p-7 shadow-[0_1px_0_rgba(44,34,28,.06),0_22px_32px_-22px_rgba(44,34,28,.5)]">
+          <h2 className="mb-3 font-mano text-[2.6rem] leading-none font-medium text-musgo">Tu pedido</h2>
           {resumen}
           {error && (
             <p role="alert" className="mt-4 italic text-error">
@@ -873,7 +874,8 @@ export function Checkout({
           <div className="mt-6 grid">
             <BotonConfirmar medio={medio} total={total} pendiente={pendiente} bloqueado={bloqueado} />
           </div>
-          <p className="mt-4 text-center text-base italic text-tenue">De regreso al Jardín.</p>
+          <p className="mt-4 text-center font-mano text-[1.5rem] leading-none text-musgo">De regreso al Jardín.</p>
+          <p className="mt-3 text-center font-maquina text-[0.58rem] uppercase tracking-[0.14em] text-tenue">Hecho a mano en Argentina</p>
         </div>
       </aside>
     </form>
@@ -901,7 +903,7 @@ function BotonConfirmar({
       type="submit"
       disabled={pendiente || bloqueado}
       aria-busy={pendiente || undefined}
-      className={`min-h-12 rounded-full bg-cafe px-6 py-3 text-[1.15rem] leading-tight text-papel transition-colors hover:bg-raiz disabled:opacity-50 ${className}`}
+      className={`con-flecha min-h-12 rounded-full bg-musgo px-6 py-3 text-[1.15rem] leading-tight text-papel transition-colors hover:bg-[#3a4a1a] disabled:opacity-50 ${className}`}
     >
       {pendiente ? "Confirmando…" : medio === "transferencia" ? "Confirmar pedido" : corto ? "Ir a pagar" : `Ir a pagar ${ars(total)}`}
     </button>

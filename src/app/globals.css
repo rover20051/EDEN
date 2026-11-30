@@ -6,7 +6,7 @@
   --papel-2: #ede5d8;
   --tinta: #4e4540;
   --raiz: #2c221c;
-  --musgo: #39432a;
+  --musgo: #4a5d22;
   --hierba: #8a9a5e;
   --oro: #b28f3c;
   --flor: #c4908a;
@@ -22,6 +22,7 @@
   --fuente-texto: var(--font-cormorant), "Cormorant Garamond", Garamond, serif;
   --fuente-titulo: var(--font-italiana), "Italiana", serif;
   --fuente-maquina: var(--font-courier), "Courier Prime", monospace;
+  --fuente-mano: var(--font-caveat), "Caveat", cursive;
   color-scheme: light;
 }
 
@@ -76,6 +77,7 @@
   --font-serif: var(--fuente-texto);
   --font-maquina: var(--fuente-maquina);
   --font-titulo: var(--fuente-titulo);
+  --font-mano: var(--fuente-mano);
 }
 
 html {
@@ -298,5 +300,53 @@ html:not([data-barra="ancha"]) .barra-lateral .barra-ico-cerrar {
 @media (prefers-reduced-motion: reduce) {
   .toast-entra {
     animation: none;
+  }
+}
+
+/* ───────── Tienda con la personalidad de Edén (igual que el carrito de la web) ───────── */
+/* Costura punteada dorada en lugar de líneas lisas */
+.costura-arriba {
+  background: repeating-linear-gradient(90deg, color-mix(in srgb, var(--oro) 55%, transparent) 0 7px, transparent 7px 12px) left top / 100% 1px no-repeat;
+}
+.costura-abajo {
+  background: repeating-linear-gradient(90deg, color-mix(in srgb, var(--oro) 55%, transparent) 0 7px, transparent 7px 12px) left bottom / 100% 1px no-repeat;
+}
+/* Fotos de los productos como polaroids, un poco giradas */
+.polaroid {
+  background: #fff;
+  padding: 4px 4px 12px;
+  box-shadow: 0 10px 16px -10px rgba(44, 34, 28, 0.5);
+  transform: rotate(-2.5deg);
+}
+li:nth-child(even) > .polaroid {
+  transform: rotate(2deg);
+}
+/* Cinta verde arriba de una nota */
+.con-cinta {
+  position: relative;
+}
+.con-cinta::after {
+  content: "";
+  position: absolute;
+  top: -9px;
+  left: 50%;
+  width: 84px;
+  height: 18px;
+  transform: translateX(-50%) rotate(2deg);
+  background: color-mix(in srgb, var(--hierba) 38%, transparent);
+  pointer-events: none;
+}
+/* Flecha del botón de pagar, que se corre al pasar el mouse */
+.con-flecha::after {
+  content: "\00a0\00a0→";
+  display: inline-block;
+  transition: transform 0.3s;
+}
+.con-flecha:not(:disabled):hover::after {
+  transform: translateX(4px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .con-flecha::after {
+    transition: none;
   }
 }
