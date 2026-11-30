@@ -1632,6 +1632,12 @@ img.cj-flores{transform-origin:50% 100%}
 .precio .off,.fb-precio .off{font-family:var(--maquina);font-size:.7rem;font-weight:400;letter-spacing:.06em;color:var(--musgo);vertical-align:middle;white-space:nowrap;line-height:1}
 .quedan{margin:0;font-style:italic;font-size:.85rem;color:var(--oro)}
 .fb-precio + .quedan{margin-top:.2rem}
+/* «Quedan N» sobre la foto (abajo a la izquierda; la etiqueta va arriba) */
+.quedan-foto{position:absolute;bottom:.6rem;left:.6rem;z-index:2;font-family:var(--maquina);font-size:.62rem;letter-spacing:.12em;text-transform:uppercase;color:var(--papel,#FDFAF5);background:rgba(44,34,28,.82);padding:.3rem .55rem;white-space:nowrap;pointer-events:none;animation:quedan-entra .35s ease both}
+.quedan-foto[hidden]{display:none}
+@keyframes quedan-entra{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){ .quedan-foto{animation:none} }
+@media (max-width:860px){ .cinco .quedan-foto{bottom:.4rem;left:.4rem;font-size:.54rem;letter-spacing:.06em;padding:.22rem .4rem} }
 /* Un color sin stock: su tono tachado */
 .tono.sin-stock{position:relative}
 .tono.sin-stock::after{content:"";position:absolute;left:50%;top:50%;width:18px;height:1.5px;background:var(--papel,#FDFAF5);box-shadow:0 0 0 .5px rgba(0,0,0,.25);transform:translate(-50%,-50%) rotate(-45deg);pointer-events:none}
@@ -2572,6 +2578,10 @@ const slugDe = p => { const g = grupoDe(p) || p; return (FICHAS[g.id] && FICHAS[
 const precioHTML = p => (p.precio_anterior > p.precio ? `<s class="antes">${fmt(p.precio_anterior)}</s> ` : "") + fmt(p.precio)
   + (p.precio_anterior > p.precio ? ` <span class="off">−${Math.round((1 - p.precio / p.precio_anterior) * 100)}%</span>` : "");
 const quedanHTML = n => n > 0 && n <= 3 ? `<p class="quedan">Quedan ${n}</p>` : "";
+/* Cartel sobre la foto con lo que queda del color que se ve: «Queda 1», «Quedan 4» o «Agotado». Con mucho stock, nada. */
+const POCAS = 5;
+const textoQuedan = v => !CATALOGO || !v || !conPrecio(v) ? "" : agotado(v) ? "Agotado" : v.stock > 0 && v.stock <= POCAS ? (v.stock === 1 ? "Queda 1" : `Quedan ${v.stock}`) : "";
+const cartelQuedan = t => `<span class="quedan-foto"${t ? "" : " hidden"}>${esc(t)}</span>`;
 const SIN_PRECIO = `<p class="precio pend">Precio por confirmar</p>`;
 const MUY_PRONTO = `<p class="agotado-txt">Muy pronto</p>`;
 /* Agotado: "Avisame cuando vuelva" abre un mini formulario (lista de espera del back office) */
@@ -2586,7 +2596,7 @@ function pieDe(v){
   const precio = `<p class="precio">${precioHTML(v)}</p>`;
   if(agotado(v)) return precio + `<div class="espera">${esperaHTML(v)}</div>`;
   if(VENTA === "cerrada") return precio + MUY_PRONTO;
-  return precio + quedanHTML(v.stock) + `<button class="boton agregar" type="button" data-agregar="${esc(v.id)}" data-slug="${esc(v.slug)}" aria-label="Agregar ${esc(nombreLargo(v))} al carrito">Agregar</button>`;
+  return precio + `<button class="boton agregar" type="button" data-agregar="${esc(v.id)}" data-slug="${esc(v.slug)}" aria-label="Agregar ${esc(nombreLargo(v))} al carrito">Agregar</button>`;
 }
 /* En pantallas táctiles (sin «pasar el mouse») la foto de cada otro color se baja recién al elegirlo: en el celular
    la portada se ahorra ~3 MB. En la compu se bajan todas, para que el paseo de colores al pasar el mouse sea suave. */
@@ -2597,7 +2607,7 @@ function piezaInterior(p){
   const vs = g.variantes, ini = primerVar(g);
   const imgs = vs.map(v => { const src = esc(fotoDe(v)), luego = DIFERIR_COLORES && v !== ini;
     return `<img class="${v === ini ? "ve" : ""}" src="${luego ? FOTO_VACIA : src}"${luego ? ` data-src="${src}"` : ""} alt="${v === ini ? esc(altDe(v)) : ""}" data-tono-img="${esc(v.id)}" loading="lazy">`; }).join("");
-  const ciclo = `<span class="ciclo">${imgs}<span class="distintivo"${CATALOGO && ini.etiqueta ? "" : " hidden"}>${esc(CATALOGO ? ini.etiqueta : "")}</span></span>`;
+  const ciclo = `<span class="ciclo">${imgs}<span class="distintivo"${CATALOGO && ini.etiqueta ? "" : " hidden"}>${esc(CATALOGO ? ini.etiqueta : "")}</span>${cartelQuedan(textoQuedan(ini))}</span>`;
   const tonos = conTonos(g) ? `<div class="tonos" role="group" aria-label="Colores de ${esc(palabra)} ${nom}">${vs.map(v => {
     const sin = CATALOGO && agotado(v);
     return `<button type="button" class="tono${sin ? " sin-stock" : ""}" data-tono="${esc(v.id)}" data-slug="${esc(v.slug || "")}" style="--c:${hexDe(v)}" aria-pressed="${v === ini}" aria-label="${esc(nombreTono(v))}${sin ? ", agotado" : ""}" title="${esc(nombreTono(v))}${sin ? " · agotado" : ""}"></button>`; }).join("")}<span class="tono-nombre" aria-live="polite">${esc(ini.colorNombre)}</span></div>` : "";
@@ -2624,6 +2634,7 @@ function mostrarTono(art, vid, vista = false){
   art.querySelectorAll("[data-tono]").forEach(b => b.setAttribute("aria-pressed", b.dataset.tono === vid));
   const n = art.querySelector(".tono-nombre"); if(n) n.textContent = v.colorNombre;
   const d = art.querySelector(".distintivo"); if(d){ d.textContent = CATALOGO ? v.etiqueta : ""; d.hidden = !(CATALOGO && v.etiqueta); }
+  const q = art.querySelector(".quedan-foto"); if(q){ const t = textoQuedan(v); q.textContent = t; q.hidden = !t; }
   const pie = art.querySelector(".pie"); if(!vista && pie && pie.dataset.v !== vid){ pie.dataset.v = vid; pie.innerHTML = pieDe(v); }
   art.querySelectorAll("[data-ficha]").forEach(a => a.dataset.ficha = vid);
 }
@@ -2632,7 +2643,8 @@ document.addEventListener("click", e => {
   const art = t.closest("[data-base]"); if(!art) return;
   art.dataset.fijo = "1"; art.dataset.tonoAntes = t.dataset.tono; mostrarTono(art, t.dataset.tono);
 });
-/* Colores en las tarjetas: se ve la foto quieta; al pasar el mouse por la foto va mostrando los otros colores */
+/* Colores en las tarjetas: se ve la foto quieta; al dejar el mouse sobre la foto va mostrando los otros colores.
+   Si ya elegiste un color, la foto se queda en ese y al tocarla abre su ficha en ese color. */
 (() => {
   const reducido = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const reales = a => { const g = PROD[a.dataset.base]; return g && g.variantes ? g.variantes.filter(fotoReal).map(v => v.id) : []; };
@@ -2641,14 +2653,16 @@ document.addEventListener("click", e => {
   document.addEventListener("mouseover", e => {
     const f = e.target.closest(".pieza[data-base] .ciclo"); if(!f) return;
     const a = f.closest(".pieza"); if(a === activa) return;
+    clearInterval(timer); clearTimeout(timer); timer = null;
     activa = a; a.dataset.tonoAntes = a.dataset.tono;
-    siguiente(a); clearInterval(timer);
-    if(!reducido) timer = setInterval(() => siguiente(a), 1400);
+    if(a.dataset.fijo || reducido) return;
+    // El primer cambio espera un poco: pasar el mouse de largo no mueve nada
+    timer = setTimeout(() => { if(activa !== a) return; siguiente(a); timer = setInterval(() => siguiente(a), 1400); }, 700);
   });
   document.addEventListener("mouseout", e => {
     if(!activa) return; const f = e.target.closest(".pieza[data-base] .ciclo"); if(!f || f.contains(e.relatedTarget)) return;
-    clearInterval(timer); const a = activa; activa = null;
-    if(a.dataset.tonoAntes) mostrarTono(a, a.dataset.tonoAntes);
+    clearInterval(timer); clearTimeout(timer); timer = null; const a = activa; activa = null;
+    if(a.dataset.tonoAntes && a.dataset.tonoAntes !== a.dataset.tono) mostrarTono(a, a.dataset.tonoAntes, true);
   });
 })();
 function articulo(g){
@@ -2688,9 +2702,9 @@ function pintarSets(){
   sets.forEach(k => {
     const id = "pack:" + k.slug, nom = esc(k.nombre), incluye = esc(incluyeDe(k));
     const art = document.createElement("article"); art.className = "pieza"; art.id = "set-" + String(k.slug).replace(/[^\w-]/g, "");
-    art.innerHTML = `<span class="ciclo"><img class="ve" src="${esc(fotoSet(k))}" alt="${nom}: ${incluye}" loading="lazy">${k.etiqueta ? `<span class="distintivo">${esc(k.etiqueta)}</span>` : ""}</span><p class="verbo">${nom}</p><p class="variante">${incluye}.${k.descripcion ? " " + esc(k.descripcion) : ""}</p>
+    art.innerHTML = `<span class="ciclo"><img class="ve" src="${esc(fotoSet(k))}" alt="${nom}: ${incluye}" loading="lazy">${k.etiqueta ? `<span class="distintivo">${esc(k.etiqueta)}</span>` : ""}${cartelQuedan(!k.stock ? "Agotado" : k.stock <= POCAS ? (k.stock === 1 ? "Queda 1" : `Quedan ${k.stock}`) : "")}</span><p class="verbo">${nom}</p><p class="variante">${incluye}.${k.descripcion ? " " + esc(k.descripcion) : ""}</p>
       <div class="pie"><p class="precio">${precioHTML(precioSet(k))}</p>${!k.stock ? `<p class="agotado-txt">Agotado</p>` : VENTA === "cerrada" ? MUY_PRONTO
-        : quedanHTML(k.stock) + `<button class="boton agregar" type="button" data-agregar="${esc(id)}" aria-label="Agregar ${nom} al carrito">Agregar</button>`}</div>`;
+        : `<button class="boton agregar" type="button" data-agregar="${esc(id)}" aria-label="Agregar ${nom} al carrito">Agregar</button>`}</div>`;
     box.appendChild(art);
   });
 }
