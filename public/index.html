@@ -1838,6 +1838,71 @@ img.cj-flores{transform-origin:50% 100%}
   #palabra .foto,.nota-palabra{max-width:100%}
 }
 
+
+/* ====== Carrito con aire de Edén: una carta del jardín ======
+   Papel crema, títulos a mano en verde musgo, etiquetas a máquina en dorado,
+   fotos como polaroids, costuras punteadas como las del cuero y la promo del set como nota con cinta.
+   Solo estilos: los id, data-* y el JavaScript del carrito quedan como estaban.
+   En todas las pantallas el cajón se desliza entero y «Total + Finalizar pedido» queda fijo al pie (como ya pasaba en celular). */
+.cajon{--cx:clamp(1.25rem,4vw,2rem);--crema:#F8F4EA;
+  --puntada:repeating-linear-gradient(90deg,color-mix(in srgb,var(--oro) 55%,transparent) 0 7px,transparent 7px 12px);
+  background:var(--crema);color:#3b2f28;width:min(440px,100%);padding-left:var(--cx);padding-right:var(--cx);
+  overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;box-shadow:-30px 0 60px -30px rgba(20,16,10,.45)}
+.cajon .cajon-cab{position:sticky;top:calc(-1 * (env(safe-area-inset-top,0px) + 1.5rem));z-index:3;align-items:flex-start;border-bottom:0;
+  margin:calc(-1 * (env(safe-area-inset-top,0px) + 1.5rem)) calc(-1 * var(--cx)) 0;padding:calc(env(safe-area-inset-top,0px) + 1.5rem) var(--cx) 1.1rem;
+  background:var(--puntada) var(--cx) 100%/calc(100% - 2 * var(--cx)) 1px no-repeat var(--crema)}
+.cajon-titulo{display:grid;gap:.15rem}
+.cajon-etq{font-family:var(--maquina);font-size:.64rem;letter-spacing:.22em;text-transform:uppercase;color:#9C7B31}
+.cajon h2#t-carrito{font-family:"Caveat",cursive !important;font-weight:500;font-size:2.9rem;line-height:1;color:var(--musgo);margin:0}
+.cajon .cerrar{font-family:var(--maquina);font-style:normal;font-size:.68rem;letter-spacing:.18em;text-transform:uppercase;color:var(--texto-suave);padding:.35rem 0}
+.cajon .cerrar:hover{color:var(--tinta)}
+/* Productos: fotos como polaroids, nombres a mano y costura punteada entre uno y otro */
+.cajon .items{flex:none;overflow:visible;padding:.5rem 0 .2rem}
+.cajon .item{grid-template-columns:76px 1fr auto;gap:1.1rem;padding:1.3rem 0;border-bottom:0;background:var(--puntada) left bottom/100% 1px no-repeat}
+.cajon .item img{width:76px;background:#fff;padding:4px 4px 12px;box-shadow:0 10px 16px -10px rgba(44,34,28,.5);transform:rotate(-2.5deg)}
+.cajon .item:nth-child(even) img{transform:rotate(2deg)}
+.cajon .item h3{font-family:"Caveat",cursive;font-weight:500;font-size:1.8rem;line-height:1;color:var(--musgo)}
+.cajon .item small{font-family:var(--maquina);font-style:normal;font-size:.64rem;letter-spacing:.14em;text-transform:uppercase;color:#8a7a6e;margin-top:.2rem}
+.cajon .item-texto{justify-items:start}
+.cajon .item-der .precio-item{font-size:1.15rem}
+.cajon .item-der .precio-item.pend{font-size:.95rem}
+.cajon .quitar{font-family:var(--maquina);font-size:.6rem;letter-spacing:.14em;text-transform:uppercase;text-decoration:none;color:#8a7a6e}
+.cajon .quitar:hover{color:#9b5f58}
+@media (min-width:861px){
+  .cajon .item-cant{gap:.35rem;margin-top:.6rem;border:1px solid var(--linea);border-radius:999px;padding:.05rem .45rem;font-size:1rem}
+}
+/* Pie: la promo, el regalo y el cierre fijo abajo */
+.cajon .cajon-pie:not([hidden]){display:contents}
+.cajon .cajon-pie > *{margin-top:.9rem}
+.cajon .promo-set{position:relative;background:var(--nota);border:0;padding:1.15rem 1.15rem 1.2rem;margin:1.6rem .2rem .3rem;transform:rotate(-.8deg);gap:.6rem;
+  box-shadow:0 1px 0 rgba(44,34,28,.06),0 16px 24px -18px rgba(44,34,28,.5)}
+.cajon .promo-set::before{content:"Una idea para tu set";font-family:"Caveat",cursive;font-size:1.5rem;line-height:1;color:var(--musgo)}
+.cajon .promo-set::after{content:"";position:absolute;top:-9px;left:50%;width:74px;height:18px;transform:translateX(-50%) rotate(2deg);background:color-mix(in srgb,var(--hierba) 38%,transparent)}
+.cajon .promo-txt{font-size:.98rem;line-height:1.45}
+.cajon .promo-ops{margin-left:0;margin-right:0;padding-left:0;padding-right:0}
+.cajon .regalo-op{border:1px dashed color-mix(in srgb,var(--oro) 60%,transparent);background:none}
+.cajon .regalo-op:has(input:checked){border-style:solid;border-color:var(--musgo);background:var(--nota)}
+.cajon .regalo-op input{accent-color:var(--musgo)}
+.cajon .cajon-cierre{position:sticky;bottom:calc(-1 * (env(safe-area-inset-bottom,0px) + 1.5rem));z-index:2;gap:.7rem;border-top:0;
+  margin:auto calc(-1 * var(--cx)) calc(-1 * (env(safe-area-inset-bottom,0px) + 1.5rem));padding:1.1rem var(--cx) calc(env(safe-area-inset-bottom,0px) + 1.1rem);
+  background:var(--puntada) var(--cx) 0/calc(100% - 2 * var(--cx)) 1px no-repeat var(--crema)}
+.cajon .total{align-items:baseline;gap:.7rem;font-size:1.4rem}
+.cajon .total > span:first-child{font-family:var(--maquina);font-size:.7rem;letter-spacing:.22em;text-transform:uppercase;color:#8a7a6e}
+.cajon .total.set-linea > span:first-child{color:var(--musgo)}
+#hacerPedido{background:var(--musgo);color:#F8F4EA;border:0;border-radius:999px;padding:.85rem 1.4rem .9rem;font-size:1.15rem;letter-spacing:.02em;transition:background .25s}
+#hacerPedido:not(:disabled):hover,#hacerPedido:focus-visible{background:#3a4a1a;color:#F8F4EA}
+#hacerPedido::after{content:"\00a0\00a0→";display:inline-block;transition:transform .3s}
+#hacerPedido:not(:disabled):hover::after{transform:translateX(4px)}
+.cajon-confianza{margin:-.2rem 0 0;text-align:center;text-wrap:balance;font-family:var(--maquina);font-size:.58rem;letter-spacing:.14em;text-transform:uppercase;color:#8a7a6e}
+.cajon .mensaje{text-align:center;font-family:"Caveat",cursive;font-size:1.35rem;line-height:1.15;color:var(--musgo)}
+.cajon .mensaje:empty{min-height:0}
+/* Carrito vacío: la ventana del jardín */
+.cajon .vacio{display:grid;justify-items:center;gap:.4rem;max-width:17rem;margin:clamp(3rem,14vh,7rem) auto 0}
+.cajon .vacio::before{content:"";width:78px;aspect-ratio:640/741;margin-bottom:1rem;background:var(--oro);opacity:.85;
+  -webkit-mask:url(/img/020f40c8c3bf.png) center/contain no-repeat;mask:url(/img/020f40c8c3bf.png) center/contain no-repeat}
+.cajon .vacio a{display:inline-block;margin-top:1.1rem;border:1px solid var(--tinta);border-radius:999px;padding:.5rem 1.5rem .58rem;text-decoration:none;font-style:normal;color:var(--tinta);transition:background .25s,color .25s}
+.cajon .vacio a:hover{background:var(--tinta);color:var(--papel)}
+
 </style>
 </head>
 <body>
@@ -1866,7 +1931,10 @@ img.cj-flores{transform-origin:50% 100%}
 
 <aside class="cajon" id="carrito" role="dialog" aria-modal="true" aria-labelledby="t-carrito" aria-hidden="true">
   <div class="cajon-cab">
-    <h2 id="t-carrito">Tu carrito</h2>
+    <div class="cajon-titulo">
+      <span class="cajon-etq">Edén · de vuelta al jardín</span>
+      <h2 id="t-carrito">Tu carrito</h2>
+    </div>
     <button class="cerrar" type="button" id="cerrarCarrito">Cerrar</button>
   </div>
   <div class="items" id="carritoItems"></div>
@@ -1877,6 +1945,7 @@ img.cj-flores{transform-origin:50% 100%}
     <div class="total set-linea" id="setLinea" hidden><span>Set Biblia + Journal</span><span></span></div>
     <div class="total"><span>Total</span><span id="carritoTotal"></span></div>
     <button class="boton lleno" type="button" id="hacerPedido">Finalizar pedido</button>
+    <p class="cajon-confianza">Hecho a mano en Argentina · Envío gratis en Buenos Aires</p>
     <p class="mensaje" id="carritoMsg" aria-live="polite"></p>
     </div>
   </div>
