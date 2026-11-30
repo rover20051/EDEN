@@ -1,9 +1,9 @@
 @import "tailwindcss";
 
-/* Paleta de la web de Edén: mismos colores que el carrito de la web y café del logo. Siempre en crema, también con el celular en modo oscuro. */
+/* Paleta de la web de Edén: crema casi blanco, verde y café del carrito de la web y café del logo. Siempre en crema, también con el celular en modo oscuro. */
 :root {
-  --papel: #f8f4ea;
-  --papel-2: #efe9dc;
+  --papel: #fdfbf6;
+  --papel-2: #f4efe4;
   --tinta: #3b2f28;
   --raiz: #2c221c;
   --musgo: #4a5d22;
@@ -11,11 +11,11 @@
   --oro: #b28f3c;
   --flor: #c4908a;
   --linea: rgba(84, 69, 65, 0.2);
-  --nota: #fbf7f0;
+  --nota: #f7f2e7;
   --cafe: #4e2b1e;
   --texto-suave: #76665e;
   --error: #9b3b32;
-  --fondo-input: #fbf7f0;
+  --fondo-input: #fffefb;
   --chip-oro: rgba(178, 143, 60, 0.2);
   --chip-hierba: rgba(138, 154, 94, 0.25);
   --chip-flor: rgba(196, 144, 138, 0.25);
