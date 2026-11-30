@@ -48,7 +48,7 @@ export function Camino({ pasos, actual, detalle }: { pasos: Paso[]; actual: numb
               >
                 <span
                   aria-hidden
-                  className={`block h-4 w-4 rounded-full border sm:h-5 sm:w-5 ${hecho ? "border-tinta bg-tinta" : "border-tenue/50 bg-papel"} ${
+                  className={`block h-4 w-4 rounded-full border sm:h-5 sm:w-5 ${hecho ? "border-cafe bg-cafe" : "border-tenue/50 bg-papel"} ${
                     i === actual ? "ring-4 ring-oro/30" : ""
                   }`}
                 />

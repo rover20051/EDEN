@@ -322,7 +322,7 @@ export function Checkout({
           <p className="mb-8 italic text-tenue">
             Pedido {numeroPedido(enCurso.numero)}. En su página ves en qué está y, si falta, podés pagarlo.
           </p>
-          <Link href={`/pedido/${enCurso.token}`} className="inline-flex min-h-12 items-center rounded-full bg-tinta px-7 py-3 text-papel hover:bg-raiz">
+          <Link href={`/pedido/${enCurso.token}`} className="inline-flex min-h-12 items-center rounded-full bg-cafe px-7 py-3 text-papel hover:bg-raiz">
             Ver mi pedido
           </Link>
           <p className="mt-6">
@@ -337,7 +337,7 @@ export function Checkout({
       <div className="mx-auto max-w-xl py-16 text-center">
         <h1 className="mb-4 text-4xl font-light">Tu carrito está vacío</h1>
         <p className="mb-8 italic text-tenue">La primera colección te espera.</p>
-        <a href="/#tienda" className="inline-flex min-h-12 items-center rounded-full bg-tinta px-7 py-3 text-papel hover:bg-raiz">
+        <a href="/#tienda" className="inline-flex min-h-12 items-center rounded-full bg-cafe px-7 py-3 text-papel hover:bg-raiz">
           Ver la colección
         </a>
       </div>
@@ -744,7 +744,7 @@ export function Checkout({
                     type="button"
                     onClick={aplicarCupon}
                     disabled={validando}
-                    className="min-h-11 shrink-0 rounded-full border border-tinta px-5 py-2 transition-colors hover:bg-tinta hover:text-papel disabled:opacity-50"
+                    className="min-h-11 shrink-0 rounded-full border border-cafe px-5 py-2 transition-colors hover:bg-cafe hover:text-papel disabled:opacity-50"
                   >
                     {validando ? "Revisando…" : "Aplicar"}
                   </button>
@@ -901,7 +901,7 @@ function BotonConfirmar({
       type="submit"
       disabled={pendiente || bloqueado}
       aria-busy={pendiente || undefined}
-      className={`min-h-12 rounded-full bg-tinta px-6 py-3 text-[1.15rem] leading-tight text-papel transition-colors hover:bg-raiz disabled:opacity-50 ${className}`}
+      className={`min-h-12 rounded-full bg-cafe px-6 py-3 text-[1.15rem] leading-tight text-papel transition-colors hover:bg-raiz disabled:opacity-50 ${className}`}
     >
       {pendiente ? "Confirmando…" : medio === "transferencia" ? "Confirmar pedido" : corto ? "Ir a pagar" : `Ir a pagar ${ars(total)}`}
     </button>

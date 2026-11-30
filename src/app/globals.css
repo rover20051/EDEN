@@ -1,9 +1,9 @@
 @import "tailwindcss";
 
-/* Paleta de la web de Edén (repo Casaeden/EDEN). Siempre en crema, también con el celular en modo oscuro. */
+/* Paleta de la web de Edén: crema claro como la portada y café del logo. Siempre en crema, también con el celular en modo oscuro. */
 :root {
-  --papel: #f3ebe0;
-  --papel-2: #eadfd0;
+  --papel: #fdfaf5;
+  --papel-2: #f5efe5;
   --tinta: #4e4540;
   --raiz: #2c221c;
   --musgo: #39432a;
@@ -11,10 +11,11 @@
   --oro: #b28f3c;
   --flor: #c4908a;
   --linea: rgba(84, 69, 65, 0.2);
-  --nota: #fbf7f0;
+  --nota: #f8efd9;
+  --cafe: #4e2b1e;
   --texto-suave: #76665e;
   --error: #9b3b32;
-  --fondo-input: #fbf7f0;
+  --fondo-input: #fffdf9;
   --chip-oro: rgba(178, 143, 60, 0.2);
   --chip-hierba: rgba(138, 154, 94, 0.25);
   --chip-flor: rgba(196, 144, 138, 0.25);
@@ -55,6 +56,7 @@
   --color-papel-2: var(--papel-2);
   --color-tinta: var(--tinta);
   --color-raiz: var(--raiz);
+  --color-cafe: var(--cafe);
   --color-musgo: var(--musgo);
   --color-hierba: var(--hierba);
   --color-oro: var(--oro);
@@ -95,7 +97,7 @@ body::after {
   inset: 0;
   pointer-events: none;
   z-index: 90;
-  opacity: 0.06;
+  opacity: 0.03;
   mix-blend-mode: multiply;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }

@@ -101,7 +101,7 @@ function OtroMedio({ token, otros }: { token: string; otros: ("tarjeta" | "efect
             disabled={pendiente}
             title={OPCIONES[o].detalle}
             aria-busy={(pendiente && eligiendo === o) || undefined}
-            className="min-h-11 w-full rounded-full border border-tinta px-5 py-2 text-[1.05rem] transition-colors hover:bg-tinta hover:text-papel disabled:opacity-50 sm:w-auto"
+            className="min-h-11 w-full rounded-full border border-cafe px-5 py-2 text-[1.05rem] transition-colors hover:bg-cafe hover:text-papel disabled:opacity-50 sm:w-auto"
           >
             {pendiente && eligiendo === o ? "Cambiando…" : OPCIONES[o].texto}
           </button>
@@ -299,7 +299,7 @@ function FormularioPrueba({ token, total }: { token: string; total: number }) {
         <button
           disabled={ocupado}
           aria-busy={pendiente || undefined}
-          className="min-h-12 rounded-full bg-tinta px-7 py-3.5 text-[1.15rem] text-papel transition-colors hover:bg-raiz disabled:opacity-60"
+          className="min-h-12 rounded-full bg-cafe px-7 py-3.5 text-[1.15rem] text-papel transition-colors hover:bg-raiz disabled:opacity-60"
         >
           {aprobado ? "Pago aprobado" : pendiente ? "Procesando el pago…" : `Pagar ${ars(total)}`}
         </button>
