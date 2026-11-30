@@ -4,7 +4,7 @@ import Link from "next/link";
 // "cover": la página llega hasta los bordes del iPhone y cada parte se corre con env(safe-area-inset-*),
 // así la barra de pagar del celular no queda debajo de la rayita de inicio.
 export const viewport: Viewport = {
-  themeColor: "#fbf9e8",
+  themeColor: "#f5efe5",
   viewportFit: "cover",
 };
 
