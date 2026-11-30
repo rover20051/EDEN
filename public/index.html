@@ -1659,6 +1659,7 @@ img.cj-flores{transform-origin:50% 100%}
 .fb-compra .espera-form{max-width:22rem}
 /* Carrito: línea del Set, regalo y bloqueo sin precios (la promo del Set usa el diseño de Mich) */
 .cajon-pie [hidden]{display:none !important}
+.cajon-cierre{display:grid;gap:1rem}
 .set-linea{font-size:1rem !important;color:var(--musgo)}
 .precio-item.pend{font-style:italic;font-size:.95rem;color:var(--texto-suave);white-space:nowrap}
 #hacerPedido:disabled{opacity:.5;cursor:default}
@@ -1670,6 +1671,108 @@ img.cj-flores{transform-origin:50% 100%}
 .ct-form .boton:disabled{opacity:.55;cursor:default}
 #bandaPrueba{position:fixed;left:50%;bottom:1rem;transform:translateX(-50%);z-index:60;background:var(--tinta);color:var(--papel);padding:.45rem 1rem;border-radius:999px;font-size:.9rem;white-space:nowrap}
 #bandaPrueba a{color:inherit;text-decoration:underline;margin-left:.5rem}
+
+/* ====== Anillo del color elegido: entero también en el primer tono ======
+   La tarjeta tiene overflow:hidden (y en celular el carrusel corta su borde). El anillo mide el punto + 3px por lado:
+   el margen negativo lo deja 1px adentro, alineado con el texto. Margen = −((caja − punto) / 2 − 3 − 1) */
+.tonos{margin-left:-2px}
+.tonos .tono-nombre{margin-left:2px}
+.fb-tonos{margin-left:-3px}
+/* Foco del teclado: anillo dorado alrededor del punto (el contorno del botón también quedaba cortado) */
+.tono:focus-visible{outline:none}
+.tono:focus-visible::before{box-shadow:0 0 0 2px var(--papel,#FDFAF5),0 0 0 3px var(--oro) !important}
+.siembra .tono:focus-visible::before{box-shadow:0 0 0 2px #F8EFD9,0 0 0 3px var(--oro) !important}
+/* Cartas del jardín: sus papeles (≈700 KB) se bajan recién la primera vez que se abren */
+.historia:not(.abierta):not(.vista) .cj-notas{display:none}
+
+/* ====== Celular: la mayoría compra desde acá ======
+   Lo que se toca mide ~44px (con márgenes negativos donde hace falta, para no mover el diseño de Mich). */
+.barra-compra{display:none}
+@media (max-width:860px){
+  /* Barra de arriba y barras de las páginas */
+  .nav-izq .menu-btn{padding:.8rem .7rem;margin:-.8rem 0 -.8rem -.7rem}
+  .carrito-btn{padding:.75rem 0 .75rem .75rem;margin:-.75rem 0 -.75rem -.75rem}
+  .nav-links a{padding:.65rem 0;margin:-.45rem 0}
+  .cerrar{padding:.7rem 0 .7rem .8rem;margin:-.7rem 0 -.7rem -.8rem}
+  .cerrar.volver-jardin{padding:.7rem .8rem .7rem 0;margin:-.7rem -.8rem -.7rem 0}
+  /* Colección: carrusel de borde a borde (la primera tarjeta no queda pegada al corte) y tarjetas un poco más grandes */
+  #tienda .coleccion.cinco{margin:0 calc(-1 * clamp(1.25rem,5vw,3rem)) !important;padding:0 clamp(1.25rem,5vw,3rem) .6rem !important;scroll-padding-inline:clamp(1.25rem,5vw,3rem);width:auto !important;max-width:none !important;justify-self:stretch !important;min-width:0 !important}
+  /* Tonos: caja de 36px con el punto de 16px */
+  .tono{width:36px;height:36px}
+  .tono::before{width:16px;height:16px}
+  .tono.sin-stock::after{width:20px}
+  .tonos{margin-left:-6px;gap:0}
+  .tonos .tono-nombre{margin-left:6px}
+  .tono-grande{width:44px;height:44px}
+  .tono-grande::before{width:26px;height:26px}
+  .tono-grande.sin-stock::after{width:30px}
+  .fb-tonos{margin-left:-5px;gap:.15rem}
+  .siembra .set-tonos .tono{width:36px;height:36px}
+  .siembra .set-tonos .tono::before{width:16px;height:16px}
+  /* Botones de las tarjetas, la ficha y el armador */
+  .pieza .boton.agregar{padding:.62rem 1.15rem .66rem !important}
+  .regalar{padding:.6rem .1rem;margin:-.4rem -.1rem}
+  .espera-form input[type=email]{padding:.55rem 0}
+  .espera-form .boton{padding:.6rem 0}
+  .cat-tabs{gap:1.4rem}
+  .cat-tab{padding:.6rem 0 .65rem}
+  .flecha-btn{padding:.6rem .7rem}
+  .fb-flechas{margin-top:.2rem}
+  .fb-set{padding:.55rem 0;margin-top:.6rem}
+  .siembra .set-op{padding:.6rem .95rem .62rem}
+  /* Carrito: se desliza entero y «Total + Finalizar pedido» queda siempre al pie (en pantallas bajas no se salía de la vista) */
+  .cajon{padding-left:1.25rem;padding-right:1.25rem;overflow-y:auto;overscroll-behavior:contain}
+  .cajon .items{flex:none;overflow:visible;padding-bottom:0}
+  .cajon-cab{position:sticky;top:calc(-1 * (env(safe-area-inset-top,0px) + 1.5rem));z-index:3;background:var(--papel);
+    margin:calc(-1 * (env(safe-area-inset-top,0px) + 1.5rem)) -1.25rem 0;padding:calc(env(safe-area-inset-top,0px) + 1.5rem) 1.25rem 1rem}
+  .cajon-pie:not([hidden]){display:contents}
+  .cajon-pie > *{margin-top:.85rem}
+  /* bottom y margin-bottom negativos: llega hasta el borde de abajo del cajón (su padding se descuenta del lugar fijo) */
+  .cajon-cierre{position:sticky;bottom:calc(-1 * (env(safe-area-inset-bottom,0px) + 1.5rem));z-index:2;margin:auto -1.25rem calc(-1 * (env(safe-area-inset-bottom,0px) + 1.5rem));gap:.55rem;
+    padding:.8rem 1.25rem calc(env(safe-area-inset-bottom,0px) + 1rem);background:var(--papel);border-top:1px solid var(--linea)}
+  .cajon-cierre .mensaje:empty{min-height:0}
+  /* Cantidades, quitar y opciones con lugar para el dedo; la promo en una sola fila deslizable */
+  .item{grid-template-columns:56px 1fr auto;gap:.85rem}
+  .item img{width:56px}
+  .item-cant{gap:0;margin:.1rem 0 -.4rem -.7rem}
+  .item-cant button{width:2.75rem;height:2.75rem;font-size:1.25rem}
+  .quitar{padding:.6rem 0;margin:-.45rem 0}
+  .cajon-pie{gap:.8rem}
+  .promo-set{gap:.6rem}
+  .promo-ops{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -1.25rem;padding:0 1.25rem}
+  .promo-ops::-webkit-scrollbar{display:none}
+  .promo-ops .set-op{flex:none;padding:.55rem .9rem .6rem}
+  .cajon-pie .promo-btn{padding:.7rem 1rem .75rem}
+  .regalo-op{padding:.7rem .85rem;font-size:1rem}
+  .regalo-op input{width:1.2rem;height:1.2rem;margin-top:.2rem}
+  .regalo-op small{font-size:.88rem}
+  /* Formularios: campos más altos (la letra ya es ≥16px, así iOS no hace zoom) */
+  .campo input{padding:.6rem 0}
+  .campo .boton.lleno{padding:.6rem 0}
+  .ct-campo input{padding:.6rem 0}
+  .consent{padding:.2rem 0}
+  .consent input{width:1.15rem;height:1.15rem}
+  footer li{margin:0}
+  footer li a{display:inline-block;padding:.45rem 0}
+  /* Con el carrito o el menú abiertos, la página de atrás no se mueve */
+  body:has(> .cajon.abierto),body:has(> .menu.abierto){overflow:hidden}
+  /* Barra del carrito abajo, a mano del pulgar: aparece con algo en el carrito, pasada la portada */
+  .barra-compra{position:fixed;left:0;right:0;bottom:0;z-index:55;display:flex;align-items:center;gap:1rem;width:100%;margin:0;
+    padding:.6rem clamp(1.25rem,5vw,3rem) calc(.6rem + env(safe-area-inset-bottom,0px));border:0;border-top:1px solid var(--linea);border-radius:0;
+    background:color-mix(in srgb,var(--papel) 95%,transparent);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
+    color:var(--tinta);font:inherit;font-size:1.05rem;text-align:left;cursor:pointer;
+    transform:translateY(110%);visibility:hidden;transition:transform .35s cubic-bezier(.3,.7,.2,1),visibility 0s linear .35s}
+  .barra-compra.visible{transform:none;visibility:visible;transition:transform .35s cubic-bezier(.3,.7,.2,1)}
+  .barra-compra-txt{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .barra-compra-txt small{font-size:.95rem;font-style:italic;color:var(--texto-suave);margin-left:.35rem}
+  .barra-compra-ir{flex:none;background:var(--tinta);color:var(--papel);padding:.6rem 1.15rem .65rem;font-size:1rem}
+  body.con-barra{padding-bottom:calc(3.9rem + env(safe-area-inset-bottom,0px))}
+  body.con-barra #bandaPrueba{bottom:calc(4.6rem + env(safe-area-inset-bottom,0px))}
+}
+@media (max-width:520px){
+  #tienda .coleccion.cinco .pieza{flex-basis:42%}
+}
+@media (max-width:860px) and (prefers-reduced-motion:reduce){ .barra-compra,.barra-compra.visible{transition:none} }
 </style>
 </head>
 <body>
@@ -1705,10 +1808,12 @@ img.cj-flores{transform-origin:50% 100%}
   <div class="cajon-pie" id="carritoPie">
     <div class="promo-set" id="carritoPromo" hidden></div>
     <label class="regalo-op"><input type="checkbox" id="esRegalo"><span>Es para regalar<small>Sumamos una tarjeta con tu mensaje y el paquete va sin precios.</small></span></label>
+    <div class="cajon-cierre">
     <div class="total set-linea" id="setLinea" hidden><span>Set Biblia + Journal</span><span></span></div>
     <div class="total"><span>Total</span><span id="carritoTotal"></span></div>
     <button class="boton lleno" type="button" id="hacerPedido">Finalizar pedido</button>
     <p class="mensaje" id="carritoMsg" aria-live="polite"></p>
+    </div>
   </div>
 </aside>
 
@@ -1832,7 +1937,7 @@ img.cj-flores{transform-origin:50% 100%}
 
   <section class="capitulo video-charla" aria-label="Video">
 
-    <video src="/img/d4d17d85fe46.mp4" poster="/img/09d80b665785.jpg" controls playsinline preload="metadata"></video>
+    <video src="/img/d4d17d85fe46.mp4" poster="/img/09d80b665785.jpg" controls playsinline preload="none"></video>
 
   </section>
 
@@ -1946,7 +2051,7 @@ img.cj-flores{transform-origin:50% 100%}
           <div class="lectura-meta"><span>Carta I</span><span data-fecha></span></div>
           <h2 tabindex="-1">De vuelta al jardín, <em>al lugar de origen</em></h2>
         </header>
-        <figure class="lectura-foto" aria-hidden="true"><img data-foto-fija src="/img/d6e92693bc58.jpg" alt=""><figcaption>Jardín, Edén<br>Colección I · De regreso al jardín</figcaption></figure>
+        <figure class="lectura-foto" aria-hidden="true"><img data-foto-fija src="/img/d6e92693bc58.jpg" alt="" loading="lazy"><figcaption>Jardín, Edén<br>Colección I · De regreso al jardín</figcaption></figure>
 
         <section class="lectura-parte">
           <div class="lectura-prosa">
@@ -2377,7 +2482,7 @@ function abrirPuerta(inmediato){
   try{ sessionStorage.setItem("eden-entro","1") }catch(e){}
 }
 let yaEntro = false; try{ yaEntro = sessionStorage.getItem("eden-entro")==="1" }catch(e){}
-if(yaEntro || /^#biblia\//.test(location.hash)) abrirPuerta(true); else { document.body.classList.add("cerrado"); $("#entrar").focus(); }
+if(yaEntro || /^#(biblia\/|carrito$)/.test(location.hash)) abrirPuerta(true); else { document.body.classList.add("cerrado"); $("#entrar").focus(); }
 $("#entrar").addEventListener("click",()=>abrirPuerta(false));
 
 /* Nav */
@@ -2424,10 +2529,15 @@ function pieDe(v){
   if(VENTA === "cerrada") return precio + MUY_PRONTO;
   return precio + quedanHTML(v.stock) + `<button class="boton agregar" type="button" data-agregar="${esc(v.id)}" data-slug="${esc(v.slug)}" aria-label="Agregar ${esc(nombreLargo(v))} al carrito">Agregar</button>`;
 }
+/* En pantallas táctiles (sin «pasar el mouse») la foto de cada otro color se baja recién al elegirlo: en el celular
+   la portada se ahorra ~3 MB. En la compu se bajan todas, para que el paseo de colores al pasar el mouse sea suave. */
+const DIFERIR_COLORES = matchMedia("(hover: none)").matches;
+const FOTO_VACIA = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 3 4'/%3E";
 function piezaInterior(p){
   const g = grupoDe(p) || p, palabra = palabraDe(g.tipo), nom = esc(g.nombre);
   const vs = g.variantes, ini = primerVar(g);
-  const imgs = vs.map(v => `<img class="${v === ini ? "ve" : ""}" src="${esc(fotoDe(v))}" alt="${v === ini ? esc(altDe(v)) : ""}" data-tono-img="${esc(v.id)}" loading="lazy">`).join("");
+  const imgs = vs.map(v => { const src = esc(fotoDe(v)), luego = DIFERIR_COLORES && v !== ini;
+    return `<img class="${v === ini ? "ve" : ""}" src="${luego ? FOTO_VACIA : src}"${luego ? ` data-src="${src}"` : ""} alt="${v === ini ? esc(altDe(v)) : ""}" data-tono-img="${esc(v.id)}" loading="lazy">`; }).join("");
   const ciclo = `<span class="ciclo">${imgs}<span class="distintivo"${CATALOGO && ini.etiqueta ? "" : " hidden"}>${esc(CATALOGO ? ini.etiqueta : "")}</span></span>`;
   const tonos = conTonos(g) ? `<div class="tonos" role="group" aria-label="Colores de ${esc(palabra)} ${nom}">${vs.map(v => {
     const sin = CATALOGO && agotado(v);
@@ -2445,6 +2555,7 @@ function mostrarTono(art, vid, vista = false){
   const g = PROD[art.dataset.base]; if(!g || !g.variantes) return;
   const v = g.variantes.find(x => x.id === vid); if(!v) return;
   const nueva = art.querySelector(`[data-tono-img="${CSS.escape(vid)}"]`), vieja = art.querySelector("[data-tono-img].ve");
+  if(nueva && nueva.dataset.src){ nueva.src = nueva.dataset.src; nueva.removeAttribute("data-src"); }
   if(nueva && nueva !== vieja){
     art.querySelectorAll("[data-tono-img]").forEach(im => im.classList.remove("arriba"));
     if(vieja){ vieja.classList.remove("ve"); vieja.alt = ""; }
@@ -3376,7 +3487,7 @@ const CONTACTO = { correo:"hola@casaeden.com.ar", whatsapp:"" };
 
   let actual = null, fotos = [], i = 0, ocupado = false, focoAntes = null;
   // Barra fija: visible solo cuando el botón principal ya quedó arriba, fuera de la pantalla
-  const revisarFija = () => { const btn = $("#fbAgregar"), fija = $("#fbFija"); if(!btn) return; const r = btn.getBoundingClientRect(), barra = ficha.querySelector(".ficha-barra").getBoundingClientRect(); fija.hidden = !(r.bottom < barra.bottom); };
+  const revisarFija = () => { const btn = $("#fbAgregar"), fija = $("#fbFija"); if(!btn) return; const r = btn.getBoundingClientRect(), barra = ficha.querySelector(".ficha-barra").getBoundingClientRect(); fija.hidden = !(r.bottom < barra.bottom || (matchMedia("(max-width:860px)").matches && r.top > ficha.clientHeight - 72)); };
   ficha.addEventListener("scroll", revisarFija, { passive:true });
   // «Sumale el journal»: cierra la ficha y abre Sembrá tu jardín con esta Biblia elegida
   document.addEventListener("click", e => {
@@ -3479,7 +3590,7 @@ const CONTACTO = { correo:"hola@casaeden.com.ar", whatsapp:"" };
     if(visorF.open) visorF.close();
     ficha.classList.remove("abierta"); ficha.setAttribute("aria-hidden","true");
     const antes = actual; document.body.style.overflow = ""; document.title = TITULO; actual = null;
-    if(/^#biblia\//.test(location.hash)){ try{ history.replaceState(null, "", "#grupo-biblias"); }catch(e){} }
+    if(/^#biblia\//.test(location.hash) && !(window.edenCerrarFicha && edenCerrarFicha())){ try{ history.replaceState(history.state, "", "#grupo-biblias"); }catch(e){} }
     if(irColeccion){
       $("#grupo-biblias").scrollIntoView({ behavior:"instant", block:"start" });
       const enlace = antes && document.querySelector(`#p-${antes.base || antes.id} .verbo a`); if(enlace) enlace.focus({ preventScroll:true });
@@ -3566,6 +3677,154 @@ const CONTACTO = { correo:"hola@casaeden.com.ar", whatsapp:"" };
     } catch(err){ msg.textContent = "No pudimos registrar tu correo. Inténtalo de nuevo o escríbenos por Instagram."; }
     finally { b.disabled = false; }
   });
+})();
+
+/* ====== Celular: «atrás» cierra lo que está abierto, foco dentro de los cajones y barra del carrito abajo ======
+   Cada capa que se abre encima de la página (carrito, menú, categoría, Nosotras, Contacto, Cartas) suma una entrada al
+   historial con la misma dirección: «atrás» del navegador (o el gesto del celular) la cierra en vez de salir de la tienda.
+   Cerrarla con su botón, Escape o el velo consume esa entrada, así «atrás» no queda trabado.
+   La ficha de cada Biblia ya usa su propia dirección (#biblia/<slug>); acá solo se anota qué capas había debajo. */
+(() => {
+  const CAPAS = [
+    ["devocionales", "abierta", () => $("#cerrarDevocionales").click()],
+    ["nosotras", "abierta", () => $("#nosotras .ficha-barra [data-ns-volver]").click()],
+    ["contacto", "abierta", () => $("#contacto .ficha-barra [data-ct-volver]").click()],
+    ["categoria", "abierta", () => $("#categoria .ficha-barra [data-cat-volver]").click()],
+    ["menu", "abierto", () => $("#cerrarMenu").click()],
+    ["carrito", "abierto", () => $("#cerrarCarrito").click()]
+  ];
+  const abiertaYa = ([id, cl]) => { const el = document.getElementById(id); return !!el && el.classList.contains(cl); };
+  const estado = () => history.state && typeof history.state === "object" ? history.state : {};
+  const pilaDe = s => Array.isArray(s.edenCapas) ? s.edenCapas : [];
+  const igual = (a, b) => a.length === b.length && a.every((x, k) => x === b[k]);
+  /* Al volver a una entrada, el navegador no mueve la página: queda donde la dejó la capa (por ejemplo, en la colección) */
+  const quieta = () => { try{ history.scrollRestoration = "manual"; }catch(e){} };
+  const suelta = () => { try{ if(!pilaDe(estado()).length) history.scrollRestoration = "auto"; }catch(e){} };
+  let pila = CAPAS.filter(abiertaYa).map(c => c[0]); // en el orden en que se abrieron
+  let porAtras = false, ignorar = 0, soltar = null, programada = false;
+  try{
+    if(pila.length){ quieta(); history.pushState({ edenCapas: pila.slice() }, ""); }
+    // La entrada con la que se llegó queda anotada (sin capas); al recargar con una capa anotada, se limpia.
+    // Así una entrada sin anotar es siempre una navegación nueva, nunca la de llegada (por ejemplo /#biblia/origen compartido).
+    else history.replaceState({ ...estado(), edenCapas: [] }, "");
+  }catch(e){}
+  /* Vuelve n entradas sin cerrar nada más */
+  function volverCallado(n = 1){
+    ignorar++; clearTimeout(soltar); soltar = setTimeout(() => { ignorar = 0; }, 1500);
+    history.go(-n);
+  }
+  /* El historial se pone al día cuando termina el toque: si en el mismo toque una capa se cerró y otra se abrió
+     (menú → categoría, Nosotras → Contacto) se reusa la entrada; si solo se cerró con su botón, Escape o el velo, se consume. */
+  function sincronizar(){
+    programada = false;
+    if(porAtras) return;
+    const s = pilaDe(estado());
+    if(igual(s, pila)) return;
+    try{
+      if(pila.length > s.length && igual(pila.slice(0, s.length), s)){ quieta(); history.pushState({ edenCapas: pila.slice() }, ""); }
+      else if(pila.length < s.length && igual(s.slice(0, pila.length), pila)) volverCallado(s.length - pila.length);
+      else history.replaceState({ ...estado(), edenCapas: pila.slice() }, "");
+    }catch(e){}
+  }
+  const obs = new MutationObserver(() => {
+    const cerradas = pila.filter(id => !abiertaYa(CAPAS.find(c => c[0] === id)));
+    const nuevas = CAPAS.filter(c => abiertaYa(c) && !pila.includes(c[0])).map(c => c[0]);
+    if(!cerradas.length && !nuevas.length) return;
+    pila = pila.filter(id => !cerradas.includes(id)).concat(nuevas);
+    if(nuevas.includes("devocionales")) $("#devocionales").classList.add("vista");
+    if(!porAtras && !programada){ programada = true; setTimeout(sincronizar, 0); }
+    revisarBarra();
+  });
+  CAPAS.forEach(([id]) => { const el = document.getElementById(id); if(el) obs.observe(el, { attributes:true, attributeFilter:["class"] }); });
+  addEventListener("popstate", () => {
+    if(ignorar > 0){ ignorar--; suelta(); return; }
+    // Una ficha recién abierta (#biblia/…) también dispara popstate, sin estado: no es «atrás»
+    if(!("edenCapas" in estado()) && /^#biblia\//.test(location.hash)) return;
+    const s = pilaDe(estado()), sobran = pila.filter(id => !s.includes(id)).reverse();
+    if(sobran.length){
+      porAtras = true;
+      sobran.forEach(id => { try{ CAPAS.find(c => c[0] === id)[2](); }catch(e){} });
+      setTimeout(() => { porAtras = false; }, 0);
+    }
+    suelta();
+  });
+  /* Enlaces #… dentro del menú o del carrito (Ayuda, «Ver la colección»): reemplazan la entrada de la capa en vez de sumar otra */
+  document.addEventListener("click", e => {
+    const a = e.target.closest('#menu a[href^="#"], #carrito a[href^="#"]');
+    if(!a || a.matches("[data-categoria],[data-devocionales],[data-nosotras],[data-contacto]") || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey) return;
+    const capa = a.closest("#menu, #carrito").id, s = pilaDe(estado());
+    if(s[s.length - 1] !== capa) return;
+    e.preventDefault();
+    const destino = a.getAttribute("href");
+    setTimeout(() => { // la capa ya se cerró con su propio manejo del clic
+      try{ history.replaceState({ ...estado(), edenCapas: pila.slice() }, ""); }catch(err){}
+      location.replace(destino); suelta();
+    }, 0);
+  }, true);
+  /* Ficha de una Biblia: al abrirla desde la página, la página de abajo no se mueve al volver; su entrada anota las capas de abajo */
+  // La abrió la tienda si se tocó una tarjeta; «Otras tapas» reemplaza la entrada y hereda su marca (si se llegó por un enlace a la ficha, no es propia)
+  let propiaFicha = true;
+  document.addEventListener("click", e => {
+    if(e.target.closest("[data-fb-ir]")){ propiaFicha = !!estado().edenFicha; quieta(); }
+    else if(e.target.closest("[data-ficha]")){ propiaFicha = true; quieta(); }
+  }, true);
+  addEventListener("hashchange", () => {
+    if(/^#biblia\//.test(location.hash) && !("edenCapas" in estado())){ try{ history.replaceState({ ...estado(), edenCapas: pila.slice(), edenFicha: propiaFicha }, ""); }catch(e){} }
+    propiaFicha = true;
+  });
+  /* La ficha lo usa al cerrarse con «Volver»: si la abrió la tienda, vuelve esa entrada (si no, deja #grupo-biblias como siempre).
+     Espera a que termine el cierre, que a veces lleva la página a la colección. */
+  window.edenCerrarFicha = () => {
+    // Si en el mismo toque se abrió otra capa («Sumale el journal» abre Armá tu set), queda como siempre: #grupo-biblias
+    if(!estado().edenFicha || !igual(pilaDe(estado()), pila)) return false;
+    setTimeout(() => volverCallado(1), 0); return true;
+  };
+  /* Al irse (a /checkout) la página vuelve a guardar dónde estaba, por si el navegador la recarga al volver */
+  addEventListener("pagehide", () => { try{ history.scrollRestoration = "auto"; }catch(e){} });
+
+  /* Foco: con el carrito o el menú abiertos, Tab no se escapa a la página de atrás */
+  addEventListener("keydown", e => {
+    if(e.key !== "Tab") return;
+    const capa = [$("#carrito"), $("#menu")].find(el => el && el.classList.contains("abierto")); if(!capa) return;
+    const f = [...capa.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]):not([type=hidden]),textarea,select,[tabindex]:not([tabindex="-1"])')]
+      .filter(x => x.offsetParent !== null && x.tabIndex >= 0);
+    if(!f.length) return;
+    const primero = f[0], ultimo = f[f.length - 1], ahora = document.activeElement;
+    if(!capa.contains(ahora)){ e.preventDefault(); primero.focus(); }
+    else if(e.shiftKey && ahora === primero){ e.preventDefault(); ultimo.focus(); }
+    else if(!e.shiftKey && ahora === ultimo){ e.preventDefault(); primero.focus(); }
+  });
+
+  /* Barra del carrito abajo (solo celular): con algo en el carrito, pasada la portada y sin otra capa ni teclado abiertos.
+     Es un atajo del «Carrito (n)» de arriba, por eso no entra en el orden del Tab ni se lee dos veces. */
+  const barra = document.createElement("button");
+  barra.type = "button"; barra.className = "barra-compra"; barra.tabIndex = -1; barra.setAttribute("aria-hidden", "true");
+  barra.innerHTML = `<span class="barra-compra-txt"></span><span class="barra-compra-ir">Ver carrito</span>`;
+  document.body.appendChild(barra);
+  barra.addEventListener("click", () => $("#abrirCarrito").click());
+  const cuenta = $("#carritoCuenta"), total = $("#carritoTotal"), movil = matchMedia("(max-width:860px)");
+  let pendiente = false;
+  function revisarBarra(){
+    const n = parseInt((cuenta.textContent.match(/\d+/) || ["0"])[0], 10) || 0;
+    const tapada = pila.length || document.body.classList.contains("cerrado") || document.body.style.overflow === "hidden" || $("#ficha").classList.contains("abierta");
+    const tecleando = /^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || "");
+    const ver = movil.matches && n > 0 && !tapada && !tecleando && scrollY > innerHeight * .6;
+    if(n > 0){
+      const t = total.textContent.trim();
+      barra.firstElementChild.innerHTML = `Tu carrito (${n})${t && t !== "Por confirmar" ? `<small>${esc(t)}</small>` : ""}`;
+    }
+    barra.classList.toggle("visible", ver);
+    document.body.classList.toggle("con-barra", ver);
+  }
+  const alMover = () => { if(pendiente) return; pendiente = true; requestAnimationFrame(() => { pendiente = false; revisarBarra(); }); };
+  addEventListener("scroll", alMover, { passive:true });
+  addEventListener("resize", alMover);
+  document.addEventListener("focusin", alMover); document.addEventListener("focusout", alMover);
+  new MutationObserver(alMover).observe(cuenta, { childList:true, characterData:true, subtree:true });
+  new MutationObserver(alMover).observe(total, { childList:true, characterData:true, subtree:true });
+  new MutationObserver(alMover).observe(document.body, { attributes:true, attributeFilter:["class", "style"] });
+  new MutationObserver(alMover).observe($("#ficha"), { attributes:true, attributeFilter:["class"] });
+  revisarBarra();
 })();
 </script>
 </body>
