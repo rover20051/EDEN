@@ -1773,6 +1773,65 @@ img.cj-flores{transform-origin:50% 100%}
   #tienda .coleccion.cinco .pieza{flex-basis:42%}
 }
 @media (max-width:860px) and (prefers-reduced-motion:reduce){ .barra-compra,.barra-compra.visible{transition:none} }
+/* ====== Armá tu set en el celular: entero en una pantalla ======
+   Es un solo armador que se muda entre la portada (.siembra) y la vista «Armá tu set» (#categoria.es-set).
+   Arriba el título, las dos fotos lado a lado (lo único que se estira o se achica con el alto de la pantalla),
+   cada paso con sus colores en la línea del rótulo y los diseños en una fila deslizable; abajo precio + botón.
+   En la vista, el precio y el botón quedan fijos al pie: siempre se ven, aunque la pantalla sea muy baja. */
+@media (max-width:820px){
+  .set-armador,.siembra .set-armador{--g:clamp(1.25rem,5vw,3rem);--alto-foto:min(clamp(104px,calc(100vh - 430px),240px),calc((100vw - 5rem) * .625));
+    display:flex;flex-direction:column;align-items:stretch;gap:clamp(.7rem,calc((100vh - 600px) / 7),1.6rem);max-width:none}
+  /* En la portada, el alto chico de la pantalla (svh): no cambia cuando la barra del navegador se esconde al deslizar.
+     En la vista, el alto real (dvh): ocupa justo lo que se ve. */
+  @supports (height:100svh){ .set-armador,.siembra .set-armador{--alto-foto:min(clamp(104px,calc(100svh - 430px),240px),calc((100vw - 5rem) * .625));gap:clamp(.7rem,calc((100svh - 600px) / 7),1.6rem)} }
+  @supports (height:100dvh){ #categoria.es-set .set-armador{--alto-foto:min(clamp(104px,calc(100dvh - 430px),240px),calc((100vw - 5rem) * .625));gap:clamp(.7rem,calc((100dvh - 600px) / 7),1.6rem)} }
+  .set-armador .set-info{display:contents}
+  .set-armador .set-titulo{order:-1;margin:0 !important}
+  .siembra .set-armador .set-titulo{margin-top:.9rem !important}
+  /* Fotos lado a lado, en su proporción, con el nombre (dos renglones reservados: elegir otro diseño no mueve nada) */
+  .set-armador .set-vista,.siembra .set-armador .set-vista{max-width:none;width:100%;justify-self:stretch;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:.4rem}
+  .set-armador .set-foto{min-width:0;text-align:center}
+  .set-armador .set-foto img{width:auto;max-width:100%;height:var(--alto-foto);aspect-ratio:4/5;margin:0 auto}
+  .set-armador .set-mas{font-size:1.6rem}
+  .set-armador #setNomB,.set-armador #setNomJ{font-size:1.08rem !important;line-height:1.05;margin-top:.3rem !important;min-height:2.1em}
+  /* Cada paso: rótulo a la izquierda y los colores en la misma línea, a la derecha (el nombre del color ya está debajo de la foto) */
+  .set-armador .set-paso{position:relative;margin:0 !important}
+  /* (el rótulo de un fieldset queda arriba de su caja: los colores suben su alto, 24px, y quedan centrados en esa línea) */
+  .set-armador .set-paso legend{margin:0 !important;max-width:calc(100% - 7rem);height:24px;line-height:24px;padding:0;white-space:nowrap}
+  .set-armador .set-tonos{position:absolute;top:-30px;right:-6px;margin:0 !important;gap:0;flex-wrap:nowrap}
+  .set-armador .set-tonos-etq{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  /* Diseños en una sola fila que se desliza, de borde a borde */
+  .set-armador .set-opciones,.siembra .set-armador .set-opciones{flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;gap:.45rem;
+    margin:.45rem calc(-1 * var(--g)) 0;padding:1px var(--g);scroll-padding-inline:var(--g)}
+  .set-armador .set-opciones::-webkit-scrollbar{display:none}
+  .set-armador .set-op,.siembra .set-armador .set-op{flex:none;white-space:nowrap;font-size:.98rem;padding:.6rem .95rem .62rem}
+  /* Precio (con el ahorro) a la izquierda y el botón a la derecha */
+  .set-armador .set-compra,.siembra .set-armador .set-compra{display:grid !important;grid-template-columns:minmax(0,1fr) auto;align-items:center !important;gap:0 .9rem !important;margin:0 !important;padding-top:.75rem !important}
+  .set-armador .set-precios{min-width:0}
+  .set-armador .set-precio,.siembra .set-armador .set-precio{font-size:1.4rem;line-height:1.15;margin:0}
+  .set-armador .set-antes,.siembra .set-armador .set-antes{font-size:.88rem !important;line-height:1.3;margin:.1rem 0 0 !important}
+  .set-armador #setAgregar,.set-armador #setAgregar.boton.lleno{grid-column:2;padding:.68rem 1.2rem .72rem !important;font-size:1rem;white-space:nowrap}
+  .set-armador .set-pronto{grid-column:2}
+  /* Vista «Armá tu set»: ocupa la pantalla con su barra (Volver · Carrito), un título chico y el armador; sin pestañas ni pie */
+  #categoria.es-set{display:flex;flex-direction:column}
+  /* Mientras está abierta, la página de atrás (barra de arriba, nav, portada, pie y barra del carrito) no se pinta:
+     en el iPhone no asoma por arriba ni por abajo de la vista. Sin cambiar el tamaño, así al volver queda donde estaba. */
+  body:has(> #categoria.es-set.abierta) > :is(#barraCafe,#nav,main,footer,.barra-compra){visibility:hidden}
+  #categoria.es-set .fb-cuerpo{flex:1 0 auto;display:flex;flex-direction:column;width:100%;padding:.35rem clamp(1.25rem,5vw,3rem) 0}
+  #categoria.es-set .cat-cab{text-align:left}
+  #categoria.es-set .cat-cab .fb-etq,#categoria.es-set .cat-tabs,#categoria.es-set .fb-pie,#categoria.es-set .set-titulo{display:none}
+  #categoria.es-set .cat-cab h2{margin:0;font-size:1.75rem;font-weight:400;letter-spacing:0;line-height:1.15}
+  #categoria.es-set .cat-sets{flex:1 0 auto;display:flex;flex-direction:column;margin:.65rem 0 0;max-width:none}
+  #categoria.es-set .set-armador{flex:1 0 auto;margin:0}
+  #categoria.es-set .set-compra{position:sticky;bottom:0;z-index:2;margin:auto calc(-1 * var(--g)) 0 !important;background:var(--papel);
+    padding:.7rem var(--g) calc(.75rem + env(safe-area-inset-bottom,0px)) !important}
+}
+/* Celular: ninguna foto ni nota del diseño puede correr la página de costado (la de «La palabra» medía más que la pantalla) */
+@media (max-width:720px){
+  html,body{overflow-x:clip}
+  #palabra .foto,.nota-palabra{max-width:100%}
+}
+
 </style>
 </head>
 <body>
@@ -2975,7 +3034,8 @@ document.addEventListener("submit", async e => {
 /* ====== Carrito ======
    Se guarda en el navegador de cada persona, así no se pierde si recarga la página.
    Cada línea es una variante del back office ("v-<slug>": un diseño en un color) o un pack ("pack:<slug>").
-   «Finalizar pedido» guarda [{slug, cantidad}] en "eden-checkout" y lleva a /checkout, que vuelve a validar precios y stock.
+   «Finalizar pedido» guarda [{slug, cantidad, foto?}] en "eden-checkout" y lleva a /checkout, que vuelve a validar precios y stock
+   (`foto` es solo para la miniatura: va si es /img/… o del almacenamiento del back office).
    Un set de «Armá tu set» viaja como la Biblia y el journal sueltos: el servidor aplica el descuento del Set. */
 /* Lo guardado puede venir en otro formato: [{id,cant}] o el viejo {"ventana|NVI":1,"pack:set":2}. Lo que no se entienda, se ignora. */
 function carritoGuardado(){
@@ -3002,6 +3062,13 @@ function idActual(id){
 function lineaDe(id){
   if(esPack(id)){ const s = PACK[id.slice(5)]; return s ? { set: s } : null; }
   const p = PROD[id]; return p && p.slug && !p.variantes ? { p } : null;
+}
+/* Foto de cada línea para la miniatura del checkout: la misma que se ve en la tienda, solo si es del sitio (/img/…)
+   o del almacenamiento público del back office; cualquier otra (o la «Foto en camino») no viaja */
+const FOTOS_BACK_OFFICE = "https://fcosmcixumhqhbnsukva.supabase.co/storage/v1/object/public/";
+function fotoCheckout(src){
+  if(typeof src !== "string" || /[\s"'<>\\]|\.\./.test(src)) return "";
+  return src.startsWith("/img/") || src.startsWith(FOTOS_BACK_OFFICE) ? src : "";
 }
 const carritoTienda = (() => {
   const cajon = $("#carrito"), lista = $("#carritoItems"), pie = $("#carritoPie"), msg = $("#carritoMsg"), boton = $("#abrirCarrito"), pedir = $("#hacerPedido");
@@ -3192,7 +3259,10 @@ const carritoTienda = (() => {
   velo.addEventListener("click", () => cerrar(false));
   addEventListener("keydown", e => { if(e.key === "Escape") cerrar(); });
   pedir.addEventListener("click", () => {
-    const ls = lineas(), items = ls.map(x => ({ slug: x.set ? x.id : x.p.slug, cantidad: x.cant }));
+    const ls = lineas(), items = ls.map(x => {
+      const foto = fotoCheckout(x.set ? fotoSet(x.set) : fotoDe(x.p));
+      return { slug: x.set ? x.id : x.p.slug, cantidad: x.cant, ...(foto ? { foto } : {}) };
+    });
     if(VENTA === "cerrada"){ pintar("Todavía no abrimos las ventas. ¡Muy pronto!"); return; }
     if(!CATALOGO || !items.length || items.some(i => !i.slug) || ls.some(x => !(precioDe(x) > 0))){ pintar(); return; }
     guardar("eden-checkout", items);
@@ -3247,9 +3317,17 @@ setTimeout(sinCatalogo, 6000);
     if(quieto || !img.getAttribute("src")){ img.src = src; return; }
     img.classList.add("cambiando"); setTimeout(() => { img.src = src; img.classList.remove("cambiando"); }, 180);
   };
+  /* En el celular los diseños van en una fila que se desliza: el elegido queda a la vista (mueve solo la fila, nunca la página) */
+  const verElegido = fila => {
+    const el = fila.querySelector('[aria-checked="true"]'); if(!el || fila.scrollWidth <= fila.clientWidth) return;
+    const rf = fila.getBoundingClientRect(), re = el.getBoundingClientRect(); if(!rf.width) return;
+    if(re.left < rf.left + 16 || re.right > rf.right - 16) fila.scrollLeft += re.left - rf.left - (rf.width - re.width) / 2;
+  };
+  const verElegidos = () => requestAnimationFrame(() => { verElegido($("#setBiblias")); verElegido($("#setJournals")); });
   function pintar(){
     caja.querySelectorAll("[data-set-b]").forEach(x => x.setAttribute("aria-checked", x.dataset.setB === b.base));
     caja.querySelectorAll("[data-set-j]").forEach(x => x.setAttribute("aria-checked", x.dataset.setJ === j.base));
+    verElegidos();
     tonos(b, "b"); tonos(j, "j");
     foto($("#setFotoB"), fotoDe(b)); foto($("#setFotoJ"), fotoDe(j));
     $("#setNomB").textContent = nombreLargo(b); $("#setNomJ").textContent = nombreLargo(j);
@@ -3296,6 +3374,8 @@ setTimeout(sinCatalogo, 6000);
     sig.focus(); sig.click();
   });
   addEventListener("eden:catalogo", armar);
+  // Al abrir la vista «Armá tu set» (el armador se muda ahí), la fila arranca con el diseño elegido a la vista
+  new MutationObserver(verElegidos).observe($("#categoria"), { attributes:true, attributeFilter:["class"] });
 })();
 
 /* ====== Página de cada categoría: solo Biblias o solo Journals ======
@@ -3309,7 +3389,7 @@ setTimeout(sinCatalogo, 6000);
   const devolverArmador = () => { if(armador.parentNode !== armOrigen) armOrigen.insertBefore(armador, armDespues); };
   const tarjeta = p => `<article class="pieza" data-base="${esc(p.id)}" data-tono="${esc(primerVar(p).id)}">${piezaInterior(p)}</article>`;
   function pintar(t){
-    tipo = t; devolverArmador();
+    tipo = t; devolverArmador(); vista.classList.toggle("es-set", t === "set");
     cuerpo.innerHTML = `
       <header class="cat-cab">
         <p class="fb-etq">Colección I</p>
@@ -3804,11 +3884,18 @@ const CONTACTO = { correo:"hola@casaeden.com.ar", whatsapp:"" };
   barra.addEventListener("click", () => $("#abrirCarrito").click());
   const cuenta = $("#carritoCuenta"), total = $("#carritoTotal"), movil = matchMedia("(max-width:860px)");
   let pendiente = false;
+  /* «Armá tu set» en la portada tiene su propio precio y botón: mientras están en pantalla (o por entrar, a la altura
+     de la barra) la barra se esconde, así nunca tapa «Agregar al carrito» */
+  const compraSetALaVista = () => {
+    const el = document.querySelector(".siembra .set-compra"); if(!el) return false;
+    const r = el.getBoundingClientRect();
+    return r.height > 0 && r.top < innerHeight + 80 && r.bottom > 0;
+  };
   function revisarBarra(){
     const n = parseInt((cuenta.textContent.match(/\d+/) || ["0"])[0], 10) || 0;
     const tapada = pila.length || document.body.classList.contains("cerrado") || document.body.style.overflow === "hidden" || $("#ficha").classList.contains("abierta");
     const tecleando = /^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || "");
-    const ver = movil.matches && n > 0 && !tapada && !tecleando && scrollY > innerHeight * .6;
+    const ver = movil.matches && n > 0 && !tapada && !tecleando && scrollY > innerHeight * .6 && !compraSetALaVista();
     if(n > 0){
       const t = total.textContent.trim();
       barra.firstElementChild.innerHTML = `Tu carrito (${n})${t && t !== "Por confirmar" ? `<small>${esc(t)}</small>` : ""}`;
