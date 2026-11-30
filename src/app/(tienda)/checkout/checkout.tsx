@@ -11,7 +11,11 @@ import { confirmarPedido, validarCupon, type CuponPublico, type DatosCheckout } 
 import { PREFIJO_PACK } from "@/lib/pack";
 import { CAMPOS, OBLIGATORIOS, esObligatorio, type CampoObligatorio } from "./validar";
 
-type Linea = { slug: string; cantidad: number };
+type Linea = { slug: string; cantidad: number; foto?: string };
+
+// Foto que trae el carrito (la que se vio en la tienda): solo del mismo sitio o del bucket de fotos de Edén.
+const FOTOS_PERMITIDAS = /^(\/img\/[\w.-]+|https:\/\/fcosmcixumhqhbnsukva\.supabase\.co\/storage\/v1\/object\/public\/[\w./%-]+)$/;
+const fotoSegura = (f: unknown) => (typeof f === "string" && FOTOS_PERMITIDAS.test(f) ? f : undefined);
 type LineaProducto = Linea & { tipo: "producto"; p: ProductoPublico };
 type LineaPack = Linea & { tipo: "pack"; k: PackPublico; lista: number; contenido: string };
 
@@ -255,7 +259,10 @@ export function Checkout({
   let carrito: Linea[] = [];
   try {
     const leido: unknown = JSON.parse(crudo);
-    if (Array.isArray(leido)) carrito = leido.filter((l): l is Linea => typeof l?.slug === "string" && Number(l?.cantidad) > 0);
+    if (Array.isArray(leido))
+      carrito = leido
+        .filter((l): l is Linea => typeof l?.slug === "string" && Number(l?.cantidad) > 0)
+        .map((l) => ({ slug: l.slug, cantidad: l.cantidad, foto: fotoSegura(l.foto) }));
   } catch {}
 
   const porSlug = new Map(catalogo.productos.map((p) => [p.slug, p]));
@@ -444,9 +451,16 @@ export function Checkout({
         {lineas.map((l) => {
           const nombre = l.tipo === "producto" ? l.p.nombre : l.k.nombre;
           const precio = (l.tipo === "producto" ? l.p.precio : l.k.precio) * l.cantidad;
+          const foto = (l.tipo === "producto" ? l.p.foto_url : l.k.foto_url) ?? l.foto;
           return (
-            <li key={l.slug} className="flex items-baseline justify-between gap-4">
-              <span className="min-w-0">
+            <li key={l.slug} className="flex items-center justify-between gap-4">
+              {foto ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={foto} alt="" width={56} height={70} loading="lazy" className="h-[70px] w-14 shrink-0 bg-nota object-cover" />
+              ) : (
+                <span aria-hidden className="h-[70px] w-14 shrink-0 bg-nota" />
+              )}
+              <span className="min-w-0 flex-1">
                 {nombre}
                 {l.cantidad > 1 && <span className="text-tenue"> × {l.cantidad}</span>}
                 {l.tipo === "pack" && <span className="block text-base italic text-tenue">{l.contenido}</span>}
