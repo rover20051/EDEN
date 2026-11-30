@@ -9,6 +9,7 @@ import { efectivoAparte, modoPago, pasarelaElegida } from "@/lib/pagos";
 import { esProvincia } from "@/lib/provincias";
 import { supabaseServidor } from "@/lib/supabase/servidor";
 import { estadoVenta } from "@/lib/venta";
+import { esVistaPrevia } from "@/lib/vista-previa";
 import { MAXIMO_POR_PERSONA, PREFIJO_PACK, superaMaximo } from "@/lib/pack";
 import { OBLIGATORIOS } from "./checkout/validar";
 
@@ -62,6 +63,7 @@ export async function confirmarPedido(datos: DatosCheckout): Promise<ResultadoCh
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Revisá los datos" };
   const d = parsed.data;
   if ((await estadoVenta()) === "cerrada") return { ok: false, error: "Todavía no abrimos las ventas. ¡Muy pronto!" };
+  if (esVistaPrevia()) return { ok: false, error: "Esta es una vista previa: acá no se toman pedidos." };
   const modo = await modoPago();
   if (d.medio_pago === "tarjeta" && !modo) {
     return { ok: false, error: "El pago con tarjeta se habilita muy pronto. Por ahora podés pagar por transferencia." };

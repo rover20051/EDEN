@@ -2,6 +2,7 @@ import { after } from "next/server";
 import { z } from "zod";
 import { anotarSuscriptor, sincronizarContacto } from "@/lib/cartas";
 import { mandarAviso } from "@/lib/mails/envio";
+import { esVistaPrevia } from "@/lib/vista-previa";
 import { controlPublico, respuesta } from "@/lib/publico";
 import { supabaseServidor } from "@/lib/supabase/servidor";
 
@@ -32,6 +33,7 @@ export async function POST(req: Request) {
   if (!parsed.success) return respuesta({ error: "Revisá tu correo y tu mensaje" }, 400);
   const { nombre, correo, telefono, mensaje, novedades, _honey } = parsed.data;
   if (_honey) return respuesta({ ok: true }); // bot: respondemos como si nada
+  if (esVistaPrevia()) return respuesta({ ok: true }); // vista previa: no guarda nada
 
   const { error } = await supabaseServidor()
     .from("consultas")

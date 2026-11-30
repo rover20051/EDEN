@@ -91,7 +91,8 @@ function OtroMedio({ token, otros }: { token: string; otros: ("tarjeta" | "efect
   return (
     <div className="rounded-lg border border-borde p-4 text-center">
       <p className="italic text-tenue">¿Preferís pagar de otra forma?</p>
-      <div className="mt-3 flex flex-wrap justify-center gap-2">
+      {/* Celular: un botón por fila, a todo el ancho (fáciles de tocar). */}
+      <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:justify-center">
         {opciones.map((o) => (
           <button
             key={o}
@@ -99,18 +100,21 @@ function OtroMedio({ token, otros }: { token: string; otros: ("tarjeta" | "efect
             onClick={() => cambiar(o)}
             disabled={pendiente}
             title={OPCIONES[o].detalle}
-            className="rounded-full border border-tinta px-5 py-2 text-[1.05rem] transition-colors hover:bg-tinta hover:text-papel disabled:opacity-50"
+            aria-busy={(pendiente && eligiendo === o) || undefined}
+            className="min-h-11 w-full rounded-full border border-tinta px-5 py-2 text-[1.05rem] transition-colors hover:bg-tinta hover:text-papel disabled:opacity-50 sm:w-auto"
           >
             {pendiente && eligiendo === o ? "Cambiando…" : OPCIONES[o].texto}
           </button>
         ))}
       </div>
       {opciones.length > 1 && <p className="mt-2 text-base italic text-tenue">Tus datos y tu pedido quedan como están.</p>}
-      {error && (
-        <p role="alert" className="mt-2 italic text-error">
-          {error}
-        </p>
-      )}
+      <div aria-live="polite">
+        {error && (
+          <p className="mt-2 italic text-error">
+            {error}
+          </p>
+        )}
+      </div>
     </div>
   );
 }
@@ -203,7 +207,7 @@ function FormularioPrueba({ token, total }: { token: string; total: number }) {
                   type="button"
                   onClick={() => usar(x.n)}
                   disabled={ocupado}
-                  className="font-maquina text-[0.7rem] uppercase tracking-[0.12em] text-tinta underline underline-offset-4 hover:text-oro disabled:opacity-50"
+                  className="-my-2 inline-flex min-h-11 min-w-11 items-center justify-center px-1 font-maquina text-[0.7rem] uppercase tracking-[0.12em] text-tinta underline underline-offset-4 hover:text-oro disabled:opacity-50"
                 >
                   Usar
                 </button>
@@ -294,7 +298,8 @@ function FormularioPrueba({ token, total }: { token: string; total: number }) {
 
         <button
           disabled={ocupado}
-          className="rounded-full bg-tinta px-7 py-3.5 text-[1.15rem] text-papel transition-colors hover:bg-raiz disabled:opacity-60"
+          aria-busy={pendiente || undefined}
+          className="min-h-12 rounded-full bg-tinta px-7 py-3.5 text-[1.15rem] text-papel transition-colors hover:bg-raiz disabled:opacity-60"
         >
           {aprobado ? "Pago aprobado" : pendiente ? "Procesando el pago…" : `Pagar ${ars(total)}`}
         </button>

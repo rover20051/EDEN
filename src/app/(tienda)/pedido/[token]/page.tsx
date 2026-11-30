@@ -7,6 +7,7 @@ import { ars, fechaHora, linkWhatsApp, numeroPedido } from "@/lib/format";
 import { entornoPago, modoDelPedido, otrosMediosDelPedido } from "@/lib/pagos";
 import { supabaseServidor } from "@/lib/supabase/servidor";
 import { Camino } from "./camino";
+import { Copiar } from "./copiar";
 
 export const metadata: Metadata = { title: "Tu pedido · Edén", robots: { index: false } };
 
@@ -81,6 +82,7 @@ export default async function Seguimiento({ params }: PageProps<"/pedido/[token]
   const puedePagar = esperandoTarjeta && !vencido && modo !== null;
   const wa = linkWhatsApp(p.whatsapp_contacto, `Hola, les mando el comprobante del pedido ${numeroPedido(p.numero)}.`);
   const waAyuda = linkWhatsApp(p.whatsapp_contacto, `Hola, quiero completar el pago del pedido ${numeroPedido(p.numero)}.`);
+  const waConsulta = linkWhatsApp(p.whatsapp_contacto, `Hola, tengo una consulta sobre el pedido ${numeroPedido(p.numero)}.`);
 
   const items = p.items ?? [];
   const grupos = agrupar(items);
@@ -101,7 +103,15 @@ export default async function Seguimiento({ params }: PageProps<"/pedido/[token]
           ? vencido
             ? "Pasó el tiempo para pagar, así que las piezas se van a liberar. Si querés, armá el pedido de nuevo o escribinos."
             : "Tu pedido está reservado. Completá el pago y empezamos a prepararlo."
-          : "Guardá este link: acá vas a ver cada paso de tu pedido.";
+          : p.estado === "en_preparacion"
+            ? "Lo estamos preparando a mano. Te escribimos por WhatsApp cuando salga."
+            : p.estado === "despachado"
+              ? p.envio?.seguimiento
+                ? "Tu pedido ya está en camino. Más abajo tenés el número de seguimiento."
+                : "Tu pedido ya está en camino."
+              : p.estado === "entregado"
+                ? "Tu pedido llegó. Gracias por elegir Edén."
+                : "Guardá este link: acá vas a ver cada paso de tu pedido.";
 
   return (
     <div className="mx-auto grid max-w-5xl grid-cols-1 gap-12 lg:grid-cols-[minmax(0,1fr)_20rem]">
@@ -134,44 +144,62 @@ export default async function Seguimiento({ params }: PageProps<"/pedido/[token]
         {esperandoTransferencia && (
           <section className="mt-8 border border-borde bg-nota p-6 shadow-[0_18px_28px_-24px_rgba(44,34,28,.45)]">
             <h2 className="mb-4 font-maquina text-xs uppercase tracking-[0.14em] text-tenue">Datos para transferir</h2>
-            <dl className="grid gap-3 sm:grid-cols-2">
+            {/* Cada dato con su botón de copiar: en el celular se pega directo en la app del banco. */}
+            <dl className="grid gap-4 sm:grid-cols-2">
               <div>
                 <dt className="text-base italic text-tenue">Alias</dt>
-                <dd className="break-all text-2xl">{p.alias || "Te lo enviamos por mail"}</dd>
+                <dd className="flex items-center justify-between gap-3">
+                  <span className="min-w-0 text-2xl [overflow-wrap:anywhere]">{p.alias || "Te lo enviamos por mail"}</span>
+                  {p.alias && <Copiar valor={p.alias} que="alias" />}
+                </dd>
               </div>
               <div>
                 <dt className="text-base italic text-tenue">Monto</dt>
-                <dd className="text-2xl tabular-nums">{ars(p.total)}</dd>
+                <dd className="flex items-center justify-between gap-3">
+                  <span className="text-2xl tabular-nums">{ars(p.total)}</span>
+                  <Copiar valor={String(p.total)} que="monto" />
+                </dd>
               </div>
             </dl>
             <p className="mt-5">
-              Después de transferir, mandanos el comprobante
-              {p.email_contacto && (
-                <>
-                  {" "}a{" "}
-                  <a className="break-all underline underline-offset-4" href={`mailto:${p.email_contacto}?subject=Comprobante ${numeroPedido(p.numero)}`}>
+              Después de transferir, mandanos el comprobante con el número de pedido{" "}
+              <strong className="font-medium">{numeroPedido(p.numero)}</strong>
+              {!p.email_contacto && !wa && ", respondiendo el mail que te mandamos"}.
+            </p>
+            {(wa || p.email_contacto) && (
+              <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-5">
+                {wa && (
+                  <a
+                    className="inline-flex min-h-12 items-center justify-center rounded-full bg-tinta px-6 py-3 text-center text-papel transition-colors hover:bg-raiz"
+                    href={wa}
+                    target="_blank"
+                    rel="noopener"
+                  >
+                    Mandar el comprobante por WhatsApp
+                  </a>
+                )}
+                {p.email_contacto && (
+                  <a
+                    className="inline-flex min-h-11 items-center justify-center text-center text-base underline underline-offset-4 [overflow-wrap:anywhere]"
+                    href={`mailto:${p.email_contacto}?subject=${encodeURIComponent(`Comprobante ${numeroPedido(p.numero)}`)}`}
+                  >
+                    {wa ? "o por mail a " : "Por mail a "}
                     {p.email_contacto}
                   </a>
-                </>
-              )}
-              {wa && (
-                <>
-                  {" "}o por{" "}
-                  <a className="underline underline-offset-4" href={wa} target="_blank" rel="noopener">
-                    WhatsApp
-                  </a>
-                </>
-              )}
-              {!p.email_contacto && !wa && " respondiendo el mail que te mandamos"}
-              , con el número de pedido <strong className="font-medium">{numeroPedido(p.numero)}</strong>.
-            </p>
-            {p.vence_at && <p className="mt-3 text-base italic text-tenue">Reservamos tus piezas hasta el {fechaHora(p.vence_at)}.</p>}
+                )}
+              </div>
+            )}
+            {p.vence_at && <p className="mt-4 text-base italic text-tenue">Reservamos tus piezas hasta el {fechaHora(p.vence_at)}.</p>}
           </section>
         )}
 
         {esperandoTarjeta && !vencido && (
           <section className="mt-8">
-            <h2 className="mb-4 text-3xl font-light">Completar el pago</h2>
+            <h2 className="text-3xl font-light">Completar el pago</h2>
+            <p className="mb-5 mt-3 flex items-baseline justify-between gap-4 border-y border-borde py-3">
+              <span className="font-maquina text-[0.7rem] uppercase tracking-[0.12em] text-tenue">Total a pagar</span>
+              <span className="text-2xl tabular-nums">{ars(p.total)}</span>
+            </p>
             {puedePagar && modo ? (
               <>
                 <PagoTarjeta
@@ -193,7 +221,7 @@ export default async function Seguimiento({ params }: PageProps<"/pedido/[token]
                 {waAyuda && (
                   <>
                     {" "}
-                    <a className="underline underline-offset-4" href={waAyuda} target="_blank" rel="noopener">
+                    <a className="inline-flex min-h-11 items-center underline underline-offset-4" href={waAyuda} target="_blank" rel="noopener">
                       Escribinos por WhatsApp
                     </a>{" "}
                     y lo resolvemos juntos.
@@ -214,11 +242,28 @@ export default async function Seguimiento({ params }: PageProps<"/pedido/[token]
               ) : paso >= ORDEN.indexOf("despachado") && p.envio ? (
                 <>
                   {p.envio.empresa}
-                  {p.envio.seguimiento && <> · seguimiento <span className="font-maquina not-italic">{p.envio.seguimiento}</span></>}
+                  {p.envio.seguimiento && (
+                    <>
+                      {" "}· seguimiento <span className="font-maquina not-italic [overflow-wrap:anywhere]">{p.envio.seguimiento}</span>
+                      <span className="ml-2 inline-block align-middle">
+                        <Copiar valor={p.envio.seguimiento} que="número de seguimiento" />
+                      </span>
+                    </>
+                  )}
                 </>
               ) : undefined
             }
           />
+        )}
+
+        {/* Una vía directa para preguntar (la transferencia ya tiene su botón de WhatsApp para el comprobante). */}
+        {waConsulta && !esperandoTransferencia && (
+          <p className={`${p.estado === "cancelado" ? "mt-8" : "mt-10 text-center"} text-base italic text-tenue`}>
+            {p.estado === "cancelado" && devuelto === 0 ? "¿Querés retomarlo? " : "¿Alguna duda con tu pedido? "}
+            <a className="inline-flex min-h-11 items-center text-tinta underline underline-offset-4" href={waConsulta} target="_blank" rel="noopener">
+              Escribinos por WhatsApp
+            </a>
+          </p>
         )}
       </div>
 
@@ -291,7 +336,7 @@ export default async function Seguimiento({ params }: PageProps<"/pedido/[token]
             </p>
           )}
         </div>
-        <a href="/" className="mt-6 block text-center italic text-tenue underline-offset-4 hover:underline">
+        <a href="/" className="mt-4 flex min-h-11 items-center justify-center italic text-tenue underline-offset-4 hover:underline">
           Volver al jardín
         </a>
       </aside>

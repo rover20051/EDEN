@@ -52,6 +52,16 @@ const suscribir = (cb: () => void) => {
   addEventListener("storage", cb);
   return () => removeEventListener("storage", cb);
 };
+// Pedido recién creado en esta pestaña. Si el celular recarga la página en el paso de pago (por ejemplo, al volver de la
+// app del banco), el carrito ya está vacío: así se ofrece el link al pedido en vez de dejar a la persona sin salida.
+const PEDIDO_EN_CURSO = "eden-pedido-en-curso";
+const leerPedidoEnCurso = () => {
+  try {
+    return sessionStorage.getItem(PEDIDO_EN_CURSO) ?? "";
+  } catch {
+    return "";
+  }
+};
 
 const ORIGENES: [string, string][] = [
   ["instagram", "Instagram"],
@@ -73,8 +83,9 @@ function origenGuardado() {
 }
 
 // Todos los campos miden lo mismo, así las líneas de una misma fila quedan parejas (los select miden distinto si no).
+// Letra de más de 16px (el iPhone no hace zoom al tocar) y margen de scroll para que la barra de pagar no tape el campo.
 const campoBase =
-  "w-full rounded-none border-0 border-b border-tinta/70 bg-transparent px-0 text-[1.15rem] outline-none placeholder:italic placeholder:text-tenue focus:border-b-2 focus:border-oro focus-visible:outline-none! aria-[invalid=true]:border-error";
+  "w-full scroll-mt-24 scroll-mb-40 rounded-none border-0 border-b border-tinta/70 bg-transparent px-0 text-[1.15rem] outline-none placeholder:italic placeholder:text-tenue focus:border-b-2 focus:border-oro focus-visible:outline-none! aria-[invalid=true]:border-error";
 const campo = `h-12 ${campoBase}`;
 const desplegable = `${campo} cursor-pointer appearance-none bg-[length:12px] bg-[right_2px_center] bg-no-repeat pr-6`;
 const FLECHA = {
@@ -123,7 +134,7 @@ function Pasos({ volver = true }: { volver?: boolean }) {
     <nav aria-label="Pasos de la compra" className="mb-6 flex flex-wrap items-center gap-x-3 gap-y-2">
       {/* La web es HTML estático: link común, no <Link>. */}
       {volver && (
-        <a href="/#carrito" className="mr-3 italic text-tenue underline underline-offset-4 hover:text-tinta">
+        <a href="/#carrito" className="mr-3 inline-flex min-h-11 items-center italic text-tenue underline underline-offset-4 hover:text-tinta">
           ← Volver al carrito
         </a>
       )}
@@ -205,6 +216,7 @@ export function Checkout({
   const [cupon, setCupon] = useState<CuponPublico | null>(null);
   const [errorCupon, setErrorCupon] = useState<string | null>(null);
   const [validando, iniciarCupon] = useTransition();
+  const enCursoCrudo = useSyncExternalStore(suscribir, leerPedidoEnCurso, () => "");
 
   if (creado && modoTarjeta) {
     return (
@@ -212,7 +224,11 @@ export function Checkout({
         <Pasos volver={false} />
         <p className="font-maquina text-xs uppercase tracking-[0.14em] text-tenue">Pedido {numeroPedido(creado.numero)}</p>
         <h1 className="mt-2 text-4xl font-light md:text-5xl">Último paso: el pago</h1>
-        <p className="mb-8 mt-2 italic text-tenue">Ya reservamos tus piezas. Completá el pago y empezamos a prepararlas.</p>
+        <p className="mt-2 italic text-tenue">Ya reservamos tus piezas. Completá el pago y empezamos a prepararlas.</p>
+        <p className="mb-6 mt-5 flex items-baseline justify-between gap-4 border-y border-borde py-3">
+          <span className="font-maquina text-[0.7rem] uppercase tracking-[0.12em] text-tenue">Total a pagar</span>
+          <span className="text-2xl tabular-nums">{ars(creado.total)}</span>
+        </p>
         {creado.soloEfectivo ? (
           <PagoTarjeta token={creado.token} total={creado.total} modo="mercadopago" clavePublica={clavePublicaEfectivo} entorno={entorno} soloEfectivo otros={["tarjeta"]} />
         ) : (
@@ -287,11 +303,34 @@ export function Checkout({
   );
 
   if (lineas.length === 0) {
+    let enCurso: { token: string; numero: number } | null = null;
+    try {
+      const d: unknown = enCursoCrudo ? JSON.parse(enCursoCrudo) : null;
+      if (d && typeof d === "object" && typeof (d as { token?: unknown }).token === "string") enCurso = d as { token: string; numero: number };
+    } catch {}
+    if (enCurso) {
+      return (
+        <div className="mx-auto max-w-xl py-16 text-center">
+          <h1 className="mb-4 text-4xl font-light">Tu pedido ya está hecho</h1>
+          <p className="mb-8 italic text-tenue">
+            Pedido {numeroPedido(enCurso.numero)}. En su página ves en qué está y, si falta, podés pagarlo.
+          </p>
+          <Link href={`/pedido/${enCurso.token}`} className="inline-flex min-h-12 items-center rounded-full bg-tinta px-7 py-3 text-papel hover:bg-raiz">
+            Ver mi pedido
+          </Link>
+          <p className="mt-6">
+            <a href="/#tienda" className="inline-flex min-h-11 items-center italic text-tenue underline underline-offset-4 hover:text-tinta">
+              Ver la colección
+            </a>
+          </p>
+        </div>
+      );
+    }
     return (
       <div className="mx-auto max-w-xl py-16 text-center">
         <h1 className="mb-4 text-4xl font-light">Tu carrito está vacío</h1>
         <p className="mb-8 italic text-tenue">La primera colección te espera.</p>
-        <a href="/#tienda" className="inline-block rounded-full bg-tinta px-7 py-3 text-papel hover:bg-raiz">
+        <a href="/#tienda" className="inline-flex min-h-12 items-center rounded-full bg-tinta px-7 py-3 text-papel hover:bg-raiz">
           Ver la colección
         </a>
       </div>
@@ -349,7 +388,10 @@ export function Checkout({
     const faltan = CAMPOS.filter((n) => nuevos[n]);
     if (faltan.length) {
       setError(faltan.length === 1 ? "Revisá el dato marcado para seguir." : `Revisá los ${faltan.length} datos marcados para seguir.`);
-      (e.currentTarget.elements.namedItem(faltan[0]) as HTMLElement | null)?.focus();
+      // Al primer dato con problema: centrado en la pantalla (que no quede detrás de la barra de pagar) y con el foco.
+      const primero = e.currentTarget.elements.namedItem(faltan[0]) as HTMLElement | null;
+      primero?.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+      primero?.focus({ preventScroll: true });
       return;
     }
     enviar(form);
@@ -385,6 +427,9 @@ export function Checkout({
         localStorage.removeItem("eden-checkout");
         localStorage.removeItem("eden-carrito");
         localStorage.removeItem("eden-regalo");
+      } catch {}
+      try {
+        sessionStorage.setItem(PEDIDO_EN_CURSO, JSON.stringify({ token: r.token, numero: r.numero }));
       } catch {}
       if (r.pagarConTarjeta && modoTarjeta) {
         setCreado({ token: r.token, numero: r.numero, total: r.total, soloEfectivo: r.soloEfectivo });
@@ -453,6 +498,16 @@ export function Checkout({
   );
 
   const bloqueado = sinStock.size > 0;
+  const piezas = lineas.reduce((s, l) => s + l.cantidad, 0);
+  const avisoStock = bloqueado && (
+    <p className="text-base italic text-error">
+      {sinStock.size === 1 ? "Una pieza" : "Algunas piezas"} no {sinStock.size === 1 ? "tiene" : "tienen"} stock suficiente.{" "}
+      <a href="/#carrito" className="underline underline-offset-4">
+        Ajustá tu carrito
+      </a>{" "}
+      para seguir.
+    </p>
+  );
 
   return (
     <form key={datosCrudos ? "con-datos" : "sin-datos"} onSubmit={alEnviar} onBlur={revisar} onChange={revisar} noValidate className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_23rem] lg:gap-16">
@@ -467,34 +522,80 @@ export function Checkout({
         </header>
 
         {/* Celular: resumen plegable arriba */}
-        <details className="border border-borde bg-nota p-4 lg:hidden">
-          <summary className="flex cursor-pointer justify-between">
-            <span className="italic">Ver tu pedido</span>
+        {/* Se abre solo si algo impide comprar (sin stock), así el motivo queda a la vista. */}
+        <details open={bloqueado || undefined} className="group border border-borde bg-nota lg:hidden">
+          <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 px-4 py-3 [&::-webkit-details-marker]:hidden">
+            <span className="flex items-center gap-2.5">
+              <svg aria-hidden viewBox="0 0 12 8" className="h-2 w-3 shrink-0 text-tenue transition-transform group-open:rotate-180" fill="none" stroke="currentColor" strokeWidth="1.5">
+                <path d="m1 1.5 5 5 5-5" />
+              </svg>
+              <span className="italic">
+                <span className="group-open:hidden">Ver tu pedido</span>
+                <span className="hidden group-open:inline">Ocultar tu pedido</span>
+                <span className="text-tenue"> · {piezas === 1 ? "1 pieza" : `${piezas} piezas`}</span>
+              </span>
+            </span>
             <span className="tabular-nums">{ars(total)}</span>
           </summary>
-          <div className="mt-4">{resumen}</div>
+          <div className="border-t border-borde px-4 pt-4 pb-4">{resumen}</div>
         </details>
 
         <Capitulo num="I." titulo="Tus datos">
           <div className="grid items-start gap-6 md:grid-cols-2">
             <Campo etiqueta="Nombre y apellido" error={errores.nombre} id="error-nombre" className="md:col-span-2">
-              <input {...obligatorio("nombre")} defaultValue={guardados.nombre} autoComplete="name" maxLength={120} className={campo} />
+              <input
+                {...obligatorio("nombre")}
+                defaultValue={guardados.nombre}
+                autoComplete="name"
+                autoCapitalize="words"
+                maxLength={120}
+                className={campo}
+              />
             </Campo>
             <Campo etiqueta="Mail" error={errores.email} id="error-email">
-              <input {...obligatorio("email")} defaultValue={guardados.email} type="email" autoComplete="email" maxLength={200} placeholder="nombre@ejemplo.com" className={campo} />
+              <input
+                {...obligatorio("email")}
+                defaultValue={guardados.email}
+                type="email"
+                inputMode="email"
+                autoComplete="email"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                maxLength={200}
+                placeholder="nombre@ejemplo.com"
+                className={campo}
+              />
             </Campo>
             <Campo etiqueta="WhatsApp" error={errores.whatsapp} id="error-whatsapp">
-              <input {...obligatorio("whatsapp")} defaultValue={guardados.whatsapp} type="tel" autoComplete="tel" maxLength={40} placeholder="11 2345 6789" className={campo} />
+              <input
+                {...obligatorio("whatsapp")}
+                defaultValue={guardados.whatsapp}
+                type="tel"
+                inputMode="tel"
+                autoComplete="tel"
+                maxLength={40}
+                placeholder="11 2345 6789"
+                className={campo}
+              />
             </Campo>
           </div>
         </Capitulo>
 
         <Capitulo num="II." titulo="Envío">
-          <div className="grid items-start gap-6 md:grid-cols-5">
-            <Campo etiqueta="Dirección" error={errores.direccion} id="error-direccion" className="md:col-span-5">
-              <input {...obligatorio("direccion")} defaultValue={guardados.direccion} autoComplete="street-address" maxLength={200} placeholder="Calle, número, piso" className={campo} />
+          {/* Celular: ciudad y C. P. en la misma fila, para que el formulario sea más corto. */}
+          <div className="grid grid-cols-[minmax(0,1fr)_6.5rem] items-start gap-x-5 gap-y-6 md:grid-cols-5 md:gap-6">
+            <Campo etiqueta="Dirección" error={errores.direccion} id="error-direccion" className="col-span-2 md:col-span-5">
+              <input
+                {...obligatorio("direccion")}
+                defaultValue={guardados.direccion}
+                autoComplete="street-address"
+                maxLength={200}
+                placeholder="Calle, número, piso"
+                className={campo}
+              />
             </Campo>
-            <Campo etiqueta="Provincia" error={errores.provincia} id="error-provincia" className="md:col-span-2">
+            <Campo etiqueta="Provincia" error={errores.provincia} id="error-provincia" className="col-span-2">
               <select
                 {...obligatorio("provincia")}
                 autoComplete="address-level1"
@@ -514,10 +615,28 @@ export function Checkout({
               </select>
             </Campo>
             <Campo etiqueta="Ciudad" error={errores.ciudad} id="error-ciudad" className="md:col-span-2">
-              <input {...obligatorio("ciudad")} defaultValue={guardados.ciudad} autoComplete="address-level2" maxLength={100} className={campo} />
+              <input
+                {...obligatorio("ciudad")}
+                defaultValue={guardados.ciudad}
+                autoComplete="address-level2"
+                autoCapitalize="words"
+                maxLength={100}
+                className={campo}
+              />
             </Campo>
+            {/* Teclado de texto (no numérico): el C. P. puede venir con letras, como C1425ABC. */}
             <Campo etiqueta="C. P." error={errores.codigo_postal} id="error-codigo_postal">
-              <input {...obligatorio("codigo_postal")} defaultValue={guardados.codigo_postal} autoComplete="postal-code" maxLength={10} placeholder="1425" className={campo} />
+              <input
+                {...obligatorio("codigo_postal")}
+                defaultValue={guardados.codigo_postal}
+                autoComplete="postal-code"
+                autoCapitalize="characters"
+                autoCorrect="off"
+                spellCheck={false}
+                maxLength={10}
+                placeholder="1425"
+                className={campo}
+              />
             </Campo>
           </div>
           <p className="mt-4 text-base italic text-tenue">
@@ -533,7 +652,7 @@ export function Checkout({
 
         <section className="border-t border-borde pt-6">
           <label className={`flex cursor-pointer gap-4 border p-4 transition-colors ${regalo ? "border-tinta bg-nota" : "border-borde hover:border-tinta"}`}>
-            <input type="checkbox" checked={regalo} onChange={(e) => setRegalo(e.target.checked)} className="mt-1.5 h-4 w-4 accent-tinta" />
+            <input type="checkbox" checked={regalo} onChange={(e) => setRegalo(e.target.checked)} className="mt-1 h-5 w-5 shrink-0 accent-tinta" />
             <span>
               <span className="block">Es para regalar</span>
               <span className="block text-base italic text-tenue">Sumamos una tarjeta escrita con tu mensaje y el paquete va sin precios.</span>
@@ -542,7 +661,7 @@ export function Checkout({
           {regalo && (
             <div className="mt-6 grid gap-6">
               <Campo etiqueta="¿Para quién es?" opcional>
-                <input name="regalo_para" maxLength={80} placeholder="Su nombre" className={campo} />
+                <input name="regalo_para" maxLength={80} placeholder="Su nombre" autoComplete="off" autoCapitalize="words" className={campo} />
               </Campo>
               <Campo etiqueta="Mensaje para la tarjeta" opcional>
                 <textarea name="regalo_mensaje" maxLength={300} rows={3} placeholder="Unas palabras que acompañen el regalo…" className={`${campoBase} resize-none py-2`} />
@@ -550,8 +669,8 @@ export function Checkout({
               <p className="-mt-3 text-base italic text-tenue">Si lo mandamos directo a esa persona, poné su dirección en Envío.</p>
             </div>
           )}
-          <label className="mt-5 flex cursor-pointer items-start gap-4 px-4">
-            <input type="checkbox" name="novedades" className="mt-1.5 h-4 w-4 accent-tinta" />
+          <label className="mt-3 flex min-h-11 cursor-pointer items-start gap-4 px-4 py-2.5">
+            <input type="checkbox" name="novedades" className="mt-0.5 h-5 w-5 shrink-0 accent-tinta" />
             <span className="text-base text-tenue">Quiero recibir las cartas y novedades de Edén por mail.</span>
           </label>
         </section>
@@ -567,12 +686,16 @@ export function Checkout({
                     {cupon.minimo > 0 && ` en compras desde ${ars(cupon.minimo)}`}
                   </span>
                 </span>
-                <button type="button" onClick={quitarCupon} className="italic text-tenue underline underline-offset-4 hover:text-tinta">
+                <button type="button" onClick={quitarCupon} className="-my-2 inline-flex min-h-11 items-center italic text-tenue underline underline-offset-4 hover:text-tinta">
                   Quitar
                 </button>
               </p>
             ) : !cuponAbierto ? (
-              <button type="button" onClick={() => setCuponAbierto(true)} className="italic text-tenue underline underline-offset-4 hover:text-tinta">
+              <button
+                type="button"
+                onClick={() => setCuponAbierto(true)}
+                className="-my-2 inline-flex min-h-11 items-center italic text-tenue underline underline-offset-4 hover:text-tinta"
+              >
                 ¿Tenés un cupón?
               </button>
             ) : (
@@ -594,6 +717,9 @@ export function Checkout({
                     autoFocus
                     autoComplete="off"
                     autoCapitalize="characters"
+                    autoCorrect="off"
+                    spellCheck={false}
+                    enterKeyHint="go"
                     maxLength={30}
                     placeholder="Escribí el código"
                     aria-invalid={Boolean(errorCupon)}
@@ -604,7 +730,7 @@ export function Checkout({
                     type="button"
                     onClick={aplicarCupon}
                     disabled={validando}
-                    className="shrink-0 rounded-full border border-tinta px-5 py-2 transition-colors hover:bg-tinta hover:text-papel disabled:opacity-50"
+                    className="min-h-11 shrink-0 rounded-full border border-tinta px-5 py-2 transition-colors hover:bg-tinta hover:text-papel disabled:opacity-50"
                   >
                     {validando ? "Revisando…" : "Aplicar"}
                   </button>
@@ -661,7 +787,7 @@ export function Checkout({
                   checked={medio === o.v}
                   disabled={o.deshabilitado}
                   onChange={() => setMedio(o.v)}
-                  className="mt-1.5 h-4 w-4 accent-tinta"
+                  className="mt-1 h-5 w-5 shrink-0 accent-tinta"
                 />
                 <span>
                   <span className="block">
@@ -697,17 +823,25 @@ export function Checkout({
           <input name="web" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden />
         </section>
 
-        <div className="flex flex-col gap-3 border-t border-borde pt-6 lg:hidden">
-          <p className="flex justify-between text-xl">
-            <span>Total</span>
-            <span className="tabular-nums">{ars(total)}</span>
-          </p>
+        {/* Celular: total y botón siempre a mano, pegados abajo mientras se completa el formulario (con el margen de la
+            rayita del iPhone). Al llegar al final quedan en su lugar, debajo del último campo. Con el celular acostado (poca
+            altura) no se pegan, para no comerse la pantalla. */}
+        <div className="sticky bottom-0 z-20 -mx-5 -mt-4 flex flex-col gap-2 border-t border-borde bg-papel/95 px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-14px_24px_-22px_rgba(44,34,28,.55)] backdrop-blur-sm md:-mx-10 md:px-10 lg:hidden [@media(max-height:480px)]:static">
           {error && (
-            <p role="alert" className="italic text-error">
+            <p role="alert" className="text-base italic text-error">
               {error}
             </p>
           )}
-          <BotonConfirmar medio={medio} total={total} pendiente={pendiente} bloqueado={bloqueado} />
+          {avisoStock}
+          <div className="flex items-center gap-4">
+            <p className="flex shrink-0 flex-col leading-tight">
+              <span className="font-maquina text-[0.68rem] uppercase tracking-[0.12em] text-tenue">
+                Total{envio === undefined || envio === null ? <span className="normal-case tracking-normal"> + envío</span> : null}
+              </span>
+              <span className="text-xl tabular-nums">{ars(total)}</span>
+            </p>
+            <BotonConfirmar medio={medio} total={total} pendiente={pendiente} bloqueado={bloqueado} corto className="min-w-0 flex-1" />
+          </div>
         </div>
       </div>
 
@@ -721,6 +855,7 @@ export function Checkout({
               {error}
             </p>
           )}
+          {avisoStock && <div className="mt-4">{avisoStock}</div>}
           <div className="mt-6 grid">
             <BotonConfirmar medio={medio} total={total} pendiente={pendiente} bloqueado={bloqueado} />
           </div>
@@ -731,13 +866,30 @@ export function Checkout({
   );
 }
 
-function BotonConfirmar({ medio, total, pendiente, bloqueado }: { medio: string; total: number; pendiente: boolean; bloqueado: boolean }) {
+/** `corto`: en la barra del celular el total ya está al lado, así que el botón no lo repite. */
+function BotonConfirmar({
+  medio,
+  total,
+  pendiente,
+  bloqueado,
+  corto = false,
+  className = "",
+}: {
+  medio: string;
+  total: number;
+  pendiente: boolean;
+  bloqueado: boolean;
+  corto?: boolean;
+  className?: string;
+}) {
   return (
     <button
+      type="submit"
       disabled={pendiente || bloqueado}
-      className="rounded-full bg-tinta px-7 py-3.5 text-[1.15rem] text-papel transition-colors hover:bg-raiz disabled:opacity-50"
+      aria-busy={pendiente || undefined}
+      className={`min-h-12 rounded-full bg-tinta px-6 py-3 text-[1.15rem] leading-tight text-papel transition-colors hover:bg-raiz disabled:opacity-50 ${className}`}
     >
-      {pendiente ? "Confirmando…" : medio !== "transferencia" ? `Ir a pagar ${ars(total)}` : "Confirmar pedido"}
+      {pendiente ? "Confirmando…" : medio === "transferencia" ? "Confirmar pedido" : corto ? "Ir a pagar" : `Ir a pagar ${ars(total)}`}
     </button>
   );
 }

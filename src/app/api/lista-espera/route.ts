@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { esVistaPrevia } from "@/lib/vista-previa";
 import { controlPublico, respuesta } from "@/lib/publico";
 import { supabaseServidor } from "@/lib/supabase/servidor";
 
@@ -22,6 +23,7 @@ export async function POST(req: Request) {
   if (!parsed.success) return respuesta({ error: parsed.error.issues.some((i) => i.path[0] === "email") ? "Revisá el mail, por ejemplo nombre@gmail.com." : "Datos inválidos" }, 400);
   const { producto, email, nombre, sitio } = parsed.data;
   if (sitio) return respuesta({ ok: true }); // bot: respondemos como si nada
+  if (esVistaPrevia()) return respuesta({ ok: true }); // vista previa: no guarda nada
 
   const sb = supabaseServidor();
   const { data: prod } = await sb.from("productos").select("id").eq("slug", producto).maybeSingle();

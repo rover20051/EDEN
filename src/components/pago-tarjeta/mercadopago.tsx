@@ -42,13 +42,20 @@ const ESTILO = {
 };
 const LETRA = "https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&display=swap";
 const EFECTIVO = ["rapipago", "pagofacil"] as ("rapipago" | "pagofacil")[];
-const VISUAL = { style: ESTILO, font: LETRA, hideFormTitle: true };
-const PERSONALIZACION = {
-  paymentMethods: { creditCard: "all" as const, debitCard: "all" as const, prepaidCard: "all" as const, ticket: EFECTIVO },
-  visual: VISUAL,
-};
-// Con la tarjeta cobrada por Nave, Mercado Pago solo ofrece efectivo.
-const SOLO_EFECTIVO = { paymentMethods: { ticket: EFECTIVO }, visual: VISUAL };
+// En el celular el formulario de Mercado Pago gana ancho con menos relleno propio (la página ya tiene márgenes).
+const visual = (estrecho: boolean) => ({
+  style: estrecho ? { ...ESTILO, customVariables: { ...ESTILO.customVariables, formPadding: "12px" } } : ESTILO,
+  font: LETRA,
+  hideFormTitle: true,
+});
+const personalizacion = (estrecho: boolean, soloEfectivo: boolean) =>
+  soloEfectivo
+    ? // Con la tarjeta cobrada por Nave, Mercado Pago solo ofrece efectivo.
+      { paymentMethods: { ticket: EFECTIVO }, visual: visual(estrecho) }
+    : {
+        paymentMethods: { creditCard: "all" as const, debitCard: "all" as const, prepaidCard: "all" as const, ticket: EFECTIVO },
+        visual: visual(estrecho),
+      };
 
 let claveIniciada = "";
 function iniciar(clave: string) {
@@ -72,6 +79,7 @@ export function PagoMercadoPago({ token, total, clavePublica, soloEfectivo = fal
   const [error, setError] = useState<string | null>(null);
   const [intento, setIntento] = useState(0); // cambia para volver a montar los campos después de un rechazo
   const preparado = useRef<{ email: string | null } | null>(null);
+  const avisoError = useRef<HTMLDivElement>(null);
 
   const irAlPedido = useCallback(() => {
     const destino = `/pedido/${token}`;
@@ -122,8 +130,18 @@ export function PagoMercadoPago({ token, total, clavePublica, soloEfectivo = fal
     setFase(preparado.current ? { tipo: "formulario", ...preparado.current } : { tipo: "cargando" });
   }
 
+  // Después de un rechazo los campos se vuelven a montar y el aviso queda arriba: en el celular, la persona tocó "Pagar" al
+  // final del formulario y no lo vería. Se lleva el aviso a la vista.
+  useEffect(() => {
+    if (!error) return;
+    avisoError.current?.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  }, [error]);
+
   const email = fase.tipo === "formulario" ? fase.email : null;
   const inicializacion = useMemo(() => ({ amount: total, ...(email ? { payer: { email } } : {}) }), [total, email]);
+  // Se decide una vez, al montar los campos (Mercado Pago no cambia su diseño después).
+  const [estrecho] = useState(() => typeof window !== "undefined" && window.matchMedia("(max-width: 480px)").matches);
+  const custom = useMemo(() => personalizacion(estrecho, soloEfectivo), [estrecho, soloEfectivo]);
 
   const alEnviar = useCallback(
     async ({ formData }: { formData: unknown }) => {
@@ -171,7 +189,7 @@ export function PagoMercadoPago({ token, total, clavePublica, soloEfectivo = fal
       <div className="border border-borde bg-nota p-6">
         <p className="text-xl">Mercado Pago está revisando tu pago.</p>
         <p className="mt-2 italic text-tenue">Apenas lo apruebe te llega un mail. Tus piezas siguen reservadas mientras tanto.</p>
-        <button type="button" onClick={irAlPedido} className="mt-4 underline underline-offset-4">
+        <button type="button" onClick={irAlPedido} className="mt-2 inline-flex min-h-11 items-center underline underline-offset-4">
           Ver mi pedido
         </button>
       </div>
@@ -183,7 +201,7 @@ export function PagoMercadoPago({ token, total, clavePublica, soloEfectivo = fal
         <p className="italic text-tenue">Tu banco pide confirmar que sos vos. Seguí los pasos y no cierres esta página.</p>
         <StatusScreen
           initialization={{ paymentId: fase.pagoId, additionalInfo: { externalResourceURL: fase.url, creq: fase.creq } }}
-          customization={{ visual: { style: ESTILO, font: LETRA, hideStatusDetails: true, hideTransactionDate: true } }}
+          customization={{ visual: { style: visual(estrecho).style, font: LETRA, hideStatusDetails: true, hideTransactionDate: true } }}
           locale="es-AR"
         />
       </div>
@@ -191,19 +209,24 @@ export function PagoMercadoPago({ token, total, clavePublica, soloEfectivo = fal
   }
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex min-w-0 flex-col gap-3">
       {clavePublica.startsWith("TEST-") && <AyudaPrueba />}
-      {error && (
-        <p role="alert" className="border border-error/40 p-4 italic text-error">
-          {error}
-        </p>
-      )}
+      <div ref={avisoError} className="scroll-mt-24 empty:hidden">
+        {error && (
+          <p role="alert" className="border border-error/40 bg-error/5 p-4 italic text-error">
+            {error}
+          </p>
+        )}
+      </div>
       {fase.tipo === "cargando" ? (
-        <div className="border border-borde bg-nota p-6 italic text-tenue" aria-busy>
+        <div className="border border-borde bg-nota p-6 italic text-tenue" role="status" aria-busy>
           Preparando el pago…
         </div>
       ) : (
-        <Payment key={intento} initialization={inicializacion} customization={soloEfectivo ? SOLO_EFECTIVO : PERSONALIZACION} onSubmit={alEnviar} onError={alFallar} locale="es-AR" />
+        // min-w-0 / max-w-full: el formulario de Mercado Pago nunca empuja el ancho de la página en pantallas chicas.
+        <div className="min-w-0 max-w-full">
+          <Payment key={intento} initialization={inicializacion} customization={custom} onSubmit={alEnviar} onError={alFallar} locale="es-AR" />
+        </div>
       )}
     </div>
   );
@@ -220,18 +243,20 @@ function CuponEfectivo({ cupon, error, anular, conTarjeta }: { cupon: Cupon; err
         href={cupon.url}
         target="_blank"
         rel="noopener noreferrer"
-        className="mt-5 inline-block rounded-full bg-tinta px-7 py-3.5 text-[1.1rem] text-papel transition-colors hover:bg-raiz"
+        className="mt-5 flex min-h-12 w-full items-center justify-center rounded-full bg-tinta px-7 py-3 text-center text-[1.1rem] text-papel transition-colors hover:bg-raiz sm:inline-flex sm:w-auto"
       >
         Ver e imprimir el cupón
       </a>
       <p className="mt-4 text-base italic text-tenue">
         Cuando pagues, Mercado Pago nos avisa solo y te llega un mail con la confirmación. También te mandamos este cupón por mail.
       </p>
-      {error && (
-        <p role="alert" className="mt-3 italic text-error">
-          {error}
-        </p>
-      )}
+      <div aria-live="polite">
+        {error && (
+          <p className="mt-3 italic text-error">
+            {error}
+          </p>
+        )}
+      </div>
       {conTarjeta && (
         <button
           type="button"
@@ -241,7 +266,7 @@ function CuponEfectivo({ cupon, error, anular, conTarjeta }: { cupon: Cupon; err
             await anular();
             setAnulando(false);
           }}
-          className="mt-4 text-base underline underline-offset-4 hover:text-oro disabled:opacity-50"
+          className="mt-2 inline-flex min-h-11 items-center text-base underline underline-offset-4 hover:text-oro disabled:opacity-50"
         >
           {anulando ? "Anulando el cupón…" : "Prefiero pagar con tarjeta"}
         </button>

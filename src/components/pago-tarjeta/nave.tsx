@@ -30,9 +30,16 @@ export function PagoNave({ token, clavePublica, entorno }: { token: string; clav
   const consulta = useRef<{ intento: number; promesa: ReturnType<typeof prepararNave> } | null>(null);
   const reintentos = useRef(0);
   const espera = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const avisoRef = useRef<HTMLDivElement>(null);
   useEffect(() => () => {
     if (espera.current) clearTimeout(espera.current);
   }, []);
+  // Un intento bloqueado o rechazado vuelve a cargar el pago con el aviso arriba: se lleva a la vista (en el celular la
+  // persona estaba al final del formulario de Nave).
+  useEffect(() => {
+    if (!aviso) return;
+    avisoRef.current?.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  }, [aviso]);
 
   const irAlPedido = useCallback(() => {
     const destino = `/pedido/${token}`;
@@ -131,7 +138,7 @@ export function PagoNave({ token, clavePublica, entorno }: { token: string; clav
   }
   if (fase.tipo === "confirmando") {
     return (
-      <div className="border border-borde bg-nota p-6" aria-busy>
+      <div className="border border-borde bg-nota p-6" role="status" aria-busy>
         <p className="text-xl">Confirmando tu pago…</p>
         <p className="mt-2 italic text-tenue">Un momento, no cierres esta página.</p>
       </div>
@@ -142,7 +149,7 @@ export function PagoNave({ token, clavePublica, entorno }: { token: string; clav
       <div className="border border-borde bg-nota p-6">
         <p className="text-xl">Estamos confirmando tu pago.</p>
         <p className="mt-2 italic text-tenue">Apenas Nave lo confirme te llega un mail. Tus piezas siguen reservadas mientras tanto.</p>
-        <button type="button" onClick={irAlPedido} className="mt-4 underline underline-offset-4">
+        <button type="button" onClick={irAlPedido} className="mt-2 inline-flex min-h-11 items-center underline underline-offset-4">
           Ver mi pedido
         </button>
       </div>
@@ -150,20 +157,27 @@ export function PagoNave({ token, clavePublica, entorno }: { token: string; clav
   }
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex min-w-0 flex-col gap-3">
       {clavePublica.length > 0 && entorno === "prueba" && <AyudaPruebaNave />}
-      {aviso && (
-        <p role="alert" className="border border-error/40 p-4 italic text-error">
-          {aviso}
-        </p>
-      )}
+      <div ref={avisoRef} className="scroll-mt-24 empty:hidden">
+        {aviso && (
+          <p role="alert" className="border border-error/40 bg-error/5 p-4 italic text-error">
+            {aviso}
+          </p>
+        )}
+      </div>
       {fase.tipo === "cargando" || !listo ? (
-        <div className="border border-borde bg-nota p-6 italic text-tenue" aria-busy>
+        <div className="border border-borde bg-nota p-6 italic text-tenue" role="status" aria-busy>
           Preparando el pago…
         </div>
       ) : (
         <>
-          <div style={{ minHeight: 640, height: "min(94vh, 900px)", background: "#F4F4F4" }}>
+          {/* Contenedor del checkout de Nave (su interior no se toca): nunca más ancho que la pantalla, y alto según la
+              pantalla chica del celular (svh: sin contar las barras del navegador, que aparecen y desaparecen; vh donde no existe). */}
+          <div
+            className="h-[min(94vh,900px)] min-h-[640px] w-full max-w-full overflow-x-clip supports-[height:1svh]:h-[min(94svh,900px)]"
+            style={{ background: "#F4F4F4" }}
+          >
             {createElement("payfac-sdk", {
               key: fase.intencion,
               paymentRequestId: fase.intencion,
@@ -175,7 +189,7 @@ export function PagoNave({ token, clavePublica, entorno }: { token: string; clav
           </div>
           <p className="text-center text-base italic text-tenue">
             ¿No ves el pago?{" "}
-            <a href={fase.checkoutUrl} target="_blank" rel="noopener noreferrer" className="text-tinta underline underline-offset-4">
+            <a href={fase.checkoutUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-tinta underline underline-offset-4">
               Abrirlo en otra pestaña
             </a>
           </p>
