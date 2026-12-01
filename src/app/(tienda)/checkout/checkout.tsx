@@ -165,7 +165,7 @@ function Pasos({ volver = true }: { volver?: boolean }) {
 function Capitulo({ num, titulo, children }: { num: string; titulo: string; children: React.ReactNode }) {
   return (
     <section aria-label={`${num} ${titulo}`}>
-      <h2 className="mb-4 text-[1.9rem] leading-tight font-semibold text-tinta">{titulo}</h2>
+      <h2 className="mb-4 text-[1.9rem] leading-tight font-semibold text-musgo">{titulo}</h2>
       {children}
     </section>
   );
@@ -532,7 +532,7 @@ export function Checkout({
       <div className="flex min-w-0 flex-col gap-10">
         <header>
           <Pasos />
-          <h1 className="mt-2 font-mano text-[3.4rem] leading-none font-medium text-musgo md:text-[4.2rem]">Tu pedido</h1>
+          <h1 className="mt-2 text-[2.6rem] leading-tight font-semibold text-musgo md:text-[3rem]">Tu pedido</h1>
           <p className="mt-3 italic text-tenue">Un paso más y empezamos a prepararlo a mano.</p>
           <p className="mt-1 text-base italic text-tenue">
             Los datos con <span className="text-error">*</span> son obligatorios.
@@ -867,7 +867,7 @@ export function Checkout({
       {/* Compu: resumen fijo a la derecha */}
       <aside className="hidden lg:block">
         <div className="sticky top-8 rounded-2xl border border-tinta/10 bg-nota p-7">
-          <h2 className="mb-3 font-mano text-[2.6rem] leading-none font-medium text-musgo">Tu pedido</h2>
+          <h2 className="mb-3 text-[1.9rem] leading-tight font-semibold text-musgo">Tu pedido</h2>
           {resumen}
           {error && (
             <p role="alert" className="mt-4 italic text-error">
