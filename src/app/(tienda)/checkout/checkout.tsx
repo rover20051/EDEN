@@ -673,7 +673,6 @@ export function Checkout({
             <input type="checkbox" checked={regalo} onChange={(e) => setRegalo(e.target.checked)} className="mt-1 h-5 w-5 shrink-0 accent-musgo" />
             <span>
               <span className="block font-semibold">Es para regalar</span>
-              <span className="block text-base italic text-tenue">Sumamos una tarjeta escrita con tu mensaje y el paquete va sin precios.</span>
             </span>
           </label>
           {regalo && (
