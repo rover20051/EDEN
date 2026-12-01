@@ -483,7 +483,7 @@ export function Checkout({
       <dl className="mt-4 flex flex-col gap-2 border-t border-tinta/10 pt-4 text-base">
         {ahorroSet > 0 && (
           <div className="flex justify-between text-[#7a1f2b]">
-            <dt>Set Biblia + Journal</dt>
+            <dt>Set Biblia + Journal (Promo)</dt>
             <dd className="tabular-nums">−{ars(ahorroSet)}</dd>
           </div>
         )}
@@ -533,7 +533,6 @@ export function Checkout({
         <header>
           <Pasos />
           <h1 className="mt-2 text-[2.6rem] leading-tight font-semibold text-musgo md:text-[3rem]">Tu pedido</h1>
-          <p className="mt-3 italic text-tenue">Un paso más y empezamos a prepararlo a mano.</p>
           <p className="mt-1 text-base italic text-raiz">
             Los datos con <span className="text-error">*</span> son obligatorios.
           </p>
