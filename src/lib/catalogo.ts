@@ -20,6 +20,8 @@ export type ProductoPublico = {
   verbo: string | null;
   /** Foto subida desde el back office (null = la web usa sus fotos de siempre). */
   foto_url: string | null;
+  /** Fotos extra para la galería de la ficha, en orden. Falta sin la migración 0016. */
+  fotos?: string[];
   /** Ficha de la Biblia: frase debajo del nombre y medidas (una por línea). Faltan si no corrió la migración 0012. */
   frase?: string | null;
   medidas?: string | null;
@@ -102,7 +104,7 @@ const COLUMNAS_BASE = "id, slug, nombre, tipo, diseno, precio, precio_anterior, 
  */
 export async function catalogoPublico(): Promise<CatalogoPublico> {
   const sb = supabaseServidor();
-  const [completo, { data: stock }, { data: ajustes }, packsRes, categorias, fichas, colores, variantes] = await Promise.all([
+  const [completo, { data: stock }, { data: ajustes }, packsRes, categorias, fichas, colores, variantes, extras] = await Promise.all([
     sb.from("productos").select(`${COLUMNAS_BASE}, descripcion, verbo, foto_path`).order("orden").order("slug"),
     sb.from("v_stock").select("producto_id, disponibles"),
     sb.from("ajustes").select("*").eq("id", 1).single(),
@@ -116,7 +118,12 @@ export async function catalogoPublico(): Promise<CatalogoPublico> {
     // Aparte: sin la migración 0015 no hay colores.
     sb.from("colores").select("id, nombre, hex").order("orden"),
     sb.from("productos").select("id, color"),
+    // Aparte: sin la migración 0016 no hay fotos extra.
+    sb.from("productos").select("id, fotos_extra"),
   ]);
+  const fotosDe = extras.error
+    ? null
+    : new Map((extras.data ?? []).map((f) => [f.id as string, ((f.fotos_extra as string[] | null) ?? []).map((p) => urlFoto(p)).filter((u): u is string => !!u)]));
   const colorDe = new Map((variantes.data ?? []).map((f) => [f.id as string, (f.color as string | null) ?? null]));
   const textosFicha = fichas.error
     ? null
@@ -143,6 +150,7 @@ export async function catalogoPublico(): Promise<CatalogoPublico> {
       descripcion: descripcion ?? null,
       verbo: verbo ?? null,
       foto_url: urlFoto(foto_path ?? null),
+      ...(fotosDe ? { fotos: fotosDe.get(id) ?? [] } : {}),
       ...(textosFicha ? (textosFicha.get(id) ?? { frase: null, medidas: null }) : {}),
       stock: Math.min(MAXIMO_POR_PERSONA, disp.get(id) ?? 0),
     })),

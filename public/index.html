@@ -1838,7 +1838,6 @@ img.cj-flores{transform-origin:50% 100%}
   #palabra .foto,.nota-palabra{max-width:100%}
 }
 
-
 /* ====== Carrito con aire de Edén: una carta del jardín ======
    Papel crema, títulos a mano en verde musgo, etiquetas a máquina en dorado,
    fotos como polaroids, costuras punteadas como las del cuero y la promo del set como nota con cinta.
@@ -1902,7 +1901,6 @@ img.cj-flores{transform-origin:50% 100%}
   -webkit-mask:url(/img/020f40c8c3bf.png) center/contain no-repeat;mask:url(/img/020f40c8c3bf.png) center/contain no-repeat}
 .cajon .vacio a{display:inline-block;margin-top:1.1rem;border:1px solid var(--tinta);border-radius:999px;padding:.5rem 1.5rem .58rem;text-decoration:none;font-style:normal;color:var(--tinta);transition:background .25s,color .25s}
 .cajon .vacio a:hover{background:var(--tinta);color:var(--papel)}
-
 </style>
 </head>
 <body>
@@ -2494,6 +2492,8 @@ function fotoMich(m, c){
   const mc = colorMich(c); if(!mc) return null;
   return mc === COLORES_MICH[0].id ? m.imagen || null : ((FOTOS_COLOR[m.id] || {})[mc] || null);
 }
+/* Fotos extra cargadas en el back office (solo URLs del bucket de la tienda); null si no hay */
+const fotosBack = x => { const l = Array.isArray(x.fotos) ? x.fotos.filter(u => typeof u === "string" && /^https:\/\/[\w.-]+\.supabase\.co\/storage\/v1\/object\/public\/productos\//.test(u)) : []; return l.length ? l : null; };
 const galeriaMich = (m, c) => { const mc = m && colorMich(c); return mc ? [...((GALERIA_COLOR[m.id] || {})[mc] || [])] : []; };
 function ponerProductos(grupos){
   EDEN.productos.splice(0, EDEN.productos.length, ...grupos);
@@ -2565,7 +2565,9 @@ function armarModelo(c){
         precio: Math.max(0, Number(x.precio) || 0), precio_anterior: Number(x.precio_anterior) || null,
         stock: Math.max(0, Math.floor(Number(x.stock) || 0)), activo: x.activo !== false, etiqueta: x.etiqueta || "",
         // Foto: la del back office; si no hay, la de Mich para ese diseño y color; si no, «Foto en camino»
-        imagen: x.foto_url || fotoMich(m, color), galeria: galeriaMich(m, color),
+        imagen: x.foto_url || fotoMich(m, color),
+        // Galería de la ficha: las fotos extra del back office; si no cargaron ninguna, las de Mich para ese diseño y color
+        galeria: fotosBack(x) ? fotosBack(x) : galeriaMich(m, color), galeriaPropia: !!fotosBack(x),
         catVerbo: x.verbo || "", catDescripcion: x.descripcion || "" };
       // Ficha de la Biblia: frase y medidas del back office. Sin la migración 0012 no vienen y quedan las del archivo de Mich
       if("frase" in x) v.catFrase = x.frase || "";
@@ -3639,7 +3641,7 @@ const CONTACTO = { correo:"hola@casaeden.com.ar", whatsapp:"" };
     : esc(v) + (u && /^[\d.,\s]+$/.test(String(v)) ? " " + u : "");
   function fotosDe(p){
     // Las fotos extra de la galería son del modelo en marrón: en los otros colores se muestra solo su foto
-    const lista = [p.imagen, ...(p.galeria || []), ...(esPrincipal(p.color) ? [...(datos(p).galeria || []), ...((EDEN.galerias || {})[p.base] || [])] : [])];
+    const lista = [p.imagen, ...(p.galeria || []), ...(!p.galeriaPropia && esPrincipal(p.color) ? [...(datos(p).galeria || []), ...((EDEN.galerias || {})[p.base] || [])] : [])];
     return lista.map((f,k) => {
       if(!f) return null;
       if(typeof f === "object" && f.enPagina){ const im = document.querySelector(f.enPagina); return im ? { src:im.currentSrc || im.src, alt:im.alt || `Biblia ${p.nombre}` } : null; }
