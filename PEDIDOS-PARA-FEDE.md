@@ -4,3 +4,4 @@ Cambios que Mich quiere pero que tocan cómo funciona la tienda (pagos, base, l�
 
 | Fecha | Qué quiere | Dónde |
 |---|---|---|
+| 2026-12-01 | Regalo desde el carrito: al marcar «Es para regalar» en el carrito, que se abra ahí mismo un campo chiquito «Escribe tu mensaje» para la persona que recibe el regalo, y que ese mensaje llegue al pedido. Después, sacar el bloque «Es para regalar» (con sus campos) de la sección Envío del checkout. Hoy el mensaje se escribe en el checkout, así que hay que pasarlo del carrito al checkout antes de borrar ese bloque. | Carrito en `public/index.html` (#esRegalo) y `src/app/(tienda)/checkout/checkout.tsx` |

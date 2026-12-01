@@ -482,7 +482,7 @@ export function Checkout({
       </ul>
       <dl className="mt-4 flex flex-col gap-2 border-t border-tinta/10 pt-4 text-base">
         {ahorroSet > 0 && (
-          <div className="flex justify-between text-musgo">
+          <div className="flex justify-between text-[#7a1f2b]">
             <dt>Set Biblia + Journal</dt>
             <dd className="tabular-nums">−{ars(ahorroSet)}</dd>
           </div>
@@ -534,7 +534,7 @@ export function Checkout({
           <Pasos />
           <h1 className="mt-2 text-[2.6rem] leading-tight font-semibold text-musgo md:text-[3rem]">Tu pedido</h1>
           <p className="mt-3 italic text-tenue">Un paso más y empezamos a prepararlo a mano.</p>
-          <p className="mt-1 text-base italic text-tenue">
+          <p className="mt-1 text-base italic text-raiz">
             Los datos con <span className="text-error">*</span> son obligatorios.
           </p>
         </header>
@@ -713,14 +713,15 @@ export function Checkout({
               <button
                 type="button"
                 onClick={() => setCuponAbierto(true)}
-                className="-my-2 inline-flex min-h-11 items-center italic text-tenue underline underline-offset-4 hover:text-tinta"
+                className="flex min-h-14 w-full items-center justify-between rounded-xl border border-tinta/20 bg-fondo-input px-4 text-left transition-colors hover:border-musgo"
               >
-                ¿Tenés un cupón?
+                <span>Agregar cupón</span>
+                <span aria-hidden className="text-2xl leading-none text-musgo">+</span>
               </button>
             ) : (
               <div>
                 <label htmlFor="cupon" className="mb-1.5 block">
-                  <Etiqueta>¿Tenés un cupón?</Etiqueta>
+                  <Etiqueta>Agregar cupón</Etiqueta>
                 </label>
                 <div className="flex items-end gap-3">
                   <input
