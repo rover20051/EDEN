@@ -1876,9 +1876,12 @@ img.cj-flores{transform-origin:50% 100%}
 .cajon .cajon-pie > *{margin-top:.9rem}
 .cajon .promo-set{position:relative;background:var(--nota);border:0;padding:1.15rem 1.15rem 1.2rem;margin:1.6rem .2rem .3rem;transform:rotate(-.8deg);gap:.6rem;
   box-shadow:0 1px 0 rgba(44,34,28,.06),0 16px 24px -18px rgba(44,34,28,.5)}
-.cajon .promo-set::before{content:"Una idea para tu set";font-family:"Caveat",cursive;font-size:1.5rem;line-height:1;color:var(--musgo)}
+.cajon .promo-set::before{content:"Completa tu set";font-family:"Caveat",cursive;font-size:1.5rem;line-height:1;color:var(--musgo)}
 .cajon .promo-set::after{content:"";position:absolute;top:-9px;left:50%;width:74px;height:18px;transform:translateX(-50%) rotate(2deg);background:color-mix(in srgb,var(--hierba) 38%,transparent)}
-.cajon .promo-txt{font-size:.98rem;line-height:1.45}
+.cajon .promo-txt{font-size:1.02rem;line-height:1.45}
+/* Ahorro del set: verde oliva, apenas destacado */
+.promo-ahorro{margin:-.25rem 0 .15rem;font-style:italic;font-size:1.05rem;line-height:1.4;color:var(--musgo)}
+.promo-ahorro b{font-style:normal;font-weight:600;letter-spacing:.01em;border-bottom:1px solid color-mix(in srgb,var(--musgo) 35%,transparent);padding-bottom:1px}
 .cajon .promo-ops{margin-left:0;margin-right:0;padding-left:0;padding-right:0}
 .cajon .regalo-op{border:1px dashed color-mix(in srgb,var(--oro) 60%,transparent);background:none}
 .cajon .regalo-op:has(input:checked){border-style:solid;border-color:var(--musgo);background:var(--nota)}
@@ -3208,7 +3211,8 @@ const carritoTienda = (() => {
     if(!opciones.length) return ocultar();
     if(!opciones.some(j => j.id === promoJournal)) promoJournal = (opciones.find(j => normal(j.nombre) === normal(b.nombre)) || opciones[0]).id;
     const j = PROD[promoJournal], extra = extraDe(j), mismo = j.color && j.color === b.color;
-    promo.innerHTML = `<p class="promo-txt">¿Sumás un journal${mismo ? ` en ${esc(j.colorNombre.toLowerCase())}` : ""} a tu Biblia <b>${esc(conColor(b))}</b>? Con la promo del set te queda en <b>${fmt(extra)}</b> en lugar de ${fmt(j.precio)}.</p>
+    promo.innerHTML = `<p class="promo-txt">Agrega el journal a tu pedido.</p>
+      <p class="promo-ahorro">Al comprarlos juntos, ahorras <b>${fmt(j.precio - extra)}</b>.</p>
       ${opciones.length > 1 ? `<div class="promo-ops" role="radiogroup" aria-label="Elegí tu journal">${opciones.map(x => `<button type="button" class="set-op" role="radio" aria-checked="${x.id === promoJournal}" data-promo-j="${esc(x.id)}">${esc(x.nombre)}</button>`).join("")}</div>` : ""}
       <button type="button" class="boton promo-btn" data-promo-sumar>Sumar journal ${esc(conColor(j))} · ${fmt(extra)}</button>`;
     promo.hidden = false;
