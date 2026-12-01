@@ -1378,6 +1378,8 @@ h1,h2,.set-titulo,.faq-titulo,.ns-titulo,.cj-titulo,#catTitulo,#fbNombre{font-fa
 /* Botón «Agregar» de las tarjetas, como «Leer la Carta I» */
 .pieza .boton.agregar{border:1px solid var(--tinta) !important;border-radius:999px !important;padding:.35rem 1.1rem .42rem !important;background:transparent;color:var(--tinta);text-decoration:none !important;font-weight:500;transition:background .3s,color .3s,border-color .3s}
 .pieza .boton.agregar:hover,.pieza .boton.agregar:focus-visible,.pieza .boton.agregar:active{background:#E9DBBF !important;border-color:#E9DBBF !important;color:#2C221C !important;outline:none}
+/* Al tocar «Agregar» (Biblias y journals): el mismo café del color elegido en «Armá tu set» */
+.pieza .boton.agregar:active,.pieza .boton.agregar.hecho,.pieza .boton.agregar.hecho:hover{background:var(--tinta) !important;border-color:var(--tinta) !important;color:#FBF7EE !important}
 
 /* ====== Cartas del jardín: sobres con flores ====== */
 .cj-notas li{flex:0 1 calc((100% - 2 * clamp(1.5rem,3.5vw,3rem)) / 3) !important;min-width:15rem !important;max-width:21rem !important}
