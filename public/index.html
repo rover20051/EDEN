@@ -1910,6 +1910,7 @@ img.cj-flores{transform-origin:50% 100%}
 .cajon .vacio a{display:inline-block;margin-top:1.1rem;border:1px solid var(--tinta);border-radius:999px;padding:.5rem 1.5rem .58rem;text-decoration:none;font-style:normal;color:var(--tinta);transition:background .25s,color .25s}
 .cajon .vacio a:hover{background:var(--tinta);color:var(--papel)}
 
+
 </style>
 </head>
 <body>
@@ -2248,7 +2249,7 @@ img.cj-flores{transform-origin:50% 100%}
   <div class="ficha-barra">
     <button class="cerrar volver-jardin" type="button" data-ns-volver><svg viewBox="0 0 28 14" aria-hidden="true"><path d="M27 9.5c-4.5 0-6-6-12-6S6 8 1.5 8"/><path d="M5.5 4.2 1.5 8l4.3 3.3"/></svg>Volver</button>
     <span class="logo-mini" aria-hidden="true"></span>
-    <button class="carrito-btn" type="button" data-ct-carrito>Carrito</button>
+    <button class="carrito-btn" type="button" data-ct-carrito>Carrito&nbsp;<span data-ct-cuenta>(0)</span></button>
   </div>
   <div class="ct-banner" id="nsBanner" role="img" aria-label="Pradera con flores silvestres"></div>
   <div class="ct-cuerpo">
@@ -2281,7 +2282,7 @@ img.cj-flores{transform-origin:50% 100%}
   <div class="ficha-barra">
     <button class="cerrar volver-jardin" type="button" data-ct-volver><svg viewBox="0 0 28 14" aria-hidden="true"><path d="M27 9.5c-4.5 0-6-6-12-6S6 8 1.5 8"/><path d="M5.5 4.2 1.5 8l4.3 3.3"/></svg>Volver</button>
     <span class="logo-mini" aria-hidden="true"></span>
-    <button class="carrito-btn" type="button" data-ct-carrito>Carrito</button>
+    <button class="carrito-btn" type="button" data-ct-carrito>Carrito&nbsp;<span data-ct-cuenta>(0)</span></button>
   </div>
   <div class="ct-banner" id="ctBanner" role="img" aria-label="Pradera con flores silvestres"></div>
   <div class="ct-cuerpo">
@@ -2632,7 +2633,8 @@ const nav = $("#nav");
 const barra = $("#barraCafe");
 const medirBarra = () => document.documentElement.style.setProperty("--barra-h", barra.offsetHeight + "px");
 medirBarra(); addEventListener("resize", medirBarra);
-const alScroll = () => nav.classList.toggle("solida", window.scrollY > window.innerHeight*0.6);
+/* La barra queda fija apenas se empieza a bajar, así «Carrito (n)» nunca desaparece (antes recién al 60 % de la pantalla) */
+const alScroll = () => nav.classList.toggle("solida", window.scrollY > 90);
 /* Espacio que deja el enlace «Colección»: alto de la barra fija + un respiro */
 const medirNav = () => { const c = nav.classList.contains("solida"); nav.classList.add("solida"); const pad = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0; document.documentElement.style.setProperty("--nav-h", Math.max(0, nav.offsetHeight + 40 - pad) + "px"); if(!c) nav.classList.remove("solida"); };
 medirNav(); addEventListener("resize", medirNav);
@@ -4004,6 +4006,14 @@ const CONTACTO = { correo:"hola@casaeden.com.ar", whatsapp:"" };
   new MutationObserver(alMover).observe(document.body, { attributes:true, attributeFilter:["class", "style"] });
   new MutationObserver(alMover).observe($("#ficha"), { attributes:true, attributeFilter:["class"] });
   revisarBarra();
+})();
+</script>
+<script>
+/* El número del carrito también en los botones «Carrito» de Nosotras y Contacto (copia el de arriba) */
+(() => {
+  const cuenta = document.getElementById("carritoCuenta"); if(!cuenta) return;
+  const copiar = () => document.querySelectorAll("[data-ct-cuenta]").forEach(e => e.textContent = cuenta.textContent);
+  new MutationObserver(copiar).observe(cuenta, { childList:true, characterData:true, subtree:true }); copiar();
 })();
 </script>
 </body>
