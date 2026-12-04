@@ -1908,6 +1908,10 @@ img.cj-flores{transform-origin:50% 100%}
   -webkit-mask:url(/img/020f40c8c3bf.png) center/contain no-repeat;mask:url(/img/020f40c8c3bf.png) center/contain no-repeat}
 .cajon .vacio a{display:inline-block;margin-top:1.1rem;border:1px solid var(--tinta);border-radius:999px;padding:.5rem 1.5rem .58rem;text-decoration:none;font-style:normal;color:var(--tinta);transition:background .25s,color .25s}
 .cajon .vacio a:hover{background:var(--tinta);color:var(--papel)}
+
+/* Pie: sin la lista de Biblias (Origen, Anaj…). La lista se sigue armando sola, solo que no se muestra */
+.pie-rejilla > div:has(> #pieColeccion){display:none}
+@media (min-width:861px){ .pie-rejilla{grid-template-columns:2fr repeat(3,1fr)} }
 </style>
 </head>
 <body>
