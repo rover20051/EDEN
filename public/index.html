@@ -1912,6 +1912,12 @@ img.cj-flores{transform-origin:50% 100%}
 /* Pie: sin la lista de Biblias (Origen, Anaj…). La lista se sigue armando sola, solo que no se muestra */
 .pie-rejilla > div:has(> #pieColeccion){display:none}
 @media (min-width:861px){ .pie-rejilla{grid-template-columns:2fr repeat(3,1fr)} }
+
+/* Barra de arriba siempre legible sobre las fotos: un velo suave detrás de Edén, el menú y el carrito */
+.nav:not(.solida){background:linear-gradient(to bottom,rgba(30,22,18,.5),rgba(30,22,18,.28) 65%,rgba(30,22,18,0))}
+.nav:not(.solida) :is(.nav-links a,.carrito-btn,.menu-btn){text-shadow:0 1px 8px rgba(20,14,10,.45)}
+/* En el celu el menú de arriba no lleva «Nosotras» (sigue en el menú ☰ y en el pie) */
+@media (max-width:860px){ .nav-links [data-nosotras]{display:none} }
 </style>
 </head>
 <body>
