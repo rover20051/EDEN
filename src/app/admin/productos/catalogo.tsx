@@ -25,6 +25,8 @@ export type ProductoCatalogo = {
   medidas: string | null;
   foto_path: string | null;
   foto_url: string | null;
+  /** Fotos extra de la galería (vacío sin la migración 0016). */
+  fotos_extra: { path: string; url: string }[];
   espera: Espera[];
 };
 
@@ -162,7 +164,7 @@ function Fila({ p, onEditar, onEspera }: { p: ProductoCatalogo; onEditar: () => 
 }
 
 /** Tabla editable del catálogo (diseño de Stitch). El botón "Guardar cambios" del encabezado envía este formulario. */
-export function TablaCatalogo({ productos }: { productos: ProductoCatalogo[] }) {
+export function TablaCatalogo({ productos, galeriaLista = false }: { productos: ProductoCatalogo[]; galeriaLista?: boolean }) {
   const [estado, enviar, pendiente] = useActionState(guardarCatalogo, null);
   const [editando, setEditando] = useState<string | null>(null);
   const [viendoEspera, setViendoEspera] = useState<string | null>(null);
@@ -246,6 +248,8 @@ export function TablaCatalogo({ productos }: { productos: ProductoCatalogo[] }) 
           frase: editado.frase,
           medidas: editado.medidas,
           foto_url: editado.foto_url,
+          fotos_extra: editado.fotos_extra,
+          galeria_lista: galeriaLista,
         }}
         onCerrar={cerrarEdicion}
       />

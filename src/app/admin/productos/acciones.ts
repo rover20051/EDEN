@@ -6,7 +6,7 @@ import type { Resultado } from "@/app/admin/actions";
 import { requireAdmin } from "@/lib/auth";
 import { CATEGORIA_NUEVA, type TipoProducto } from "@/lib/categorias";
 import { aPesos } from "@/lib/format";
-import { MAX_FOTO_BYTES, MIME_FOTO, tipoRealFoto } from "@/lib/fotos";
+import { MAX_FOTO_BYTES, MAX_FOTOS_EXTRA, MIME_FOTO, tipoRealFoto, urlFotoPublica } from "@/lib/fotos";
 
 /** Resultado con el id de lo que se creó (para ofrecer el paso siguiente, ej. cargar su primera tanda). */
 export type ResultadoAlta = (Resultado & { id?: string }) | null;
@@ -257,6 +257,75 @@ export async function editarProducto(_prev: ResultadoAlta, form: FormData): Prom
   if (foto_path !== actual.foto_path) await borrarFoto(supabase, actual.foto_path);
   refrescar();
   return ok("Producto guardado", d.id);
+}
+
+// ───────────── Fotos extra de un producto (galería de la ficha) ─────────────
+// Se suben de a una (cada foto ya viene achicada del navegador y Next corta los envíos de más de ~1 MB).
+
+const PATH_FOTO = /^productos\/[a-z0-9-]+\.(jpg|png|webp)$/;
+
+export type FotoExtra = { path: string; url: string };
+export type ResultadoFotos = { ok: true; fotos: FotoExtra[]; mensaje?: string } | { ok: false; error: string };
+
+const conUrls = (paths: string[]): FotoExtra[] => paths.map((path) => ({ path, url: urlFotoPublica(path) as string }));
+
+async function fotosExtraDe(supabase: Supa, id: string) {
+  const { data, error } = await supabase.from("productos").select("slug, fotos_extra").eq("id", id).single();
+  if (error || !data) return { error: error?.message.includes("fotos_extra") ? "Falta correr la migración 0016 en Supabase" : "No encontramos el producto" };
+  return { slug: data.slug as string, fotos: ((data.fotos_extra as string[] | null) ?? []).filter((p) => PATH_FOTO.test(p)) };
+}
+
+/** Suma una foto al final de la galería del producto (campo "foto", ya achicada). */
+export async function agregarFotoExtra(form: FormData): Promise<ResultadoFotos> {
+  const id = texto(form, "id");
+  if (!z.uuid().safeParse(id).success) return fallo("Producto inválido");
+  const { supabase } = await requireAdmin();
+  const actual = await fotosExtraDe(supabase, id);
+  if ("error" in actual) return fallo(actual.error as string);
+  if (actual.fotos.length >= MAX_FOTOS_EXTRA) return fallo(`Hasta ${MAX_FOTOS_EXTRA} fotos extra por producto`);
+  const foto = await subirFoto(supabase, form, "productos", `${actual.slug}-extra`);
+  if ("error" in foto) return fallo(foto.error as string);
+  if (!foto.path) return fallo("No llegó ninguna foto");
+  const fotos = [...actual.fotos, foto.path];
+  const { error } = await supabase.from("productos").update({ fotos_extra: fotos }).eq("id", id);
+  if (error) {
+    await borrarFoto(supabase, foto.path);
+    return fallo(error.message);
+  }
+  refrescar();
+  return { ok: true, fotos: conUrls(fotos), mensaje: "Foto agregada" };
+}
+
+/** Quita una foto de la galería y la borra del bucket. */
+export async function quitarFotoExtra(id: string, path: string): Promise<ResultadoFotos> {
+  if (!z.uuid().safeParse(id).success || !PATH_FOTO.test(path)) return fallo("Foto inválida");
+  const { supabase } = await requireAdmin();
+  const actual = await fotosExtraDe(supabase, id);
+  if ("error" in actual) return fallo(actual.error as string);
+  if (!actual.fotos.includes(path)) return { ok: true, fotos: conUrls(actual.fotos) };
+  const fotos = actual.fotos.filter((p) => p !== path);
+  const { error } = await supabase.from("productos").update({ fotos_extra: fotos }).eq("id", id);
+  if (error) return fallo(error.message);
+  await borrarFoto(supabase, path);
+  refrescar();
+  return { ok: true, fotos: conUrls(fotos), mensaje: "Foto quitada" };
+}
+
+/** Mueve una foto un lugar antes (-1) o después (+1) en la galería. */
+export async function moverFotoExtra(id: string, path: string, hacia: -1 | 1): Promise<ResultadoFotos> {
+  if (!z.uuid().safeParse(id).success || !PATH_FOTO.test(path) || (hacia !== -1 && hacia !== 1)) return fallo("Foto inválida");
+  const { supabase } = await requireAdmin();
+  const actual = await fotosExtraDe(supabase, id);
+  if ("error" in actual) return fallo(actual.error as string);
+  const fotos = [...actual.fotos];
+  const i = fotos.indexOf(path);
+  const j = i + hacia;
+  if (i < 0 || j < 0 || j >= fotos.length) return { ok: true, fotos: conUrls(fotos) };
+  [fotos[i], fotos[j]] = [fotos[j], fotos[i]];
+  const { error } = await supabase.from("productos").update({ fotos_extra: fotos }).eq("id", id);
+  if (error) return fallo(error.message);
+  refrescar();
+  return { ok: true, fotos: conUrls(fotos) };
 }
 
 // ───────────── Packs ─────────────
