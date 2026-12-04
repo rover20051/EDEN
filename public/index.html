@@ -1931,20 +1931,27 @@ img.cj-flores{transform-origin:50% 100%}
 @media (prefers-reduced-motion:reduce){ .wa-flotante{transition:none} }
 body:has(.ficha.abierta) .wa-flotante,body:has(.cajon.abierto) .wa-flotante,body.cerrado .wa-flotante{display:none}
 
-/* «Armá tu set» en el celu: sin la foto de arriba ni los botones de nombres; se elige tocando cada foto (Biblia + journal).
-   En la compu queda todo igual. */
+/* «Armá tu set» en el celu: sin la foto de arriba ni los botones de nombres a la vista. Se ven Biblia + journal elegidos
+   (arrancan en Origen) y al tocar una foto se abre una hoja con las 5 opciones, como antes. En la compu queda todo igual. */
 @media (max-width:860px){
   .siembra .siembra-postit{display:none}
   #setArmador .set-paso{display:none}
-  #setArmador .set-vista{pointer-events:auto}
   #setArmador .set-foto{position:relative;cursor:pointer;-webkit-tap-highlight-color:transparent}
-  #setArmador .set-foto::after{content:"›";position:absolute;right:.35rem;top:38%;transform:translateY(-50%);width:28px;height:28px;border-radius:50%;
-    display:grid;place-items:center;background:rgba(254,253,244,.9);color:var(--tinta);font-size:1.25rem;line-height:1;box-shadow:0 4px 10px -6px rgba(44,34,28,.5)}
-  #setArmador .set-foto:active img{transform:scale(.98)}
-  #setArmador .set-foto img{transition:transform .15s}
+  #setArmador .set-foto::after{content:"Cambiar";position:absolute;left:50%;bottom:2.4rem;transform:translateX(-50%);padding:.25rem .7rem .3rem;border-radius:999px;
+    background:rgba(254,253,244,.92);color:var(--tinta);font-size:.85rem;line-height:1.2;box-shadow:0 4px 10px -6px rgba(44,34,28,.5);white-space:nowrap}
   .set-pista{margin:.6rem 0 0;text-align:center;font-style:italic;font-size:.95rem;color:var(--texto-suave)}
+  /* La hoja con las opciones (vive en el body, así queda encima de todo) */
+  .set-velo{position:fixed;inset:0;z-index:89;background:rgba(30,22,18,.45)}
+  .set-velo[hidden],.set-hoja[hidden]{display:none}
+  .set-hoja{position:fixed;left:0;right:0;bottom:0;z-index:90;background:#FEFDF4;border-radius:18px 18px 0 0;
+    padding:1.3rem 1.2rem calc(env(safe-area-inset-bottom,0px) + 1.6rem);box-shadow:0 -12px 30px -16px rgba(44,34,28,.5);animation:set-hoja .28s cubic-bezier(.3,.7,.2,1)}
+  .set-hoja-titulo{margin:0 3rem 1.1rem 0;font-family:var(--serif);font-style:italic;font-size:1.3rem;color:var(--tinta)}
+  .set-hoja .set-opciones{flex-wrap:wrap !important;overflow:visible !important;gap:.55rem !important}
+  .set-hoja-cerrar{position:absolute;top:.8rem;right:.9rem;width:40px;height:40px;border:0;border-radius:50%;background:transparent;color:var(--tinta);font-size:1.7rem;line-height:1;cursor:pointer}
 }
-@media (min-width:861px){ .set-pista{display:none} }
+@keyframes set-hoja{from{transform:translateY(100%)}to{transform:none}}
+@media (prefers-reduced-motion:reduce){ .set-hoja{animation:none !important} }
+@media (min-width:861px){ .set-pista,.set-velo,.set-hoja{display:none !important} }
 </style>
 </head>
 <body>
@@ -4055,24 +4062,50 @@ const CONTACTO = { correo:"hola@casaeden.com.ar", whatsapp:"5491123837735" };
 </script>
 <a class="wa-flotante" href="https://wa.me/5491123837735" target="_blank" rel="noopener" aria-label="Escribinos por WhatsApp al 11 2383-7735"><svg viewBox="0 0 32 32" aria-hidden="true" fill="currentColor"><path d="M16.04 3C9.4 3 4 8.36 4 14.97c0 2.12.56 4.18 1.62 6L4 29l8.24-2.15a12.1 12.1 0 0 0 3.8.61c6.63 0 12.03-5.36 12.03-11.97C28.07 8.36 22.67 3 16.04 3Zm0 21.9c-1.8 0-3.57-.48-5.11-1.39l-.37-.22-4.89 1.28 1.3-4.75-.24-.39a9.87 9.87 0 0 1-1.52-5.27c0-5.5 4.5-9.97 10.04-9.97 5.53 0 10.03 4.47 10.03 9.97 0 5.5-4.5 9.94-10.03 9.94Zm5.5-7.45c-.3-.15-1.78-.87-2.05-.97-.28-.1-.48-.15-.68.15-.2.3-.78.97-.95 1.17-.18.2-.35.22-.65.07-.3-.15-1.27-.46-2.42-1.48-.9-.8-1.5-1.78-1.67-2.08-.18-.3-.02-.46.13-.6.13-.14.3-.35.45-.52.15-.18.2-.3.3-.5.1-.2.05-.37-.03-.52-.07-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51h-.58c-.2 0-.52.08-.8.37-.27.3-1.04 1.02-1.04 2.48 0 1.47 1.07 2.88 1.22 3.08.15.2 2.1 3.2 5.08 4.48.71.31 1.27.49 1.7.63.72.23 1.37.2 1.88.12.57-.09 1.78-.72 2.03-1.42.25-.7.25-1.3.17-1.42-.07-.12-.27-.2-.57-.35Z"/></svg></a>
 <script>
-/* «Armá tu set» en el celu: tocar la foto de la Biblia o del journal pasa al siguiente diseño y lo elige
-   (usa los mismos botones de siempre, así precio, fotos y carrito funcionan igual) */
+/* «Armá tu set» en el celu: tocar la foto de la Biblia o del journal abre una hoja con las 5 opciones.
+   Las opciones son los mismos botones de siempre (se llevan a la hoja y vuelven a su lugar al cerrar),
+   así precio, fotos y carrito funcionan igual. */
 (() => {
   const arm = document.getElementById("setArmador"); if(!arm) return;
   const movil = matchMedia("(max-width:860px)");
   const vista = arm.querySelector(".set-vista");
-  if(vista && !arm.querySelector(".set-pista")){ const p = document.createElement("p"); p.className = "set-pista"; p.textContent = "Tocá cada foto para ver otro diseño"; vista.after(p); }
-  const siguiente = sel => {
-    const ops = [...arm.querySelectorAll(sel + " .set-op")].filter(o => !o.disabled && o.getAttribute("aria-disabled") !== "true" && !o.hidden);
-    if(!ops.length) return;
-    const i = ops.findIndex(o => o.getAttribute("aria-checked") === "true");
-    ops[(i + 1) % ops.length].click();
+  if(vista && !arm.querySelector(".set-pista")){ const p = document.createElement("p"); p.className = "set-pista"; p.textContent = "Tocá cada foto para elegir otro diseño"; vista.after(p); }
+  const velo = document.createElement("div"); velo.className = "set-velo"; velo.hidden = true;
+  const hoja = document.createElement("div"); hoja.className = "set-hoja"; hoja.hidden = true;
+  hoja.setAttribute("role", "dialog"); hoja.setAttribute("aria-modal", "true");
+  hoja.innerHTML = '<p class="set-hoja-titulo" id="setHojaTitulo"></p><button type="button" class="set-hoja-cerrar" aria-label="Cerrar">×</button>';
+  hoja.setAttribute("aria-labelledby", "setHojaTitulo");
+  document.body.append(velo, hoja);
+  let ops = null, tonos = null, lugar = null, antes = null;
+  const cerrar = () => {
+    if(hoja.hidden) return;
+    if(ops && lugar){ lugar.appendChild(ops); if(tonos) ops.after(tonos); }
+    ops = tonos = lugar = null; hoja.hidden = velo.hidden = true;
+    antes?.focus?.({ preventScroll:true });
+  };
+  const abrir = cual => {
+    antes = document.activeElement;
+    ops = document.getElementById(cual === "b" ? "setBiblias" : "setJournals"); if(!ops) return;
+    lugar = ops.parentElement; tonos = document.getElementById(cual === "b" ? "setTonosb" : "setTonosj");
+    hoja.querySelector(".set-hoja-titulo").textContent = cual === "b" ? "Elegí tu Biblia" : "Elegí tu journal";
+    hoja.appendChild(ops); if(tonos) hoja.appendChild(tonos); hoja.hidden = velo.hidden = false;
+    (ops.querySelector('.set-op[aria-checked="true"]') || ops.querySelector(".set-op"))?.focus?.({ preventScroll:true });
   };
   arm.addEventListener("click", e => {
     if(!movil.matches) return;
     const f = e.target.closest(".set-foto"); if(!f) return;
-    siguiente(f.querySelector("#setFotoB") ? "#setBiblias" : "#setJournals");
+    abrir(f.querySelector("#setFotoB") ? "b" : "j");
   });
+  hoja.addEventListener("click", e => {
+    if(e.target.closest(".set-hoja-cerrar")){ cerrar(); return; }
+    // El armador escucha los clics en su caja: la opción vuelve a su lugar y recién ahí se elige
+    const op = e.target.closest(".set-op"); if(op){ cerrar(); op.click(); return; }
+    // Los colores (si el back office los tiene): se elige y la hoja sigue abierta con el nuevo color marcado
+    const tono = e.target.closest("[data-set-bc],[data-set-jc]"); if(tono){ const sel = tono.dataset.setBc ? `[data-set-bc="${CSS.escape(tono.dataset.setBc)}"]` : `[data-set-jc="${CSS.escape(tono.dataset.setJc)}"]`; const cual = tono.dataset.setBc ? "b" : "j"; cerrar(); document.querySelector(sel)?.click(); abrir(cual); }
+  });
+  velo.addEventListener("click", cerrar);
+  addEventListener("keydown", e => { if(e.key === "Escape") cerrar(); });
+  movil.addEventListener?.("change", cerrar);
 })();
 </script>
 </body>
