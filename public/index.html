@@ -1918,6 +1918,9 @@ img.cj-flores{transform-origin:50% 100%}
 .nav:not(.solida) :is(.nav-links a,.carrito-btn,.menu-btn){text-shadow:0 1px 8px rgba(20,14,10,.45)}
 /* En el celu el menú de arriba no lleva «Nosotras» (sigue en el menú ☰ y en el pie) */
 @media (max-width:860px){ .nav-links [data-nosotras]{display:none} }
+
+/* Sin la barra fija de abajo «Tu carrito (n) · Ver carrito» en el celu: el carrito ya se ve siempre arriba */
+.barra-compra,.barra-compra.visible{display:none !important}
 </style>
 </head>
 <body>
