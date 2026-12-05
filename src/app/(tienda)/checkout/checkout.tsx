@@ -234,6 +234,7 @@ export function Checkout({
   const [provinciaElegida, setProvincia] = useState<string | null>(null);
   /** Cómo va a quedar el WhatsApp con el código de país (se muestra debajo del campo). */
   const [vistaWhatsApp, setVistaWhatsApp] = useState<string | null | undefined>(undefined);
+  const [paisOtro, setPaisOtro] = useState(guardados.whatsapp_pais === "otro");
   const whatsappFinal = vistaWhatsApp === undefined ? normalizarWhatsApp(guardados.whatsapp, guardados.whatsapp_pais || PAIS_POR_DEFECTO) : vistaWhatsApp;
   const provincia = provinciaElegida ?? ((PROVINCIAS as readonly string[]).includes(guardados.provincia ?? "") ? (guardados.provincia as string) : "");
   const [error, setError] = useState<string | null>(null);
@@ -410,7 +411,10 @@ export function Checkout({
     if (!esObligatorio(name)) return;
     const f = e.currentTarget;
     const value = nombreCampo === "whatsapp_pais" ? (f.elements.namedItem("whatsapp") as HTMLInputElement).value : valor;
-    if (name === "whatsapp") setVistaWhatsApp(normalizarWhatsApp(value, paisDe(f)));
+    if (name === "whatsapp") {
+      setVistaWhatsApp(normalizarWhatsApp(value, paisDe(f)));
+      setPaisOtro(paisDe(f) === "otro");
+    }
     const problema = (name === "whatsapp" ? OBLIGATORIOS.whatsapp(value, paisDe(f)) : OBLIGATORIOS[name](value)) ?? undefined;
     if (e.type === "change" && !errores[name]) return;
     if (errores[name] !== problema) setErrores((x) => ({ ...x, [name]: problema }));
@@ -619,7 +623,9 @@ export function Checkout({
               etiqueta="WhatsApp"
               error={errores.whatsapp}
               id="error-whatsapp"
-              ayuda={whatsappFinal ? `Te escribimos al ${formatoWhatsApp(whatsappFinal)}` : "Código de área y número, sin 0 ni 15"}
+              ayuda={
+                whatsappFinal ? `Te escribimos al ${formatoWhatsApp(whatsappFinal)}` : paisOtro ? "Escribilo con + y el código de tu país" : "Código de área y número, sin 0 ni 15"
+              }
             >
               <span className="flex items-center gap-3">
                 {/* Código de país: sin él los WhatsApp no llegan. Argentina viene elegido. */}
@@ -632,7 +638,7 @@ export function Checkout({
                 >
                   {PAISES.map((p) => (
                     <option key={p.codigo} value={p.codigo}>
-                      {p.bandera} +{p.codigo}
+                      {p.codigo === "otro" ? `${p.bandera} Otro` : `${p.bandera} +${p.codigo}`}
                     </option>
                   ))}
                 </select>

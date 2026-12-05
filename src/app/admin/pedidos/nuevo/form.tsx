@@ -480,7 +480,7 @@ export function FormNuevoPedido({
                   >
                     {PAISES.map((p) => (
                       <option key={p.codigo} value={p.codigo}>
-                        {p.bandera} +{p.codigo}
+                        {p.codigo === "otro" ? `${p.bandera} Otro` : `${p.bandera} +${p.codigo}`}
                       </option>
                     ))}
                   </select>
@@ -494,7 +494,7 @@ export function FormNuevoPedido({
                   />
                 </span>
                 <span className="px-3 font-label-sm text-[10px] tracking-wider text-outline" aria-live="polite">
-                  {vistaWa ? `Queda ${formatoWhatsApp(vistaWa)}` : "Código de área y número, sin 0 ni 15"}
+                  {vistaWa ? `Queda ${formatoWhatsApp(vistaWa)}` : "Código de área y número, sin 0 ni 15 · otro país: con + y su código"}
                 </span>
               </label>
             </div>

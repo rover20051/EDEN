@@ -14,7 +14,7 @@ const schema = z.object({
   correo: z.string().trim().toLowerCase().max(160).pipe(z.email()),
   telefono: z.string().trim().max(40).optional(),
   /** Código de país elegido al lado del teléfono (54 = Argentina). */
-  pais: z.string().regex(/^\d{1,4}$/).optional(),
+  pais: z.string().regex(/^(\d{1,4}|otro)$/).optional(),
   mensaje: z.string().trim().min(1).max(2000),
   /** Casilla «Quiero recibir las cartas y novedades»: sin marcar, el mail solo sirve para responder la consulta. */
   novedades: z.boolean().optional(),
