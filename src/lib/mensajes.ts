@@ -31,10 +31,11 @@ type Pedido = PedidoMail & {
   salida_motivo: string | null;
   salida_por: string | null;
   created_by: string;
+  regalo_mensaje: string | null;
 };
 
 const SELECT = `id, numero, tipo, estado, canal, medio_pago, subtotal, descuento_set, descuento, cupon, envio_cobrado, total,
-  es_regalo, regalo_para, vence_at, direccion_envio, token_publico, salida_motivo, salida_por, created_by,
+  es_regalo, regalo_para, regalo_mensaje, vence_at, direccion_envio, token_publico, salida_motivo, salida_por, created_by,
   cliente:clientes(nombre, email),
   envio:envios(empresa, seguimiento),
   items:pedido_items(cantidad, precio_unitario, producto:productos(nombre, foto_path), pack:packs(nombre))`;
@@ -115,7 +116,10 @@ const medio = (m: string) => (m === "nave" ? "Tarjeta" : (MEDIOS[m as keyof type
 
 const MOTIVOS: Record<string, string> = { regalo: "Regalo", influencer: "Influencer", reposicion: "Reposición", muestra: "Muestra", otro: "Salida" };
 
-const avisoRegalo = (p: Pedido) => (p.es_regalo ? `\n🎀 Es regalo${p.regalo_para ? ` para ${escapar(p.regalo_para)}` : ""}` : "");
+const avisoRegalo = (p: Pedido) =>
+  p.es_regalo
+    ? `\n🎀 Es regalo${p.regalo_para ? ` para ${escapar(p.regalo_para)}` : ""}${p.regalo_mensaje ? `\nMensaje para la tarjeta: «${escapar(p.regalo_mensaje)}»` : ""}`
+    : "";
 
 function textoAvisoSalida(p: Pedido) {
   const por = p.salida_por ? ` de ${SOCIOS[p.salida_por as keyof typeof SOCIOS] ?? p.salida_por}` : "";
@@ -142,6 +146,7 @@ const textoAvisoPago = (p: Pedido) =>
 export async function ejemplosAvisos(): Promise<{ tipo: string; titulo: string; texto: string }[]> {
   const base: Pedido = {
     ...PEDIDO_EJEMPLO,
+    regalo_mensaje: "¡Feliz cumple, Sofi! Que este jardín te acompañe.",
     id: "00000000-0000-0000-0000-000000000000",
     tipo: "venta",
     estado: "pendiente_pago",
@@ -198,7 +203,7 @@ export async function notificarPedidoNuevo(pedidoId: string): Promise<void> {
     if (pendiente && (p.medio_pago === "mercadopago" || p.medio_pago === "nave")) return;
     if (await avisoYaSalio(p.id, "aviso_pedido")) return;
     const cargo = web ? null : await quienCargo(p.created_by);
-    await mandarAviso({ pedidoId: p.id, tipo: "aviso_pedido", texto: textoAvisoPedido(p, cargo) });
+    await mandarAviso({ pedidoId: p.id, tipo: "aviso_pedido", texto: textoAvisoPedido(p, cargo), copiaEquipo: true });
   } catch (e) {
     console.error("[mensajes] notificarPedidoNuevo", e);
   }
@@ -229,7 +234,7 @@ export async function notificarPagoConfirmado(pedidoId: string): Promise<void> {
       await mandarMail({ pedidoId: p.id, tipo: "pago_confirmado", para: p.email, asunto: mail.asunto, html: mail.html });
     }
     if (!(await avisoYaSalio(p.id, "aviso_pago"))) {
-      await mandarAviso({ pedidoId: p.id, tipo: "aviso_pago", texto: textoAvisoPago(p) });
+      await mandarAviso({ pedidoId: p.id, tipo: "aviso_pago", texto: textoAvisoPago(p), copiaEquipo: true });
     }
   } catch (e) {
     console.error("[mensajes] notificarPagoConfirmado", e);

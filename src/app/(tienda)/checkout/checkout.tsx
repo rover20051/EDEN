@@ -34,6 +34,15 @@ const leerRegalo = () => {
     return false;
   }
 };
+// El mensaje del regalo se escribe en el carrito de la web (lo guarda como JSON).
+const leerMensajeRegalo = () => {
+  try {
+    const v: unknown = JSON.parse(localStorage.getItem("eden-regalo-mensaje") ?? '""');
+    return typeof v === "string" ? v.trim().slice(0, 300) : "";
+  } catch {
+    return "";
+  }
+};
 // Datos de contacto y envío de la última compra en este navegador: el formulario vuelve a aparecer completo.
 // Nunca se guarda nada de la tarjeta.
 const DATOS_GUARDADOS = ["nombre", "email", "whatsapp", "direccion", "provincia", "ciudad", "codigo_postal"] as const;
@@ -199,9 +208,9 @@ export function Checkout({
   clavePublicaEfectivo?: string;
 }) {
   const crudo = useSyncExternalStore(suscribir, leerCarrito, () => "[]");
-  const regaloGuardado = useSyncExternalStore(suscribir, leerRegalo, () => false);
-  const [regaloElegido, setRegalo] = useState<boolean | null>(null);
-  const regalo = regaloElegido ?? regaloGuardado;
+  // «Es para regalar» y su mensaje se eligen en el carrito (pedido de Mich); acá solo se muestran.
+  const regalo = useSyncExternalStore(suscribir, leerRegalo, () => false);
+  const mensajeRegalo = useSyncExternalStore(suscribir, leerMensajeRegalo, () => "");
   const router = useRouter();
   const [medio, setMedio] = useState<"tarjeta" | "efectivo" | "transferencia">(modoTarjeta ? "tarjeta" : "transferencia");
   const datosCrudos = useSyncExternalStore(suscribir, leerDatos, () => "");
@@ -423,7 +432,7 @@ export function Checkout({
       origen: (origen || undefined) as DatosCheckout["origen"],
       medio_pago: medio,
       cupon: cupon && !cuponFaltaMinimo ? cupon.codigo : undefined,
-      regalo: regalo ? { para: texto("regalo_para"), mensaje: texto("regalo_mensaje") } : undefined,
+      regalo: regalo ? { mensaje: mensajeRegalo || undefined } : undefined,
       novedades: texto("novedades") === "on",
       items: lineas.map((l) => ({ slug: l.slug, cantidad: l.cantidad })),
       web: texto("web"),
@@ -438,6 +447,7 @@ export function Checkout({
         localStorage.removeItem("eden-checkout");
         localStorage.removeItem("eden-carrito");
         localStorage.removeItem("eden-regalo");
+        localStorage.removeItem("eden-regalo-mensaje");
       } catch {}
       try {
         sessionStorage.setItem(PEDIDO_EN_CURSO, JSON.stringify({ token: r.token, numero: r.numero }));
@@ -668,21 +678,16 @@ export function Checkout({
         </Capitulo>
 
         <section>
-          <label className={`flex cursor-pointer gap-4 rounded-xl border p-4 transition-colors ${regalo ? "border-musgo bg-[#eef0e2]" : "border-tinta/20 bg-fondo-input hover:border-musgo"}`}>
-            <input type="checkbox" checked={regalo} onChange={(e) => setRegalo(e.target.checked)} className="mt-1 h-5 w-5 shrink-0 accent-musgo" />
-            <span>
-              <span className="block font-semibold">Es para regalar</span>
-            </span>
-          </label>
           {regalo && (
-            <div className="mt-3 grid gap-3">
-              <Campo etiqueta="¿Para quién es?" opcional>
-                <input name="regalo_para" maxLength={80} placeholder="Su nombre" autoComplete="off" autoCapitalize="words" className={campo} />
-              </Campo>
-              <Campo etiqueta="Mensaje para la tarjeta" opcional>
-                <textarea name="regalo_mensaje" maxLength={300} rows={3} placeholder="Unas palabras que acompañen el regalo…" className={`${campoBase} resize-none py-2`} />
-              </Campo>
-              <p className="text-base italic text-tenue">Si lo mandamos directo a esa persona, poné su dirección en Envío.</p>
+            <div className="rounded-xl border border-musgo bg-[#eef0e2] p-4">
+              <p className="font-semibold">Es para regalar</p>
+              {mensajeRegalo ? <p className="mt-1 whitespace-pre-line italic">“{mensajeRegalo}”</p> : null}
+              <p className="mt-1 text-base italic text-tenue">
+                Si lo mandamos directo a esa persona, poné su dirección en Envío.{" "}
+                <a href="/#carrito" className="underline underline-offset-4 hover:text-tinta">
+                  Cambiarlo en el carrito
+                </a>
+              </p>
             </div>
           )}
           <label className="mt-3 flex min-h-11 cursor-pointer items-start gap-4 px-4 py-2.5">

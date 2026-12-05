@@ -1889,6 +1889,15 @@ img.cj-flores{transform-origin:50% 100%}
 .cajon .regalo-op{border:1px dashed color-mix(in srgb,var(--oro) 60%,transparent);background:none}
 .cajon .regalo-op:has(input:checked){border-style:solid;border-color:var(--musgo);background:var(--nota)}
 .cajon .regalo-op input{accent-color:var(--musgo)}
+/* Mensaje del regalo (pedido de Mich): se abre al marcar «Es para regalar» */
+.regalo-msj{margin-top:.5rem;scroll-margin-bottom:12rem}
+.regalo-msj textarea{display:block;width:100%;resize:none;font:inherit;font-size:1.05rem;line-height:1.45;color:var(--tinta);background:var(--nota);border:1px dashed color-mix(in srgb,var(--oro) 60%,transparent);padding:.6rem .8rem;outline:none}
+.regalo-msj textarea::placeholder{font-style:italic;color:var(--texto-suave)}
+.regalo-msj textarea:focus{border-style:solid;border-color:var(--musgo)}
+/* «¿Estás segura/o de quitar este producto?» dentro de la línea del carrito */
+.item-confirma{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:.6rem 1rem;padding:.8rem 1rem;background:var(--nota);border:1px dashed color-mix(in srgb,var(--oro) 60%,transparent)}
+.item-confirma p{flex:1 1 100%;margin:0;font-style:italic}
+.item-confirma .boton{padding:.55rem 1.2rem;font-size:.95rem}
 .cajon .cajon-cierre{position:sticky;bottom:calc(-1 * (env(safe-area-inset-bottom,0px) + 1.5rem));z-index:2;gap:.7rem;border-top:0;
   margin:auto calc(-1 * var(--cx)) calc(-1 * (env(safe-area-inset-bottom,0px) + 1.5rem));padding:1.1rem var(--cx) calc(env(safe-area-inset-bottom,0px) + 1.1rem);
   background:var(--puntada) var(--cx) 0/calc(100% - 2 * var(--cx)) 1px no-repeat var(--crema)}
@@ -1991,6 +2000,7 @@ body:has(.ficha.abierta) .wa-flotante,body:has(.cajon.abierto) .wa-flotante,body
   <div class="cajon-pie" id="carritoPie">
     <div class="promo-set" id="carritoPromo" hidden></div>
     <label class="regalo-op"><input type="checkbox" id="esRegalo"><span>Es para regalar<small>Sumamos una tarjeta con tu mensaje y el paquete va sin precios.</small></span></label>
+    <div class="regalo-msj" id="regaloMsj" hidden><label class="sr" for="regaloMensaje">Mensaje para quien recibe el regalo</label><textarea id="regaloMensaje" rows="2" maxlength="300" placeholder="Escribe tu mensaje"></textarea></div>
     <div class="cajon-cierre">
     <div class="total set-linea" id="setLinea" hidden><span>Set Biblia + Journal</span><span></span></div>
     <div class="total"><span>Total</span><span id="carritoTotal"></span></div>
@@ -3280,6 +3290,8 @@ const carritoTienda = (() => {
   const tipoDe = x => x.set ? "Set · " + incluyeDe(x.set)
     : x.p.tipo === "otro" ? (x.p.categoria ? x.p.categoria.nombre : "") + (x.p.colorNombre ? " · " + x.p.colorNombre : "")
     : palabraDe(x.p.tipo) + (x.p.colorNombre ? " · " + x.p.colorNombre : "");
+  /* Antes de quitar un producto, la línea pregunta (pedido de Mich: que nadie lo borre por error) */
+  let porQuitar = null;
   function pintar(aviso = ""){
     guardar("eden-carrito", carrito);
     const ls = lineas(), esperando = !CATALOGO && carrito.length && !ls.length;
@@ -3313,12 +3325,20 @@ const carritoTienda = (() => {
           ${precio}
           <button type="button" class="quitar" data-quitar="${id}">Quitar</button>
         </div>
+        ${x.id === porQuitar ? `<div class="item-confirma" role="group" aria-label="Quitar ${largo}">
+          <p>¿Estás segura/o de quitar este producto?</p>
+          <button type="button" class="boton lleno" data-quitar-si="${id}">Sí, quitar</button>
+          <button type="button" class="boton" data-quitar-no="${id}">No</button>
+        </div>` : ""}
       </div>`; }).join("");
     pintarPromo(ls, conPrecios);
     const ahorro = conPrecios ? ahorroSet(ls) : 0, linea = $("#setLinea");
     linea.hidden = !ahorro;
     if(ahorro) linea.lastElementChild.textContent = "−" + fmt(ahorro);
-    $("#esRegalo").checked = !!leer("eden-regalo", false);
+    const esRegalo = !!leer("eden-regalo", false), caja = $("#regaloMensaje");
+    $("#esRegalo").checked = esRegalo;
+    $("#regaloMsj").hidden = !esRegalo;
+    if(document.activeElement !== caja) caja.value = leer("eden-regalo-mensaje", "");
     $("#carritoTotal").textContent = conPrecios ? fmt(ls.reduce((a,x) => a + precioDe(x) * x.cant, 0) - ahorro) : "Por confirmar";
     pedir.disabled = !conPrecios;
     msg.textContent = conPrecios ? aviso
@@ -3327,7 +3347,7 @@ const carritoTienda = (() => {
       : "Hay un producto que todavía no tiene precio. Quitalo para poder hacer tu pedido.";
   }
   function abrir(aviso = ""){ focoCarrito = document.activeElement; pintar(aviso || avisoAjuste); avisoAjuste = ""; cajon.classList.add("abierto"); velo.classList.add("abierto"); cajon.setAttribute("aria-hidden","false"); setTimeout(() => $("#cerrarCarrito").focus(), 50); cargarCatalogo(); }
-  function cerrar(volver = true){ if(!cajon.classList.contains("abierto")) return; cajon.classList.remove("abierto"); velo.classList.remove("abierto"); cajon.setAttribute("aria-hidden","true"); if(volver && focoCarrito) focoCarrito.focus(); }
+  function cerrar(volver = true){ if(!cajon.classList.contains("abierto")) return; porQuitar = null; cajon.classList.remove("abierto"); velo.classList.remove("abierto"); cajon.setAttribute("aria-hidden","true"); if(volver && focoCarrito) focoCarrito.focus(); }
   const latido = () => { boton.classList.add("pulso"); setTimeout(() => boton.classList.remove("pulso"), 900); };
   /* Devuelve el motivo si no se pudo agregar */
   function agregar(id){
@@ -3387,11 +3407,31 @@ const carritoTienda = (() => {
     if(r){ const falta = agregar(r.dataset.regalar); if(!falta) guardar("eden-regalo", true); abrir(falta); }
   });
   lista.addEventListener("click", e => {
-    const c = e.target.closest("[data-cant]"); if(c){ cambiar(c.dataset.id, +c.dataset.cant); return; }
-    const q = e.target.closest("[data-quitar]"); if(q){ cambiar(q.dataset.quitar, -Infinity); return; }
+    const preguntar = id => { porQuitar = id; pintar(); lista.querySelector("[data-quitar-no]")?.focus(); };
+    const si = e.target.closest("[data-quitar-si]"); if(si){ porQuitar = null; cambiar(si.dataset.quitarSi, -Infinity); return; }
+    const no = e.target.closest("[data-quitar-no]"); if(no){ const id = no.dataset.quitarNo; porQuitar = null; pintar(); lista.querySelector(`[data-quitar="${CSS.escape(id)}"]`)?.focus(); return; }
+    const c = e.target.closest("[data-cant]");
+    if(c){
+      const it = carrito.find(x => x.id === c.dataset.id);
+      if(+c.dataset.cant < 0 && it && it.cant <= 1) return preguntar(c.dataset.id);
+      cambiar(c.dataset.id, +c.dataset.cant); return;
+    }
+    const q = e.target.closest("[data-quitar]"); if(q){ preguntar(q.dataset.quitar); return; }
     if(e.target.closest("[data-cerrar-carrito]")) cerrar(false);
   });
-  $("#esRegalo").addEventListener("change", e => guardar("eden-regalo", e.target.checked));
+  $("#esRegalo").addEventListener("change", e => {
+    guardar("eden-regalo", e.target.checked);
+    $("#regaloMsj").hidden = !e.target.checked;
+    // La barra del total queda pegada abajo: se centra el campo para que no lo tape
+    if(e.target.checked){ const caja = $("#regaloMensaje"); caja.focus({ preventScroll:true }); caja.scrollIntoView({ block:"center" }); }
+  });
+  $("#regaloMensaje").addEventListener("input", e => guardar("eden-regalo-mensaje", e.target.value));
+  /* Escape con la pregunta abierta: cierra la pregunta, no el carrito */
+  addEventListener("keydown", e => {
+    if(e.key !== "Escape" || !porQuitar || !cajon.classList.contains("abierto")) return;
+    e.stopImmediatePropagation(); const id = porQuitar; porQuitar = null; pintar();
+    lista.querySelector(`[data-quitar="${CSS.escape(id)}"]`)?.focus();
+  }, true);
   boton.addEventListener("click", () => abrir());
   $("#cerrarCarrito").addEventListener("click", () => cerrar());
   velo.addEventListener("click", () => cerrar(false));
