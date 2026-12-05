@@ -304,7 +304,8 @@ export async function guardarAjustes(_prev: Resultado | null, form: FormData): P
   const datos = {
     alias_transferencia: String(form.get("alias_transferencia") ?? "").trim(),
     email_contacto: email,
-    whatsapp_contacto: String(form.get("whatsapp_contacto") ?? "").trim(),
+    // Con código de país (+549…), igual que los de los clientes; si no se entiende, queda como se escribió.
+    whatsapp_contacto: ((v) => normalizarWhatsApp(v) ?? v)(String(form.get("whatsapp_contacto") ?? "").trim()),
     precio_set: aPesos(form.get("precio_set")) ?? 0,
     ...(aviso !== undefined ? { aviso_barra: aviso || null } : {}),
     updated_at: new Date().toISOString(),

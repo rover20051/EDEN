@@ -2,6 +2,7 @@
 // Las usa src/lib/mensajes.ts para mandar y la página Ajustes → Mails y avisos para la vista previa.
 
 import { ars, fechaHora, linkWhatsApp, numeroPedido } from "@/lib/format";
+import { formatoWhatsApp, normalizarWhatsApp } from "@/lib/telefono";
 import { type Bloque, leerCarta, nombreMes, primeraLinea, romano, textoHtml, tituloPlano } from "@/lib/carta-formato";
 import { BAJA_RESEND, COLOR, FOTOS, MONO, SANS, SERIF, boton, caja, dato, escapar, espacio, fotoMail, marco, parrafo, rotulo, tituloMano } from "./html";
 
@@ -75,7 +76,7 @@ const primerNombre = (n: string) => n.trim().split(/\s+/)[0] || n;
 
 const contactoDe = (c: ContactoMail, texto: string) => ({
   email: c.email,
-  whatsapp: c.whatsapp,
+  whatsapp: formatoWhatsApp(normalizarWhatsApp(c.whatsapp)) || c.whatsapp,
   whatsappHref: linkWhatsApp(c.whatsapp, texto),
 });
 
