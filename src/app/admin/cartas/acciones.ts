@@ -29,6 +29,11 @@ export async function guardarCarta(_prev: ResultadoCarta, form: FormData): Promi
   const { id, mes, numero, ...d } = parsed.data;
   const fila = { ...d, mes: mes || null, numero: numero === "" ? null : numero };
   const { supabase } = await requireAdmin();
+  if (id) {
+    const { data: antes } = await supabase.from("cartas").select("mes, numero, programada, estado").eq("id", id).maybeSingle();
+    if (antes && (antes.programada || antes.estado !== "borrador") && ((antes.mes ?? null) !== fila.mes || (antes.numero ?? null) !== fila.numero))
+      return { ok: false, error: "Para cambiar el mes o el número, primero desprogramala (si ya salió por mail, no se puede)" };
+  }
   // Una carta ya enviada se puede corregir: el cambio se ve en la web (el mail ya salió).
   const r = id
     ? await supabase.from("cartas").update({ ...fila, updated_at: new Date().toISOString() }).eq("id", id).select("id, estado").maybeSingle()

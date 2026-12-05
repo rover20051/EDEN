@@ -14,6 +14,8 @@ export type CartaMes = { id: string; asunto: string; titulo: string; cuerpo: str
 const COLUMNAS = "id, asunto, titulo, cuerpo, mes, numero, estado, programada";
 /** Un envío con error se reintenta en las corridas siguientes, hasta este total. */
 const MAX_INTENTOS = 3;
+/** Envíos sueltos por día (al suscribirse): deja lugar en Resend para los mails de los pedidos. Lo que pase el tope sale en las horas siguientes. */
+const TOPE_DIARIO = 60;
 
 const sitio = () => (process.env.NEXT_PUBLIC_SITE_URL || "https://casaeden.com.ar").replace(/\/+$/, "");
 
@@ -77,7 +79,15 @@ export async function cartaAlSuscribirse(email: string): Promise<void> {
     const { data: s } = await sb.from("suscriptores").select("baja_at").eq("email", email).maybeSingle();
     if (!s || s.baja_at) return;
     const { data } = await sb.from("cartas").select(COLUMNAS).eq("mes", mesArgentina()).eq("programada", true).eq("estado", "enviada").maybeSingle();
-    if (data) await mandarA(data as CartaMes, email);
+    if (!data) return;
+    const desde = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+    const { count } = await sb.from("carta_envios").select("email", { count: "exact", head: true }).eq("via", "suscripcion").gte("created_at", desde);
+    if ((count ?? 0) >= TOPE_DIARIO) {
+      // Pasó el tope: queda anotado como pendiente y lo manda el cron en las próximas horas.
+      await sb.from("carta_envios").upsert({ carta_id: data.id, email, via: "suscripcion", estado: "error", intentos: 0, error: "Tope diario: sale en las próximas horas" }, { onConflict: "carta_id,email", ignoreDuplicates: true });
+      return;
+    }
+    await mandarA(data as CartaMes, email);
   } catch (e) {
     console.error("[carta del mes] cartaAlSuscribirse", e);
   }

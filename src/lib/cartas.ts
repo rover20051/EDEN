@@ -135,11 +135,19 @@ export async function enviarBroadcast(cartaId: string): Promise<{ ok: true; dest
     if (!count) return await volver("Todavía no hay suscriptores para mandarle la carta");
 
     const { html } = mailCarta(carta); // sin link de baja propio: en los envíos a todos lo pone Resend
-    const r = await api("/broadcasts", {
-      method: "POST",
-      body: { segment_id: process.env.RESEND_SEGMENTO_CARTAS, from: remitenteDe("carta"), subject: carta.asunto, html, name: carta.asunto.slice(0, 80), send: true },
-    });
-    if (!r.ok) return await volver(`Resend ${r.status}: ${String(r.datos?.message ?? "no se pudo enviar")}`);
+    let r: Awaited<ReturnType<typeof api>>;
+    try {
+      r = await api("/broadcasts", {
+        method: "POST",
+        body: { segment_id: process.env.RESEND_SEGMENTO_CARTAS, from: remitenteDe("carta"), subject: carta.asunto, html, name: carta.asunto.slice(0, 80), send: true },
+      });
+    } catch (e) {
+      // Sin respuesta: puede haber salido igual. Queda «enviando» para que nadie la mande dos veces; se revisa en Resend.
+      console.error("[cartas] el envío a todos no respondió:", e);
+      return { ok: false, error: "Resend no respondió: puede haber salido. Revisá en Resend antes de volver a mandarla" };
+    }
+    // Solo un rechazo claro (4xx) vuelve a borrador para reintentar; un 5xx pudo haber salido.
+    if (!r.ok) return r.status < 500 ? await volver(`Resend ${r.status}: ${String(r.datos?.message ?? "no se pudo enviar")}`) : { ok: false, error: `Resend ${r.status}: puede haber salido. Revisá en Resend` };
     await sb.from("cartas").update({ estado: "enviada", destinatarios: count, resend_id: String(r.datos?.id ?? ""), enviada_at: new Date().toISOString() }).eq("id", cartaId);
     return { ok: true, destinatarios: count };
   } catch (e) {

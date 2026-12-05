@@ -9,3 +9,9 @@ export async function POST(req: Request) {
   await darDeBaja(email);
   return new Response("Listo", { status: 200 });
 }
+
+/** Abierto en el navegador: lleva a la página de baja, que pide confirmar con un botón. */
+export function GET(req: Request) {
+  const url = new URL(req.url);
+  return Response.redirect(new URL(`/baja${url.search}`, url.origin), 303);
+}

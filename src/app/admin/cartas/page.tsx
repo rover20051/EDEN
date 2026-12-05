@@ -73,7 +73,7 @@ export default async function Cartas({ searchParams }: PageProps<"/admin/cartas"
         </Link>
       </Encabezado>
 
-      {error && <p className="rounded-2xl bg-error-container px-3 py-2 font-body-md text-body-sm text-error">Falta correr la migración <b>0010_cartas_y_textos.sql</b> en Supabase.</p>}
+      {error && <p className="rounded-2xl bg-error-container px-3 py-2 font-body-md text-body-sm text-error">Falta correr la migración <b>0018_carta_del_mes.sql</b> en Supabase.</p>}
       {!cartasConfiguradas() && <p className="rounded-2xl bg-error-container px-3 py-2 font-body-md text-body-sm text-error">Faltan RESEND_API_KEY_CARTAS y RESEND_SEGMENTO_CARTAS para poder enviar.</p>}
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
@@ -96,7 +96,7 @@ export default async function Cartas({ searchParams }: PageProps<"/admin/cartas"
                 {abierta.programada && ` En la web desde el ${diaMes(diaWeb(abierta.mes), "5")}.`}
               </p>
             )}
-            <FormCarta key={abierta?.id ?? "nueva"} carta={abierta} meses={meses} numeroSugerido={numeroSugerido} mesSugerido={mesSugerido} />
+            <FormCarta key={abierta?.id ?? "nueva"} carta={abierta} trabada={Boolean(abierta && (abierta.programada || abierta.estado !== "borrador"))} meses={meses} numeroSugerido={numeroSugerido} mesSugerido={mesSugerido} />
             {abierta && (
               <div className="flex flex-wrap items-center gap-2 border-t border-surface-variant/60 pt-3">
                 {abierta.estado === "borrador" && (

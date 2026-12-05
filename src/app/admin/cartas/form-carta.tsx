@@ -10,7 +10,20 @@ const campo = "w-full rounded-2xl bg-surface-container-lowest px-3 py-2 font-bod
 
 type CartaForm = { id: string; asunto: string; titulo: string; cuerpo: string; mes: string | null; numero: number | null };
 
-export function FormCarta({ carta, meses, numeroSugerido, mesSugerido }: { carta: CartaForm | null; meses: { valor: string; etiqueta: string }[]; numeroSugerido: number; mesSugerido: string }) {
+export function FormCarta({
+  carta,
+  trabada = false,
+  meses,
+  numeroSugerido,
+  mesSugerido,
+}: {
+  carta: CartaForm | null;
+  /** Programada o ya enviada: el mes y el número no se tocan (se mandan igual, sin cambios). */
+  trabada?: boolean;
+  meses: { valor: string; etiqueta: string }[];
+  numeroSugerido: number;
+  mesSugerido: string;
+}) {
   const [estado, enviar, pendiente] = useActionState(guardarCarta, null);
   const router = useRouter();
   const creada = estado?.ok ? estado.id : undefined;
@@ -33,7 +46,8 @@ export function FormCarta({ carta, meses, numeroSugerido, mesSugerido }: { carta
       <div className="grid grid-cols-2 gap-3">
         <label>
           <span className={etiqueta}>Mes (sale el 1 por mail, el 5 en la web)</span>
-          <select name="mes" defaultValue={carta ? (carta.mes ?? "") : mesSugerido} className={campo}>
+          {trabada && <input type="hidden" name="mes" value={carta?.mes ?? ""} />}
+          <select name={trabada ? undefined : "mes"} disabled={trabada} defaultValue={carta ? (carta.mes ?? "") : mesSugerido} className={`${campo} disabled:opacity-60`}>
             <option value="">Sin mes</option>
             {meses.map((m) => (
               <option key={m.valor} value={m.valor}>
@@ -44,7 +58,7 @@ export function FormCarta({ carta, meses, numeroSugerido, mesSugerido }: { carta
         </label>
         <label>
           <span className={etiqueta}>Número de carta</span>
-          <input name="numero" type="number" inputMode="numeric" min={1} max={999} defaultValue={carta ? (carta.numero ?? "") : numeroSugerido} className={campo} />
+          <input name="numero" type="number" inputMode="numeric" min={1} max={999} readOnly={trabada} defaultValue={carta ? (carta.numero ?? "") : numeroSugerido} className={`${campo} read-only:opacity-60`} />
         </label>
       </div>
       <label>
