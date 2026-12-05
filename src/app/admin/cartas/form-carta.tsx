@@ -8,7 +8,9 @@ import { guardarCarta } from "./acciones";
 const etiqueta = "mb-0.5 block font-label-sm text-[10px] uppercase tracking-wider text-outline";
 const campo = "w-full rounded-2xl bg-surface-container-lowest px-3 py-2 font-body-sm text-[14px] text-primary shadow-sm outline-none placeholder:italic placeholder:text-outline/70 focus:ring-2 focus:ring-secondary/40";
 
-export function FormCarta({ carta }: { carta: { id: string; asunto: string; titulo: string; cuerpo: string } | null }) {
+type CartaForm = { id: string; asunto: string; titulo: string; cuerpo: string; mes: string | null; numero: number | null };
+
+export function FormCarta({ carta, meses, numeroSugerido, mesSugerido }: { carta: CartaForm | null; meses: { valor: string; etiqueta: string }[]; numeroSugerido: number; mesSugerido: string }) {
   const [estado, enviar, pendiente] = useActionState(guardarCarta, null);
   const router = useRouter();
   const creada = estado?.ok ? estado.id : undefined;
@@ -28,20 +30,52 @@ export function FormCarta({ carta }: { carta: { id: string; asunto: string; titu
       className="flex flex-col gap-3"
     >
       <input type="hidden" name="id" value={carta?.id ?? ""} />
+      <div className="grid grid-cols-2 gap-3">
+        <label>
+          <span className={etiqueta}>Mes (sale el 1 por mail, el 5 en la web)</span>
+          <select name="mes" defaultValue={carta ? (carta.mes ?? "") : mesSugerido} className={campo}>
+            <option value="">Sin mes</option>
+            {meses.map((m) => (
+              <option key={m.valor} value={m.valor}>
+                {m.etiqueta}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          <span className={etiqueta}>Número de carta</span>
+          <input name="numero" type="number" inputMode="numeric" min={1} max={999} defaultValue={carta ? (carta.numero ?? "") : numeroSugerido} className={campo} />
+        </label>
+      </div>
       <label>
         <span className={etiqueta}>Asunto (lo que se ve en la bandeja)</span>
         <input name="asunto" required maxLength={120} defaultValue={carta?.asunto} placeholder="Carta de diciembre: volver a casa" className={campo} data-autofocus />
       </label>
       <label>
-        <span className={etiqueta}>Título</span>
-        <input name="titulo" required maxLength={120} defaultValue={carta?.titulo} placeholder="Volver a casa" className={campo} />
+        <span className={etiqueta}>Título (lo que va entre *asteriscos* sale en cursiva en la web)</span>
+        <input name="titulo" required maxLength={120} defaultValue={carta?.titulo} placeholder="De vuelta al jardín, *al lugar de origen*" className={campo} />
       </label>
       <label>
-        <span className={etiqueta}>Carta (dejá una línea en blanco entre párrafos)</span>
-        <textarea name="cuerpo" required rows={14} maxLength={20000} defaultValue={carta?.cuerpo} placeholder="Escribí acá la carta. Los links que pegues quedan clickeables." className={`${campo} resize-y leading-relaxed`} />
+        <span className={etiqueta}>Carta completa</span>
+        <textarea name="cuerpo" required rows={18} maxLength={20000} defaultValue={carta?.cuerpo} placeholder="Escribí acá la carta. Los links que pegues quedan clickeables." className={`${campo} resize-y leading-relaxed`} />
       </label>
+      <details className="rounded-2xl bg-surface-container-lowest px-3 py-2 font-body-sm text-[13px] text-primary shadow-sm">
+        <summary className="cursor-pointer font-label-sm text-[10px] uppercase tracking-wider text-outline">Cómo se escribe</summary>
+        <ul className="mt-2 flex list-disc flex-col gap-1 pl-4">
+          <li>Una línea en blanco entre párrafos.</li>
+          <li>
+            Versículo: empezá el párrafo con <b>&gt;</b> y poné la cita al final después de una raya: <i>&gt; Jesús es el camino, la verdad y la vida. — Juan 14:6</i>
+          </li>
+          <li>
+            Frase resaltada: el párrafo entero entre asteriscos: <i>*El jardín no desapareció; pero el acceso sí.*</i>
+          </li>
+          <li>
+            Nueva parte de la carta: una línea con <b>---</b>
+          </li>
+        </ul>
+      </details>
       <button disabled={pendiente} className="rounded-full bg-primary py-2.5 font-label-sm text-[11px] font-bold uppercase tracking-widest text-on-primary shadow-sm transition-all hover:bg-primary-container disabled:opacity-50">
-        {pendiente ? "Guardando…" : "Guardar borrador y ver cómo queda"}
+        {pendiente ? "Guardando…" : "Guardar y ver cómo queda"}
       </button>
       <Mensaje estado={estado} />
     </form>

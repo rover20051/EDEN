@@ -57,8 +57,6 @@ export async function anotarSuscriptor(email: string, origen: "web" | "contacto"
     .from("suscriptores")
     .upsert({ email, baja_at: null, consentimiento_at: new Date().toISOString(), origen, sincronizado_at: null }, { onConflict: "email" });
   if (error) console.error("[cartas] no se pudo anotar un contacto:", error.message);
-  // Entra a la serie automática una sola vez: volver a suscribirse no la reinicia (cada paso sale una vez por persona).
-  if (!error) await supabaseServidor().from("suscriptores").update({ serie_desde: new Date().toISOString() }).eq("email", email).is("serie_desde", null);
   return !error;
 }
 
@@ -123,7 +121,7 @@ export async function traerBajas(): Promise<number> {
 export async function enviarBroadcast(cartaId: string): Promise<{ ok: true; destinatarios: number } | { ok: false; error: string }> {
   if (!cartasConfiguradas()) return { ok: false, error: "Faltan las claves de Resend para las cartas" };
   const sb = supabaseServidor();
-  const { data: carta } = await sb.from("cartas").update({ estado: "enviando" }).eq("id", cartaId).eq("estado", "borrador").select("asunto, titulo, cuerpo").maybeSingle();
+  const { data: carta } = await sb.from("cartas").update({ estado: "enviando" }).eq("id", cartaId).eq("estado", "borrador").select("asunto, titulo, cuerpo, mes, numero").maybeSingle();
   if (!carta) return { ok: false, error: "Esta carta ya se envió o se está enviando" };
   const volver = async (error: string) => {
     await sb.from("cartas").update({ estado: "borrador" }).eq("id", cartaId);
@@ -136,7 +134,7 @@ export async function enviarBroadcast(cartaId: string): Promise<{ ok: true; dest
     const { count } = await sb.from("suscriptores").select("email", { count: "exact", head: true }).is("baja_at", null).not("sincronizado_at", "is", null);
     if (!count) return await volver("Todavía no hay suscriptores para mandarle la carta");
 
-    const { html } = mailCarta(carta);
+    const { html } = mailCarta(carta); // sin link de baja propio: en los envíos a todos lo pone Resend
     const r = await api("/broadcasts", {
       method: "POST",
       body: { segment_id: process.env.RESEND_SEGMENTO_CARTAS, from: remitenteDe("carta"), subject: carta.asunto, html, name: carta.asunto.slice(0, 80), send: true },

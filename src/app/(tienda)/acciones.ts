@@ -2,6 +2,7 @@
 
 import { after } from "next/server";
 import { z } from "zod";
+import { cartaAlSuscribirse } from "@/lib/carta-del-mes";
 import { anotarSuscriptor, sincronizarContacto } from "@/lib/cartas";
 import { ars } from "@/lib/format";
 import { notificarPedidoNuevo } from "@/lib/mensajes";
@@ -134,7 +135,13 @@ export async function confirmarPedido(datos: DatosCheckout): Promise<ResultadoCh
   }
   const pedido = data as { id: string; token: string; numero: number; total: number };
   after(() => notificarPedidoNuevo(pedido.id));
-  if (d.novedades) after(async () => void ((await anotarSuscriptor(d.email, "compra")) && (await sincronizarContacto(d.email))));
+  // Se suscribió al comprar: a Resend y la carta de este mes al toque.
+  if (d.novedades)
+    after(async () => {
+      if (!(await anotarSuscriptor(d.email, "compra"))) return;
+      await sincronizarContacto(d.email);
+      await cartaAlSuscribirse(d.email);
+    });
   return { ok: true, token: pedido.token, numero: pedido.numero, total: pedido.total, pagarConTarjeta: d.medio_pago !== "transferencia", soloEfectivo: d.medio_pago === "efectivo" };
 }
 

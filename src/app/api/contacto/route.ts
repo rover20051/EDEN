@@ -1,5 +1,6 @@
 import { after } from "next/server";
 import { z } from "zod";
+import { cartaAlSuscribirse } from "@/lib/carta-del-mes";
 import { anotarSuscriptor, sincronizarContacto } from "@/lib/cartas";
 import { mandarAviso } from "@/lib/mails/envio";
 import { esVistaPrevia } from "@/lib/vista-previa";
@@ -44,7 +45,11 @@ export async function POST(req: Request) {
   }
 
   const texto = `Consulta desde la web · ${esc(nombre || correo)}\n${esc(correo)}${telefono ? ` · ${esc(telefono)}` : ""}\n\n${esc(mensaje)}`;
-  if (novedades && (await anotarSuscriptor(correo, "contacto"))) after(() => sincronizarContacto(correo));
+  if (novedades && (await anotarSuscriptor(correo, "contacto")))
+    after(async () => {
+      await sincronizarContacto(correo);
+      await cartaAlSuscribirse(correo);
+    });
   after(async () => {
     const desde = new Date(Date.now() - AVISOS_VENTANA).toISOString();
     const { count } = await supabaseServidor().from("consultas").select("*", { count: "exact", head: true }).gte("created_at", desde);

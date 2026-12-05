@@ -1,7 +1,7 @@
 import { after } from "next/server";
 import { z } from "zod";
 import { anotarSuscriptor, sincronizarContacto } from "@/lib/cartas";
-import { avanzarSerie } from "@/lib/serie";
+import { cartaAlSuscribirse } from "@/lib/carta-del-mes";
 import { esVistaPrevia } from "@/lib/vista-previa";
 import { controlPublico, respuesta } from "@/lib/publico";
 
@@ -24,10 +24,10 @@ export async function POST(req: Request) {
 
   if (!(await anotarSuscriptor(email, "web"))) return respuesta({ error: "No pudimos registrar tu correo" }, 503);
 
-  // A Resend, y la bienvenida de la serie automática (si está prendida) sale al toque.
+  // A Resend, y la carta de este mes le llega al toque (si ya salió a todos).
   after(async () => {
     await sincronizarContacto(email);
-    await avanzarSerie(email);
+    await cartaAlSuscribirse(email);
   });
   return respuesta({ ok: true });
 }

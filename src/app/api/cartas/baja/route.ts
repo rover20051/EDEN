@@ -1,4 +1,4 @@
-import { bajaValida, darDeBaja } from "@/lib/serie";
+import { bajaValida, darDeBaja } from "@/lib/carta-del-mes";
 
 // Baja de un clic (encabezado List-Unsubscribe-Post de los mails de la serie): Gmail y Apple Mail la llaman con POST
 // cuando la persona toca «Anular suscripción». El link está firmado, así que nadie puede dar de baja a otra persona.

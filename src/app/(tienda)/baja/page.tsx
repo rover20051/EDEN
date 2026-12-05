@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { bajaValida, darDeBaja } from "@/lib/serie";
+import { bajaValida, darDeBaja } from "@/lib/carta-del-mes";
 
 export const metadata: Metadata = { title: "Cartas del jardín · Edén", robots: { index: false } };
 

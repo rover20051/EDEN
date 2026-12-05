@@ -2961,7 +2961,7 @@ function pintarCartas(){
   const giros = [-1.8, 1, -.6, 1.4, -1.2];
   // Cartas abiertas: título, una frase y «Abrir la carta». Las demás: «Próximamente».
   // Por ahora se muestran solo las primeras 3 cartas (cambiar CARTAS_VISIBLES para mostrar más)
-  $("#coleccionCartas").innerHTML = CARTAS.slice(0, CARTAS_VISIBLES).map((c,k) => {
+  $("#coleccionCartas").innerHTML = CARTAS.slice(0, Math.max(CARTAS_VISIBLES, CARTAS.filter(c => c.abierta).length + 1)).map((c,k) => {
     const g = giros[k % giros.length], ramo = floresSobre(k);
     if(!c.abierta) return `<li class="aparece"><div class="cj-sobre pronto" style="--giro:${g}deg" role="group" aria-label="Carta ${c.numero}, próximamente">
       <span class="cj-sobre-atras"></span><span class="cj-solapa"></span>${ramo}<span class="cj-hoja"><span class="cj-hoja-etq">Carta ${c.numero}</span><span class="cj-hoja-titulo">Próximamente</span></span>
@@ -3094,15 +3094,36 @@ function cerrarDevo(){ devo.classList.remove("abierta"); devo.setAttribute("aria
   apertura.querySelectorAll(".cj-carta").forEach(c => c.remove()); devo.querySelectorAll(".cj-carta").forEach(c => c.style.visibility = "");
   document.body.style.overflow = ""; if(focoDevo) focoDevo.focus() }
 pintarCartas();
+/* Cartas del back office: cada mes se escribe una y aparece sola acá el día 5 (pedido de Mich). Se arman con el mismo
+   diseño de la Carta I (reusan sus flores) y reemplazan a la escrita a mano o al «Próximamente» del mismo número.
+   Si la consulta falla, queda lo que está escrito en esta página. */
+const cartasListas = fetch("/api/cartas").then(r => r.ok ? r.json() : null).then(d => {
+  const lista = d && Array.isArray(d.cartas) ? d.cartas : [];
+  if(!lista.length) return;
+  const flores = [...(document.querySelector("#carta-1 .lectura")?.querySelectorAll(":scope > .lectura-bot") || [])].map(b => b.outerHTML).join("");
+  for(const c of lista){
+    const n = +c.n; if(!n) continue;
+    document.getElementById("carta-" + n)?.remove();
+    const art = document.createElement("article");
+    art.className = "carta-vista"; art.id = "carta-" + n; art.hidden = true;
+    art.innerHTML = `<div class="lectura">${flores}${c.hoja}</div>`;
+    lnav.before(art);
+    const dato = { n, numero: c.numero, abierta: true, fecha: c.fecha, titulo: c.titulo };
+    const i = CARTAS.findIndex(x => x.n === n);
+    if(i >= 0) CARTAS[i] = { ...CARTAS[i], ...dato }; else CARTAS.push(dato);
+  }
+  CARTAS.sort((a,b) => a.n - b.n);
+  pintarCartas();
+}).catch(() => {});
 document.querySelectorAll("[data-devocionales]").forEach(a=>{ if(!a.closest("#menu")) a.addEventListener("click",abrirDevo) });
 /* Link directo a una carta (el botón «Abrir tu carta» de los mails): casaeden.com.ar/#carta-1 abre esa carta.
    Se espera a que esté todo cargado (el historial de capas) y se limpia la dirección para que «atrás» funcione como siempre. */
-addEventListener("DOMContentLoaded", () => {
+addEventListener("DOMContentLoaded", () => cartasListas.then(() => {
   const m = location.hash.match(/^#carta-(\d+)$/);
   if(!m || !document.getElementById("carta-" + m[1])) return;
   try{ history.replaceState(history.state, "", location.pathname + location.search); }catch(e){}
   abrirDevo({ preventDefault(){}, currentTarget:{ dataset:{ carta: m[1] } } });
-});
+}));
 $("#cerrarDevocionales").onclick = cerrarDevo;
 addEventListener("keydown",e=>{ if(e.key==="Escape" && devo.classList.contains("abierta")) cerrarDevo() });
 

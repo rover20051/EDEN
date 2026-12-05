@@ -6,16 +6,41 @@ import { cartasConfiguradas } from "@/lib/cartas";
 import { fecha, fechaHora } from "@/lib/format";
 import { mailCarta } from "@/lib/mails/plantillas";
 import { casillasPrueba, direccionDe } from "@/lib/mails/remitentes";
-import { actualizarBajas, borrarCarta, enviarCarta, probarCarta } from "./acciones";
+import { diaWeb, mesArgentina, nombreMes } from "@/lib/carta-formato";
+import { actualizarBajas, borrarCarta, probarCarta, programarCarta } from "./acciones";
 import { FormCarta } from "./form-carta";
 
 export const metadata = { title: "Cartas · Edén" };
 
-type Carta = { id: string; asunto: string; titulo: string; cuerpo: string; estado: "borrador" | "enviando" | "enviada"; destinatarios: number | null; enviada_at: string | null; created_at: string };
+type Carta = {
+  id: string;
+  asunto: string;
+  titulo: string;
+  cuerpo: string;
+  estado: "borrador" | "enviando" | "enviada";
+  destinatarios: number | null;
+  enviada_at: string | null;
+  created_at: string;
+  mes: string | null;
+  numero: number | null;
+  programada: boolean;
+};
+
+/** Meses para elegir: desde el pasado hasta un año adelante ("2027-01-01" → "Enero 2027"). */
+function mesesParaElegir(): { valor: string; etiqueta: string }[] {
+  const [a, m] = mesArgentina().split("-").map(Number);
+  return Array.from({ length: 15 }, (_, i) => {
+    const d = new Date(Date.UTC(a, m - 3 + i, 1));
+    const valor = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}-01`;
+    return { valor, etiqueta: nombreMes(valor) };
+  });
+}
+const diaMes = (mes: string, dia: string) => `${dia}/${Number(mes.slice(5, 7))}`;
 type Suscriptor = { email: string; created_at: string; baja_at: string | null };
 
 const ETIQUETA = {
   borrador: "bg-surface-container-high text-outline",
+  programada: "bg-secondary-fixed text-secondary",
   enviando: "bg-secondary-fixed text-secondary",
   enviada: "bg-tertiary-fixed text-tertiary",
 } as const;
@@ -24,25 +49,24 @@ export default async function Cartas({ searchParams }: PageProps<"/admin/cartas"
   const { supabase } = await requireAdmin();
   const sp = await searchParams;
   const [{ data: dCartas, error }, { data: dSuscriptores }] = await Promise.all([
-    supabase.from("cartas").select("id, asunto, titulo, cuerpo, estado, destinatarios, enviada_at, created_at").order("created_at", { ascending: false }),
+    supabase.from("cartas").select("id, asunto, titulo, cuerpo, estado, destinatarios, enviada_at, created_at, mes, numero, programada").order("mes", { ascending: false, nullsFirst: true }).order("created_at", { ascending: false }),
     supabase.from("suscriptores").select("email, created_at, baja_at").order("created_at", { ascending: false }).limit(5000),
   ]);
   const cartas = (dCartas ?? []) as Carta[];
   const suscriptores = (dSuscriptores ?? []) as Suscriptor[];
   const activos = suscriptores.filter((s) => !s.baja_at);
   const abierta = typeof sp.carta === "string" ? (cartas.find((c) => c.id === sp.carta) ?? null) : null;
-  const editable = abierta?.estado === "borrador" ? abierta : null;
   const vista = abierta ? mailCarta(abierta, "#") : null;
+  const meses = mesesParaElegir();
+  const numeroSugerido = Math.max(0, ...cartas.map((c) => c.numero ?? 0)) + 1;
+  const mesSugerido = meses.find((m) => m.valor > mesArgentina() && !cartas.some((c) => c.mes === m.valor))?.valor ?? "";
+  const estadoDe = (c: Carta) => (c.estado !== "borrador" ? c.estado : c.programada ? "programada" : "borrador");
   const tarjeta = "flex flex-col gap-2 rounded-2xl bg-surface-container-low p-4 shadow-sm";
   const rotulo = "font-label-sm text-label-sm uppercase tracking-wider text-outline";
 
   return (
     <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-4">
-      <Encabezado ceja="Para quienes se suscribieron" titulo="Cartas del jardín" bajada={`Salen desde ${direccionDe("carta")}, con su link para darse de baja. No consumen el límite diario de los mails de pedidos.`}>
-        <Link href="/admin/cartas/serie" className="flex items-center gap-1.5 rounded-full bg-surface-container-high px-4 py-2 font-label-md text-label-md uppercase tracking-wider text-primary">
-          <span className="ms text-[16px]">schedule_send</span>
-          Serie automática
-        </Link>
+      <Encabezado ceja="Para quienes se suscribieron" titulo="Cartas del jardín" bajada={`Una por mes: el día 1 a las 9 sale completa por mail a todos, quien se suscribe durante el mes la recibe al toque y el día 5 aparece en la web. Salen desde ${direccionDe("carta")}, solo si están programadas.`}>
         <Link href="/admin/cartas" className="flex items-center gap-1.5 rounded-full bg-primary px-4 py-2 font-label-md text-label-md uppercase tracking-wider text-surface">
           <span className="ms text-[16px]">edit</span>
           Nueva carta
@@ -55,43 +79,50 @@ export default async function Cartas({ searchParams }: PageProps<"/admin/cartas"
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <Indicador titulo="Suscriptores" icono="group" valor={activos.length} nota="Hasta 1.000 es gratis en Resend" />
         <Indicador titulo="Bajas" icono="person_off" valor={suscriptores.length - activos.length} nota="Se actualizan al enviar" />
-        <Indicador titulo="Cartas enviadas" icono="drafts" valor={cartas.filter((c) => c.estado === "enviada").length} nota={`${cartas.filter((c) => c.estado === "borrador").length} en borrador`} />
+        <Indicador titulo="Cartas enviadas" icono="drafts" valor={cartas.filter((c) => c.estado === "enviada").length} nota={`${cartas.filter((c) => c.estado === "borrador" && c.programada).length} programadas · ${cartas.filter((c) => c.estado === "borrador" && !c.programada).length} en borrador`} />
       </div>
 
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-12">
         <div className="flex min-w-0 flex-col gap-4 lg:col-span-5">
-          {abierta && abierta.estado !== "borrador" ? (
-            <article className={tarjeta}>
-              <span className={rotulo}>Enviada</span>
-              <p className="font-body-md text-body-md text-primary">{abierta.asunto}</p>
-              <p className="font-caption-italic text-[13px] italic text-outline">
-                {abierta.enviada_at ? fechaHora(abierta.enviada_at) : "Enviándose…"}
-                {abierta.destinatarios != null && ` · ${abierta.destinatarios} personas`}
+          <article className={tarjeta}>
+            <span className={rotulo}>{abierta ? (abierta.numero ? `Carta ${abierta.numero}` : "Carta") : "Nueva carta"}</span>
+            {abierta?.mes && (
+              <p className="rounded-2xl bg-surface-container-lowest px-3 py-2 font-body-sm text-[13px] text-primary shadow-sm">
+                {abierta.estado === "enviada"
+                  ? `Salió por mail el ${abierta.enviada_at ? fechaHora(abierta.enviada_at) : "—"}${abierta.destinatarios != null ? ` a ${abierta.destinatarios} personas` : ""}. Quien se suscriba este mes la recibe al toque.`
+                  : abierta.programada
+                    ? `Programada: sale por mail el ${diaMes(abierta.mes, "1")} a las 9 (si ese día ya pasó, en la próxima hora).`
+                    : "Borrador: no sale por mail ni se ve en la web hasta que la programes."}
+                {abierta.programada && ` En la web desde el ${diaMes(diaWeb(abierta.mes), "5")}.`}
               </p>
-            </article>
-          ) : (
-            <article className={tarjeta}>
-              <span className={rotulo}>{editable ? "Borrador" : "Nueva carta"}</span>
-              <FormCarta key={editable?.id ?? "nueva"} carta={editable} />
-              {editable && (
-                <div className="flex flex-wrap items-center gap-2 border-t border-surface-variant/60 pt-3">
-                  {casillasPrueba().length > 0 && (
-                    <Accion accion={probarCarta.bind(null, editable.id)} variante="secundaria">
-                      <span className="ms text-[15px]">forward_to_inbox</span>
-                      <span>Mandarme una prueba</span>
-                    </Accion>
-                  )}
-                  <Accion accion={enviarCarta.bind(null, editable.id)} confirmar={`¿Mandar esta carta a ${activos.length} ${activos.length === 1 ? "persona" : "personas"}? No se puede deshacer.`}>
-                    <span className="ms text-[15px]">send</span>
-                    <span>Enviar a {activos.length}</span>
+            )}
+            <FormCarta key={abierta?.id ?? "nueva"} carta={abierta} meses={meses} numeroSugerido={numeroSugerido} mesSugerido={mesSugerido} />
+            {abierta && (
+              <div className="flex flex-wrap items-center gap-2 border-t border-surface-variant/60 pt-3">
+                {abierta.estado === "borrador" && (
+                  <Accion
+                    accion={programarCarta.bind(null, abierta.id, !abierta.programada)}
+                    variante={abierta.programada ? "secundaria" : "primaria"}
+                    confirmar={abierta.programada ? undefined : `¿Programar esta carta? Sale por mail a ${activos.length} ${activos.length === 1 ? "persona" : "personas"} el día 1 de su mes a las 9 (si ya pasó, en la próxima hora) y el 5 aparece en la web.`}
+                  >
+                    <span className="ms text-[15px]">{abierta.programada ? "edit_calendar" : "schedule_send"}</span>
+                    <span>{abierta.programada ? "Desprogramar" : "Programar"}</span>
                   </Accion>
-                  <Accion accion={borrarCarta.bind(null, editable.id)} variante="peligro" confirmar="¿Eliminar este borrador?">
+                )}
+                {casillasPrueba().length > 0 && (
+                  <Accion accion={probarCarta.bind(null, abierta.id)} variante="secundaria">
+                    <span className="ms text-[15px]">forward_to_inbox</span>
+                    <span>Mandarme una prueba</span>
+                  </Accion>
+                )}
+                {abierta.estado === "borrador" && !abierta.programada && (
+                  <Accion accion={borrarCarta.bind(null, abierta.id)} variante="peligro" confirmar="¿Eliminar este borrador?">
                     Eliminar
                   </Accion>
-                </div>
-              )}
-            </article>
-          )}
+                )}
+              </div>
+            )}
+          </article>
 
           <article className={tarjeta}>
             <span className={rotulo}>Cartas</span>
@@ -104,9 +135,12 @@ export default async function Cartas({ searchParams }: PageProps<"/admin/cartas"
                     <Link href={`/admin/cartas?carta=${c.id}`} className={`flex items-center justify-between gap-2 rounded-2xl px-3 py-2 shadow-sm transition-colors ${abierta?.id === c.id ? "bg-surface-container-high" : "bg-surface-container-lowest hover:bg-surface-container"}`}>
                       <span className="flex min-w-0 flex-col">
                         <span className="truncate font-body-sm text-[13px] font-medium text-primary">{c.asunto}</span>
-                        <span className="font-caption-italic text-[11px] italic text-outline">{fecha(c.enviada_at ?? c.created_at)}{c.destinatarios != null && ` · ${c.destinatarios} personas`}</span>
+                        <span className="font-caption-italic text-[11px] italic text-outline">
+                          {c.mes ? nombreMes(c.mes) : `Sin mes · ${fecha(c.created_at)}`}
+                          {c.destinatarios != null && ` · ${c.destinatarios} personas`}
+                        </span>
                       </span>
-                      <span className={`shrink-0 rounded-full px-2 py-0.5 font-label-sm text-[10px] uppercase ${ETIQUETA[c.estado]}`}>{c.estado}</span>
+                      <span className={`shrink-0 rounded-full px-2 py-0.5 font-label-sm text-[10px] uppercase ${ETIQUETA[estadoDe(c)]}`}>{estadoDe(c)}</span>
                     </Link>
                   </li>
                 ))}
@@ -143,7 +177,7 @@ export default async function Cartas({ searchParams }: PageProps<"/admin/cartas"
               <iframe title="Vista previa de la carta" srcDoc={vista.html} sandbox="" className="h-[720px] w-full rounded-2xl bg-white" />
             </>
           ) : (
-            <p className="py-20 text-center font-caption-italic text-caption-italic italic text-outline">Guardá el borrador para ver cómo queda.</p>
+            <p className="py-20 text-center font-caption-italic text-caption-italic italic text-outline">Guardá la carta para ver cómo queda en el mail.</p>
           )}
         </article>
       </div>
