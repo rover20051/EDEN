@@ -3,6 +3,7 @@ import { ars, numeroPedido } from "@/lib/format";
 import { avisoYaSalio, mandarAviso, mandarMail, yaRegistrado } from "@/lib/mails/envio";
 import { textosDeMail } from "@/lib/mails/textos";
 import { escapar } from "@/lib/mails/html";
+import { fotoDe, urlFotoPublica } from "@/lib/fotos";
 import {
   mailCuponEfectivo,
   mailEnCamino,
@@ -36,14 +37,21 @@ const SELECT = `id, numero, tipo, estado, canal, medio_pago, subtotal, descuento
   es_regalo, regalo_para, vence_at, direccion_envio, token_publico, salida_motivo, salida_por, created_by,
   cliente:clientes(nombre, email),
   envio:envios(empresa, seguimiento),
-  items:pedido_items(cantidad, precio_unitario, producto:productos(nombre), pack:packs(nombre))`;
+  items:pedido_items(cantidad, precio_unitario, producto:productos(nombre, foto_path), pack:packs(nombre))`;
+
+/** Fotito del producto en el mail: la del back office o la de siempre del diseño (sin el dibujo de "sin foto", que en el mail no suma). */
+function fotoMail(p: { nombre: string; foto_path: string | null } | null): string | null {
+  if (!p) return null;
+  const f = urlFotoPublica(p.foto_path) ?? fotoDe(p.nombre);
+  return f.endsWith(".svg") ? null : f;
+}
 
 type EnvioFila = { empresa: string; seguimiento: string | null };
 type Fila = Omit<Pedido, "nombre" | "email" | "token" | "items" | "envio" | "envio_gratis"> & {
   token_publico: string;
   cliente: { nombre: string; email: string | null } | null;
   envio: EnvioFila | EnvioFila[] | null;
-  items: { cantidad: number; precio_unitario: number; producto: { nombre: string } | null; pack: { nombre: string } | null }[];
+  items: { cantidad: number; precio_unitario: number; producto: { nombre: string; foto_path: string | null } | null; pack: { nombre: string } | null }[];
 };
 
 const AJUSTES = "alias_transferencia, email_contacto, whatsapp_contacto, horas_vencimiento_transferencia";
@@ -75,7 +83,7 @@ async function cargar(pedidoId: string): Promise<{ p: Pedido; c: ContactoMail } 
     nombre: cliente?.nombre ?? "",
     email: cliente?.email ?? null,
     token: token_publico,
-    items: (items ?? []).map((i) => ({ nombre: i.producto?.nombre ?? "Producto", cantidad: i.cantidad, precio: i.precio_unitario, pack: i.pack?.nombre ?? null })),
+    items: (items ?? []).map((i) => ({ nombre: i.producto?.nombre ?? "Producto", cantidad: i.cantidad, precio: i.precio_unitario, pack: i.pack?.nombre ?? null, foto: fotoMail(i.producto) })),
     envio: Array.isArray(envio) ? (envio[0] ?? null) : envio,
     envio_gratis: f.envio_cobrado === 0 && gratisDesde != null && f.subtotal - f.descuento_set - f.descuento >= gratisDesde,
   };

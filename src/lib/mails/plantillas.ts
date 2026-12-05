@@ -2,9 +2,10 @@
 // Las usa src/lib/mensajes.ts para mandar y la página Ajustes → Mails y avisos para la vista previa.
 
 import { ars, fechaHora, linkWhatsApp, numeroPedido } from "@/lib/format";
-import { COLOR, MONO, SANS, SERIF, boton, caja, dato, escapar, espacio, marco, parrafo, rotulo } from "./html";
+import { COLOR, MONO, SANS, SERIF, boton, caja, dato, escapar, espacio, marco, parrafo, rotulo, tituloMano } from "./html";
 
-export type ItemMail = { nombre: string; cantidad: number; precio: number; pack: string | null };
+/** `foto`: foto principal del producto (la del back office). Si viene, se ve chiquita al lado del nombre. */
+export type ItemMail = { nombre: string; cantidad: number; precio: number; pack: string | null; foto?: string | null };
 
 export type PedidoMail = {
   numero: number;
@@ -77,40 +78,49 @@ const contactoDe = (c: ContactoMail, texto: string) => ({
   whatsappHref: linkWhatsApp(c.whatsapp, texto),
 });
 
-/** Tabla con lo que compró y los totales. */
+/** Foto con dirección completa (las del back office pueden venir como /img/…). */
+const fotoAbs = (f: string) => (/^https?:\/\//i.test(f) ? f : `${sitio()}${f.startsWith("/") ? "" : "/"}${f}`);
+
+/** Tabla con lo que compró y los totales (estilo carta: título a mano, filas punteadas, fotito de cada pieza). */
 function resumen(p: PedidoMail, conPrecios = true) {
   const piezas = p.items.reduce((n, i) => n + i.cantidad, 0);
+  const borde = `border-bottom:1px dashed ${COLOR.linea};`;
   const filas = p.items
     .map(
       (i) => `<tr>
-  <td style="padding:10px 0;border-bottom:1px solid ${COLOR.linea};font-family:${SANS};font-size:15px;color:${COLOR.raiz};">
-    ${i.cantidad}&times; ${escapar(i.nombre)}
-    ${i.pack ? `<div style="font-size:12px;color:${COLOR.suave};margin-top:2px;">Parte de ${escapar(i.pack)}</div>` : ""}
+  <td style="padding:10px 0;${borde}">
+    <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+      ${i.foto ? `<td width="40" valign="middle" style="padding-right:12px;"><img src="${escapar(fotoAbs(i.foto))}" width="40" height="40" alt="" style="display:block;width:40px;height:40px;border-radius:4px;object-fit:cover;border:0;"></td>` : ""}
+      <td valign="middle" style="font-family:${SANS};font-size:14px;line-height:1.4;color:${COLOR.raiz};">
+        ${i.cantidad}&times; ${escapar(i.nombre)}
+        ${i.pack ? `<div style="font-size:12px;color:${COLOR.suave};margin-top:2px;">Parte de ${escapar(i.pack)}</div>` : ""}
+      </td>
+    </tr></table>
   </td>
-  ${conPrecios ? `<td align="right" style="padding:10px 0;border-bottom:1px solid ${COLOR.linea};font-family:${MONO};font-size:14px;color:${COLOR.raiz};white-space:nowrap;">${escapar(ars(i.cantidad * i.precio))}</td>` : ""}
+  ${conPrecios ? `<td align="right" valign="middle" style="padding:10px 0;${borde}font-family:${MONO};font-size:14px;color:${COLOR.raiz};white-space:nowrap;">${escapar(ars(i.cantidad * i.precio))}</td>` : ""}
 </tr>`,
     )
     .join("");
 
   const linea = (label: string, valor: string, color: string = COLOR.tinta) =>
-    `<tr><td style="padding:5px 0;font-family:${SANS};font-size:14px;color:${color};">${label}</td><td align="right" style="padding:5px 0;font-family:${MONO};font-size:14px;color:${color};white-space:nowrap;">${valor}</td></tr>`;
+    `<tr><td style="padding:5px 0;font-family:${SANS};font-size:13px;color:${color};">${label}</td><td align="right" style="padding:5px 0;font-family:${MONO};font-size:13px;color:${color};white-space:nowrap;">${valor}</td></tr>`;
 
   const totales = conPrecios
     ? [
         linea("Subtotal", escapar(ars(p.subtotal))),
-        p.descuento_set > 0 ? linea("Set / packs", `&minus;${escapar(ars(p.descuento_set))}`, COLOR.musgo) : "",
-        p.descuento > 0 ? linea(p.cupon ? `Cupón ${escapar(p.cupon)}` : "Descuento", `&minus;${escapar(ars(p.descuento))}`, COLOR.musgo) : "",
+        p.descuento_set > 0 ? linea("Set Biblia + Journal (Promo)", `&minus;${escapar(ars(p.descuento_set))}`, COLOR.vino) : "",
+        p.descuento > 0 ? linea(p.cupon ? `Cupón ${escapar(p.cupon)}` : "Descuento", `&minus;${escapar(ars(p.descuento))}`, COLOR.vino) : "",
         linea("Envío", p.envio_cobrado ? escapar(ars(p.envio_cobrado)) : p.envio_gratis ? "Sin cargo" : "A coordinar"),
-        `<tr><td style="padding:12px 0 0;font-family:${SERIF};font-size:22px;color:${COLOR.raiz};border-top:1px solid ${COLOR.linea};">Total</td><td align="right" style="padding:12px 0 0;font-family:${MONO};font-size:18px;font-weight:600;color:${COLOR.raiz};border-top:1px solid ${COLOR.linea};white-space:nowrap;">${escapar(ars(p.total))}</td></tr>`,
+        `<tr><td style="padding:14px 0 0;font-family:${SERIF};font-size:24px;color:${COLOR.raiz};border-top:1px solid ${COLOR.linea};">Total</td><td align="right" style="padding:14px 0 0;font-family:${SERIF};font-size:24px;font-weight:600;color:${COLOR.raiz};border-top:1px solid ${COLOR.linea};white-space:nowrap;">${escapar(ars(p.total))}</td></tr>`,
       ].join("")
     : "";
 
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
   <tr>
-    <td style="padding-bottom:6px;font-family:${SERIF};font-size:22px;color:${COLOR.raiz};">Tu pedido ${escapar(numeroPedido(p.numero))}</td>
-    <td align="right" style="padding-bottom:6px;font-family:${SANS};font-size:11px;letter-spacing:2px;text-transform:uppercase;color:${COLOR.suave};white-space:nowrap;">${piezas} ${piezas === 1 ? "pieza" : "piezas"}</td>
+    <td style="padding-bottom:8px;">${tituloMano("Tu pedido", 32)}</td>
+    <td align="right" style="padding-bottom:8px;font-family:${SANS};font-size:11px;letter-spacing:2px;text-transform:uppercase;color:${COLOR.suave};white-space:nowrap;">${piezas} ${piezas === 1 ? "pieza" : "piezas"}</td>
   </tr>
-  <tr><td colspan="2">
+  <tr><td colspan="2" style="border-top:1px dashed ${COLOR.linea};">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${filas}</table>
     ${totales ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:8px;">${totales}</table>` : ""}
   </td></tr>
@@ -120,10 +130,10 @@ function resumen(p: PedidoMail, conPrecios = true) {
 const regalo = (p: PedidoMail) =>
   p.es_regalo
     ? caja(
-        `${rotulo("Es un regalo")}<div style="margin-top:6px;font-family:${SERIF};font-size:19px;line-height:1.4;color:${COLOR.raiz};">${
+        `<div style="text-align:center;">${tituloMano("Es un regalo", 28)}<div style="margin-top:8px;font-family:${SANS};font-size:14px;line-height:1.6;color:${COLOR.raiz};">${
           p.regalo_para ? `Para ${escapar(p.regalo_para)}. ` : ""
-        }Lo vamos a preparar con un cuidado especial para que llegue listo para regalar.</div>`,
-        "#EFE6D6",
+        }Lo vamos a preparar con un cuidado especial para que llegue listo para regalar.</div></div>`,
+        "#F1E7DA",
       ) + espacio(20)
     : "";
 
@@ -170,6 +180,7 @@ export function mailPedidoRecibido(p: PedidoMail, c: ContactoMail, t?: TextosMai
       asunto,
       preheader: `Transferí ${ars(p.total)} al alias ${c.alias || "de Edén"} y mandanos el comprobante.`,
       ceja: "Pedido recibido",
+      cejaDerecha: num,
       titulo: `¡Gracias, ${nombre}!`,
       bajada: "Tu pedido quedó reservado. Lo confirmamos apenas veamos la transferencia.",
       cuerpo,
@@ -203,6 +214,7 @@ export function mailCuponEfectivo(p: PedidoMail, cupon: CuponMail, c: ContactoMa
     asunto,
     preheader: `Pagá ${ars(p.total)} en ${cupon.medio}${vence ? ` antes del ${vence}` : ""}.`,
     ceja: "Pedido recibido",
+    cejaDerecha: num,
     titulo: `¡Gracias, ${nombre}!`,
     bajada: "Tu pedido quedó reservado. Lo confirmamos apenas pagues el cupón.",
     cuerpo,
@@ -238,6 +250,7 @@ export function mailPagoConfirmado(p: PedidoMail, c: ContactoMail, t?: TextosMai
       asunto,
       preheader: "Recibimos tu pago. Ya empezamos a preparar tu pedido.",
       ceja: "Pago confirmado",
+      cejaDerecha: num,
       titulo: `Gracias, ${nombre}.`,
       bajada: p.es_regalo
         ? "Recibimos tu pago y ya empezamos a preparar tu regalo."
@@ -273,7 +286,7 @@ export function mailEnCamino(p: PedidoMail, c: ContactoMail, t?: TextosMail): Ma
   );
   const cuidados = caja(
     `${rotulo("Cuidados del cuero", COLOR.musgo)}<div style="margin-top:6px;font-family:${SERIF};font-style:italic;font-size:18px;line-height:1.45;color:${COLOR.tinta};">Guardala lejos del sol directo y la humedad. Con el uso, el cuero va tomando su propio carácter.</div>`,
-    "#EFE6D6",
+    "#F1E7DA",
   );
   const cuerpo = [envio, espacio(24), boton(linkSeguimiento(p.token), "Seguir mi pedido"), espacio(28), resumen(p, false), espacio(24), cuidados, espacio(8)].join("");
 
@@ -281,6 +294,7 @@ export function mailEnCamino(p: PedidoMail, c: ContactoMail, t?: TextosMail): Ma
       asunto,
       preheader: p.envio?.seguimiento ? `Salió por ${p.envio.empresa}. Seguimiento: ${p.envio.seguimiento}` : "Tu pedido ya salió hacia vos.",
       ceja: "Pedido despachado",
+      cejaDerecha: num,
       titulo: `Tu pedido está en camino, ${nombre}.`,
       bajada: "Lo preparamos a mano y ya salió hacia vos. Con este número podés seguirlo hasta que llegue.",
       cuerpo,
@@ -333,8 +347,8 @@ export const PEDIDO_EJEMPLO: PedidoMail = {
   token: "00000000-0000-0000-0000-000000000000",
   medio_pago: "transferencia",
   items: [
-    { nombre: "Biblia Origen", cantidad: 1, precio: 75000, pack: null },
-    { nombre: "Journal Anaj", cantidad: 1, precio: 65000, pack: null },
+    { nombre: "Biblia Origen", cantidad: 1, precio: 75000, pack: null, foto: "/img/09d80b665785.jpg" },
+    { nombre: "Journal Anaj", cantidad: 1, precio: 65000, pack: null, foto: "/img/18f26174eee5.jpg" },
   ],
   subtotal: 140000,
   descuento_set: 20000,
@@ -367,7 +381,8 @@ export function mailReservaVencida(p: PedidoMail, c: ContactoMail, t?: TextosMai
   return armar(t, { nombre, pedido: num }, {
     asunto,
     preheader: "Cancelamos el pedido porque no nos llegó el comprobante. Si ya transferiste, respondé este mail.",
-    ceja: `Pedido ${num}`,
+    ceja: "Reserva vencida",
+    cejaDerecha: num,
     titulo: `Venció tu reserva, ${nombre}.`,
     bajada: "Si todavía la querés, podés volver a pedirla cuando quieras.",
     cuerpo,
@@ -401,6 +416,7 @@ export function mailCarta(d: { asunto: string; titulo: string; cuerpo: string },
     preheader: d.cuerpo.trim().split("\n")[0].slice(0, 120),
     ceja: "Cartas del jardín",
     titulo: d.titulo,
+    foto: false,
     cuerpo: parrafosCarta(d.cuerpo),
     contacto: { email: "", whatsapp: "", whatsappHref: null },
     baja,

@@ -1,21 +1,38 @@
 // Piezas para armar mails que se vean bien en Gmail, Outlook y el celular: tablas, estilos en línea, 560 px de ancho.
-// Estética de la web pública: papel, tinta, Cormorant. Sin imágenes obligatorias (el logo es texto).
+// PROPUESTA (Mich, dic 2026): estética de la Carta I del jardín.
+//   Foto del jardín de fondo, hoja crema, rótulos dorados en máquina de escribir, título a mano en verde,
+//   foto con epígrafe, textos en máquina de escribir, notas con borde punteado, botón verde.
+//   Gmail no carga letras de Google: ahí Caveat/Courier Prime caen en letras parecidas (cursiva y Courier New).
+// Mismas funciones y parámetros que antes, así plantillas.ts casi no cambia.
 
 export const COLOR = {
-  papel: "#F3EBE0",
-  nota: "#FBF7F0",
-  tinta: "#4E4540",
-  raiz: "#2C221C",
+  papel: "#F8F4EA", // la hoja (como .lectura-hoja de la carta)
+  nota: "#FEFDF4", // notitas punteadas y textos claros sobre botones
+  tinta: "#3B2F28",
+  raiz: "#3B2F28",
   suave: "#76665E",
-  oro: "#B28F3C",
-  musgo: "#39432A",
+  oro: "#9C7B31",
+  musgo: "#4A5D22", // verde Edén (títulos, botón)
   hierba: "#8A9A5E",
-  linea: "#E6DCCD",
+  linea: "#D8C9A8",
+  vino: "#7A1F2B", // descuentos
+  fondo: "#56603A", // si el programa de correo no muestra la foto de fondo
 } as const;
 
+/** Foto del jardín detrás de la hoja y foto de la carta (en public/img). */
+export const FOTOS = {
+  fondo: "/img/b4d97a2a2c70.jpg",
+  carta: "/img/d6e92693bc58.jpg",
+} as const;
+const sitioMail = () => (process.env.NEXT_PUBLIC_SITE_URL || "https://casaeden.com.ar").replace(/\/+$/, "");
+const foto = (ruta: string) => `${sitioMail()}${ruta}`;
+
 export const SERIF = "'Cormorant Garamond', 'Cormorant', Georgia, 'Times New Roman', serif";
-export const SANS = "-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
-export const MONO = "'SFMono-Regular', Menlo, Consolas, 'Courier New', monospace";
+/** Letra de máquina de escribir de la carta (antes era una sans). */
+export const SANS = "'Courier Prime', 'Courier New', Courier, monospace";
+export const MONO = SANS;
+/** Letra a mano de los títulos. */
+export const MANO = "'Caveat', 'Segoe Print', 'Bradley Hand', 'Comic Sans MS', cursive";
 
 /** Escapa texto para meterlo en HTML. Todo dato que venga del cliente o de la base pasa por acá. */
 export function escapar(v: unknown): string {
@@ -32,40 +49,47 @@ export function urlSegura(url: string): string {
   return /^(https?:|mailto:)/i.test(url) ? escapar(url) : "#";
 }
 
-/** Rótulo chico en mayúsculas (la "ceja" de los títulos). */
+/** Rótulo chico en mayúsculas, dorado, en máquina de escribir (como «CARTA I»). */
 export const rotulo = (texto: string, color: string = COLOR.oro) =>
-  `<div style="font-family:${SANS};font-size:11px;letter-spacing:2.5px;text-transform:uppercase;color:${color};font-weight:600;">${escapar(texto)}</div>`;
+  `<div style="font-family:${SANS};font-size:11px;letter-spacing:2.5px;text-transform:uppercase;color:${color};">${escapar(texto)}</div>`;
 
-/** Botón "a prueba de clientes de mail" (tabla + link). */
+/** Título chico a mano, en verde (para «Tu pedido», «Es un regalo»…). */
+export const tituloMano = (texto: string, tam = 30) =>
+  `<div style="font-family:${MANO};font-size:${tam}px;line-height:1;color:${COLOR.musgo};">${escapar(texto)}</div>`;
+
+/** Botón verde "a prueba de clientes de mail" (tabla + link). */
 export function boton(href: string, texto: string) {
   return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center" style="margin:0 auto;">
-  <tr><td align="center" bgcolor="${COLOR.raiz}" style="border-radius:999px;">
-    <a href="${urlSegura(href)}" target="_blank" style="display:inline-block;padding:14px 30px;font-family:${SANS};font-size:13px;letter-spacing:2px;text-transform:uppercase;color:${COLOR.nota};text-decoration:none;border-radius:999px;font-weight:600;">${escapar(texto)} &rarr;</a>
+  <tr><td align="center" bgcolor="${COLOR.musgo}" style="border-radius:999px;">
+    <a href="${urlSegura(href)}" target="_blank" style="display:inline-block;padding:15px 34px;font-family:${SERIF};font-size:19px;color:${COLOR.nota};text-decoration:none;border-radius:999px;">${escapar(texto)} &rarr;</a>
   </td></tr>
 </table>`;
 }
 
-/** Caja de color papel con padding (para datos importantes). */
-export function caja(contenido: string, fondo: string = COLOR.papel) {
-  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${fondo};border-radius:18px;">
-  <tr><td class="caja" style="padding:20px 22px;">${contenido}</td></tr>
+/** Notita de papel con borde punteado dorado (datos importantes). Con otro fondo, queda lisa. */
+export function caja(contenido: string, fondo: string = COLOR.nota) {
+  const punteada = fondo === COLOR.nota;
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${fondo}" style="background:${fondo};border-radius:6px;${punteada ? "border:1px dashed #C9AE6E;" : ""}">
+  <tr><td class="caja" style="padding:22px 24px;">${contenido}</td></tr>
 </table>`;
 }
 
 /** Par rótulo/valor apilado. */
 export const dato = (label: string, valorHtml: string) =>
-  `<div style="margin:0 0 12px;">${rotulo(label, COLOR.suave)}<div style="margin-top:4px;font-family:${SANS};font-size:15px;line-height:1.45;color:${COLOR.raiz};">${valorHtml}</div></div>`;
+  `<div style="margin:0 0 14px;">${rotulo(label, COLOR.suave)}<div style="margin-top:4px;font-family:${SANS};font-size:14px;line-height:1.6;color:${COLOR.raiz};">${valorHtml}</div></div>`;
 
 export const espacio = (alto = 24) => `<div style="height:${alto}px;line-height:${alto}px;font-size:1px;">&nbsp;</div>`;
 
 export const parrafo = (html: string, estilo = "") =>
-  `<p style="margin:0 0 14px;font-family:${SANS};font-size:15px;line-height:1.6;color:${COLOR.tinta};${estilo}">${html}</p>`;
+  `<p style="margin:0 0 14px;font-family:${SANS};font-size:15px;line-height:1.75;color:${COLOR.tinta};${estilo}">${html}</p>`;
 
 type Marco = {
   asunto: string;
   /** Texto que se ve en la bandeja de entrada al lado del asunto. */
   preheader: string;
   ceja: string;
+  /** Rótulo de la derecha en la cabecera (ej. el número de pedido). Si no hay, dice «Edén». */
+  cejaDerecha?: string;
   titulo: string;
   bajada?: string;
   cuerpo: string;
@@ -74,13 +98,16 @@ type Marco = {
   automatico?: boolean;
   /** Link para darse de baja (cartas). */
   baja?: string;
-  /** Link al botón de arrepentimiento (mails de una compra: la ley pide informarlo en cada documento de venta). */
+  /** Link al botón de arrepentimiento. PROPUESTA: Mich pidió no mostrarlo en el mail.
+   *  Antes de sacarlo de producción, revisar la Resolución 424/2020 (botón de arrepentimiento obligatorio en la web). */
   arrepentimiento?: string;
   /** Por qué le llega este mail (pie). */
   motivo: string;
+  /** Foto de la carta con su epígrafe debajo del título. Por defecto sí. */
+  foto?: boolean;
 };
 
-/** Esqueleto común de todos los mails de Edén. */
+/** Esqueleto común de todos los mails de Edén, con el estilo de la Carta I. */
 export function marco(m: Marco) {
   const contacto = [
     m.contacto.whatsappHref
@@ -93,6 +120,12 @@ export function marco(m: Marco) {
     .filter(Boolean)
     .join(`&nbsp;&nbsp;·&nbsp;&nbsp;`);
 
+  const bajada = (m.bajada ?? "").trim();
+  const capital = bajada
+    ? `<span style="font-family:${SERIF};font-size:44px;line-height:.8;color:#B28F3C;">${escapar(bajada.charAt(0))}</span>${escapar(bajada.slice(1))}`
+    : "";
+  const fondo = foto(FOTOS.fondo);
+
   return `<!doctype html>
 <html lang="es">
 <head>
@@ -101,44 +134,59 @@ export function marco(m: Marco) {
 <meta name="color-scheme" content="light only">
 <meta name="supported-color-schemes" content="light">
 <title>${escapar(m.asunto)}</title>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Courier+Prime&display=swap" rel="stylesheet">
 <style>
   body { margin:0; padding:0; -webkit-text-size-adjust:100%; }
   a { color:${COLOR.tinta}; }
   @media (max-width:600px) {
-    .exterior { padding:12px 8px !important; }
+    .exterior { padding:22px 10px !important; }
     .px { padding-left:22px !important; padding-right:22px !important; }
-    .titulo { font-size:30px !important; }
-    .caja { padding:16px 16px !important; }
+    .titulo { font-size:44px !important; }
+    .caja { padding:18px 16px !important; }
   }
 </style>
 </head>
-<body style="margin:0;padding:0;background:${COLOR.papel};">
+<body style="margin:0;padding:0;background:${COLOR.fondo};">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;">${escapar(m.preheader)}&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;</div>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${COLOR.papel}" style="background:${COLOR.papel};">
-<tr><td align="center" class="exterior" style="padding:28px 12px;">
-  <table role="presentation" width="560" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:560px;background:${COLOR.nota};border-radius:28px;border:1px solid ${COLOR.linea};">
-    <tr><td align="center" class="px" style="padding:36px 40px 8px;">
-      <div style="font-family:${SERIF};font-size:34px;letter-spacing:10px;text-transform:uppercase;color:${COLOR.raiz};line-height:1;">Edén</div>
-      <div style="margin-top:8px;font-family:${SANS};font-size:10px;letter-spacing:3px;text-transform:uppercase;color:${COLOR.suave};">Biblias y journals de cuero</div>
-      <div style="width:44px;height:2px;background:${COLOR.oro};margin:20px auto 0;line-height:2px;font-size:1px;">&nbsp;</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${COLOR.fondo}" background="${escapar(fondo)}"
+  style="background:${COLOR.fondo} url('${escapar(fondo)}') center/cover no-repeat;">
+<tr><td align="center" class="exterior" style="padding:48px 14px;">
+  <table role="presentation" width="560" cellpadding="0" cellspacing="0" border="0" bgcolor="${COLOR.papel}" style="width:100%;max-width:560px;background:${COLOR.papel};border-radius:16px;">
+    <tr><td class="px" style="padding:30px 36px 0;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
+        <td style="font-family:${SANS};font-size:12px;letter-spacing:3px;text-transform:uppercase;color:${COLOR.oro};">${escapar(m.ceja)}</td>
+        <td align="right" style="font-family:${SANS};font-size:12px;letter-spacing:3px;text-transform:uppercase;color:${COLOR.oro};white-space:nowrap;">${escapar(m.cejaDerecha || "Edén")}</td>
+      </tr></table>
     </td></tr>
-    <tr><td align="center" class="px" style="padding:24px 40px 4px;text-align:center;">
-      ${rotulo(m.ceja)}
-      <h1 class="titulo" style="margin:10px 0 0;font-family:${SERIF};font-weight:500;font-size:34px;line-height:1.15;color:${COLOR.raiz};">${escapar(m.titulo)}</h1>
-      ${m.bajada ? `<p style="margin:14px auto 0;max-width:440px;font-family:${SERIF};font-style:italic;font-size:19px;line-height:1.45;color:${COLOR.suave};">${escapar(m.bajada)}</p>` : ""}
+    <tr><td align="center" class="px" style="padding:22px 36px 0;text-align:center;">
+      <h1 class="titulo" style="margin:0;font-family:${MANO};font-weight:500;font-size:52px;line-height:1;color:${COLOR.musgo};">${escapar(m.titulo)}</h1>
     </td></tr>
-    <tr><td class="px" style="padding:28px 40px 12px;">
+    ${
+      m.foto === false
+        ? ""
+        : `<tr><td align="center" class="px" style="padding:24px 36px 0;">
+      <img src="${escapar(foto(FOTOS.carta))}" width="220" alt="" style="display:block;width:220px;max-width:70%;height:auto;border:0;">
+      <div style="margin-top:12px;font-family:${SANS};font-size:12px;line-height:1.6;color:${COLOR.musgo};">Jardín, Edén<br>Colección I · De regreso al jardín</div>
+    </td></tr>`
+    }
+    ${
+      capital
+        ? `<tr><td class="px" style="padding:26px 40px 0;text-align:center;">
+      <p style="margin:0;font-family:${SANS};font-size:15px;line-height:1.75;color:${COLOR.tinta};">${capital}</p>
+    </td></tr>`
+        : ""
+    }
+    <tr><td class="px" style="padding:28px 36px 8px;">
       ${m.cuerpo}
     </td></tr>
-    <tr><td align="center" class="px" style="padding:12px 40px 32px;background:${COLOR.nota};border-radius:0 0 28px 28px;">
-      <div style="width:100%;height:1px;background:${COLOR.linea};line-height:1px;font-size:1px;margin-bottom:22px;">&nbsp;</div>
-      <div style="font-family:${SERIF};font-style:italic;font-size:21px;color:${COLOR.raiz};">“De regreso al Jardín.”</div>
-      ${m.automatico ? `<div style="margin-top:12px;font-family:${SANS};font-size:13px;line-height:1.6;color:${COLOR.tinta};">Este es un mail automático, no hace falta responderlo.${contacto ? " Si necesitás algo, escribinos a:" : ""}</div>` : ""}
-      ${contacto ? `<div style="margin-top:12px;font-family:${SANS};font-size:13px;line-height:1.6;color:${COLOR.tinta};">${contacto}</div>` : ""}
-      ${m.arrepentimiento ? `<div style="margin-top:14px;font-family:${SANS};font-size:11px;line-height:1.5;color:${COLOR.suave};">Tenés 10 días corridos desde que recibís tu compra para arrepentirte, sin costo: <a href="${urlSegura(m.arrepentimiento)}" style="color:${COLOR.suave};text-decoration:underline;">botón de arrepentimiento</a>.</div>` : ""}
-      <div style="margin-top:14px;font-family:${SANS};font-size:11px;line-height:1.5;color:${COLOR.suave};">${escapar(m.motivo)}</div>
-      ${m.baja ? `<div style="margin-top:8px;font-family:${SANS};font-size:11px;line-height:1.5;color:${COLOR.suave};"><a href="${m.baja}" style="color:${COLOR.suave};text-decoration:underline;">Darme de baja</a></div>` : ""}
+    <tr><td align="center" class="px" style="padding:26px 36px 32px;text-align:center;">
+      <div style="font-family:${MANO};font-size:30px;line-height:1;color:${COLOR.musgo};">De regreso al Jardín.</div>
+      <div style="margin-top:6px;font-family:${SERIF};font-size:22px;letter-spacing:8px;color:${COLOR.raiz};">EDÉN</div>
+      <div style="width:44px;height:1px;background:#C9AE6E;margin:18px auto;line-height:1px;font-size:1px;">&nbsp;</div>
+      ${m.automatico ? `<div style="margin-bottom:10px;font-family:${SANS};font-size:12px;line-height:1.7;color:${COLOR.tinta};">Este es un mail automático, no hace falta responderlo.${contacto ? " Si necesitás algo, escribinos a:" : ""}</div>` : ""}
+      ${contacto ? `<div style="font-family:${SANS};font-size:12px;line-height:1.7;color:${COLOR.tinta};">${contacto}</div>` : ""}
+      <div style="margin-top:10px;font-family:${SANS};font-size:11px;line-height:1.6;color:${COLOR.suave};">${escapar(m.motivo)}</div>
+      ${m.baja ? `<div style="margin-top:8px;font-family:${SANS};font-size:11px;line-height:1.6;color:${COLOR.suave};"><a href="${urlSegura(m.baja)}" style="color:${COLOR.suave};text-decoration:underline;">Darme de baja</a></div>` : ""}
     </td></tr>
   </table>
 </td></tr>
