@@ -223,8 +223,47 @@ const RECHAZOS: Record<string, string> = {
   cc_rejected_max_attempts: "Llegaste al límite de intentos con esta tarjeta. Probá con otra.",
   cc_rejected_invalid_installments: "Tu tarjeta no acepta esa cantidad de cuotas. Elegí otra.",
   cc_rejected_3ds_challenge: "No se pudo validar el pago con tu banco. Probá de nuevo o con otra tarjeta.",
+  cc_rejected_high_risk: "Mercado Pago no aprobó este pago por seguridad. Probá con otra tarjeta o pagá por transferencia.",
+  rejected_high_risk: "Mercado Pago no aprobó este pago por seguridad. Probá con otra tarjeta o pagá por transferencia.",
+  cc_rejected_blacklist: "Mercado Pago no aprobó este pago por seguridad. Probá con otra tarjeta o pagá por transferencia.",
+  cc_rejected_other_reason: "La tarjeta no aprobó el pago. Probá con otra o pagá por transferencia.",
+  cc_rejected_card_type_not_allowed: "Esa tarjeta no se puede usar para este pago. Probá con otra.",
+  cc_amount_rate_limit_exceeded: "El pago supera el límite de la tarjeta. Probá con otra.",
+  cc_rejected_card_error: "No se pudo procesar la tarjeta. Probá de nuevo o con otra.",
 };
-const RECHAZO_GENERAL = "Tu banco rechazó el pago. Probá con otra tarjeta o pagá por transferencia.";
+const RECHAZO_GENERAL = "No se pudo aprobar el pago. Probá con otra tarjeta o pagá por transferencia.";
+
+/** Para el historial del pedido en el back office: por qué no salió el pago, en criollo y con el código de Mercado Pago. */
+const MOTIVOS_ADMIN: Record<string, string> = {
+  cc_rejected_high_risk: "antifraude de Mercado Pago",
+  rejected_high_risk: "antifraude de Mercado Pago",
+  cc_rejected_blacklist: "Mercado Pago tiene bloqueada la tarjeta o el comprador",
+  cc_rejected_other_reason: "el banco lo rechazó sin dar motivo",
+  cc_rejected_call_for_authorize: "el banco pide que el cliente autorice el pago",
+  cc_rejected_insufficient_amount: "sin saldo o límite",
+  cc_rejected_card_disabled: "tarjeta inactiva",
+  cc_rejected_max_attempts: "demasiados intentos con la tarjeta",
+  cc_rejected_duplicated_payment: "pago duplicado",
+  cc_rejected_3ds_challenge: "no pasó la validación del banco (3DS)",
+  cc_rejected_bad_filled_card_number: "número de tarjeta mal cargado",
+  cc_rejected_bad_filled_date: "vencimiento mal cargado",
+  cc_rejected_bad_filled_security_code: "código de seguridad mal cargado",
+  cc_rejected_bad_filled_other: "datos de la tarjeta mal cargados",
+  cc_rejected_invalid_installments: "cuotas no permitidas",
+  cc_rejected_card_type_not_allowed: "tipo de tarjeta no permitido",
+  cc_amount_rate_limit_exceeded: "supera el límite de la tarjeta",
+  cc_rejected_card_error: "error al procesar la tarjeta",
+};
+
+/** Deja anotado en el historial del pedido un pago que no salió, para saber el motivo sin adivinar. Nunca tira error. */
+async function anotarRechazo(pedidoId: string, detalle: { codigo?: string; pago?: string | number; monto?: number; error?: string }) {
+  try {
+    const motivo = detalle.codigo ? `${MOTIVOS_ADMIN[detalle.codigo] ?? "otro motivo"} (${detalle.codigo})` : (detalle.error ?? "error al conectar con Mercado Pago");
+    await supabaseServidor().from("eventos").insert({ pedido_id: pedidoId, tipo: "pago_rechazado", detalle: { motivo, ...detalle } });
+  } catch (err) {
+    console.error("[mercadopago] anotarRechazo", err);
+  }
+}
 
 /** Cobra el pedido con lo elegido en los campos de Mercado Pago (tarjeta o cupón en efectivo) y deja el pedido como corresponde. */
 export async function pagarPedidoMP(e: EntornoMP, token: string, datos: DatosTarjetaMP | DatosEfectivoMP, sesion?: string): Promise<ResultadoTarjetaMP> {
@@ -237,12 +276,16 @@ export async function pagarPedidoMP(e: EntornoMP, token: string, datos: DatosTar
   } catch (err) {
     console.error("[mercadopago] crearPago", err);
     const datosMal = err instanceof ErrorMP && err.status === 400;
+    await anotarRechazo(c.pedido.id, { monto: c.pedido.total, error: `Mercado Pago respondió con error${err instanceof ErrorMP ? ` ${err.status}` : ""}: ${String(err instanceof Error ? err.message : err).slice(0, 300)}` });
     return { estado: "rechazado", error: datosMal ? "Revisá los datos de la tarjeta y probá de nuevo." : "No pudimos procesar el pago. Probá de nuevo en un momento." };
   }
   if (pago.status === "pending" && pago.status_detail === "pending_challenge" && pago.three_ds_info) {
     return { estado: "desafio", pagoId: String(pago.id), url: pago.three_ds_info.external_resource_url, creq: pago.three_ds_info.creq };
   }
-  if (pago.status === "rejected" || pago.status === "cancelled") return { estado: "rechazado", error: RECHAZOS[pago.status_detail] ?? RECHAZO_GENERAL };
+  if (pago.status === "rejected" || pago.status === "cancelled") {
+    await anotarRechazo(c.pedido.id, { codigo: pago.status_detail, pago: pago.id, monto: c.pedido.total });
+    return { estado: "rechazado", error: RECHAZOS[pago.status_detail] ?? RECHAZO_GENERAL };
+  }
   // Aprobado o en revisión: lo confirma lo que diga Mercado Pago al releer el pago (igual que su aviso).
   return resultadoDe(await procesarPagoMP(e, String(pago.id), token));
 }
@@ -300,6 +343,7 @@ export async function estadoPagoMP(e: EntornoMP, token: string, pagoId: string):
   if (r.estado === "cupon") return { estado: "cupon", cupon: r.cupon };
   if (r.estado === "rechazado") {
     const pago = await buscarPago(e, pagoId);
+    await anotarRechazo(r.pedidoId, { codigo: pago.status_detail, pago: pago.id });
     return { estado: "rechazado", error: RECHAZOS[pago.status_detail] ?? RECHAZO_GENERAL };
   }
   return resultadoDe(r);

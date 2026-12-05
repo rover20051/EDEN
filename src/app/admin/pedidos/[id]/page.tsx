@@ -42,6 +42,7 @@ const EVENTOS: Record<string, string> = {
   vencimiento_extendido: "Reserva extendida",
   nave_intencion_creada: "Pago con Nave preparado",
   nave_error: "Nave no pudo preparar el pago",
+  pago_rechazado: "Pago con tarjeta rechazado",
   acreditacion_actualizada: "Cambió la fecha de acreditación",
   devolucion: "Devolución registrada",
 };
@@ -96,6 +97,7 @@ export default async function DetallePedido({ params }: PageProps<"/admin/pedido
     if (e.tipo === "estado" && e.detalle.a) return ESTADOS[e.detalle.a].label;
     if (e.tipo === "acreditacion_actualizada" && e.detalle.motivo) return e.detalle.motivo;
     if (e.tipo === "vencimiento_extendido" && e.detalle.motivo) return `Reserva extendida: ${e.detalle.motivo}`;
+    if (e.tipo === "pago_rechazado" && e.detalle.motivo) return `Pago con tarjeta rechazado: ${e.detalle.motivo}`;
     return EVENTOS[e.tipo] ?? e.tipo;
   };
   const seccion = "rounded-2xl bg-surface-container-low p-3.5 shadow-sm";
