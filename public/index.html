@@ -420,6 +420,8 @@ a.boton{text-decoration:none;display:inline-block}
   .nav-links{grid-column:1 / -1;grid-row:2;gap:1.4rem}
   .nav-links a{font-size:.98rem}
   .nav .largo{display:none}
+  /* Celular: el logo Edén va en el centro de la barra */
+  .nav-izq .nav-marca{position:absolute;left:50%;transform:translateX(-50%)}
 }
 /* Quiénes somos */
 #nosotras-inicio{padding-bottom:clamp(3rem,7vw,5rem)}
@@ -838,7 +840,7 @@ button.cj-salto:focus-visible{outline:2px solid var(--oro);outline-offset:4px}
 }
 /* Enlace «Colección» del menú superior: el título queda justo debajo de la barra */
 #coleccion-1{scroll-margin-top:var(--nav-h,4.5rem)}
-/* Enlaces de Instagram sin subrayado, para que se lea bien @casa_edenn_ */
+/* Enlaces de Instagram sin subrayado, para que se lea bien @casa_edenn */
 a[href*="instagram.com"]{text-decoration:none}
 #preguntas{padding-top:clamp(3.5rem,7vw,5rem)}
 
@@ -1232,7 +1234,7 @@ button.cj-nota:hover .cj-nota-abrir{transform:translateX(4px)}
 
 
 /* Sembrá tu jardín en crema, letra un poco más grande, nota a la derecha */
-.siembra{background:#F8EFD9 !important;box-shadow:0 0 0 100vmax #F8EFD9 !important;color:var(--tinta)}
+.siembra{background:#FEFDF4 !important;box-shadow:0 0 0 100vmax #FEFDF4 !important;color:var(--tinta)}
 .siembra .set-titulo,.siembra .set-precio{color:var(--tinta)}
 .siembra .set-etq,.siembra .set-texto,.siembra .set-antes,.siembra .set-resumen,.siembra .set-paso legend,.siembra .set-tonos-etq{color:var(--texto-suave)}
 .siembra .set-foto figcaption,.siembra .set-mas{color:#9C7B31}
@@ -1244,7 +1246,7 @@ button.cj-nota:hover .cj-nota-abrir{transform:translateX(4px)}
 .siembra .set-antes b{color:#9C7B31}
 .siembra .boton.lleno{background:var(--tinta);border-color:var(--tinta);color:#FBF7EE}
 .siembra .boton.lleno:hover{background:#4A5D22;border-color:#4A5D22;color:#FBF7EE}
-.siembra .tono[aria-checked="true"]::before{box-shadow:0 0 0 2px #F8EFD9,0 0 0 3px var(--tinta)}
+.siembra .tono[aria-checked="true"]::before{box-shadow:0 0 0 2px #FEFDF4,0 0 0 3px var(--tinta)}
 .siembra .set-etq{font-size:.68rem}
 .siembra .set-titulo{font-size:clamp(1.6rem,1.3rem + .8vw,2rem)}
 .siembra .set-texto{font-size:1.02rem}
@@ -1378,6 +1380,8 @@ h1,h2,.set-titulo,.faq-titulo,.ns-titulo,.cj-titulo,#catTitulo,#fbNombre{font-fa
 /* Botón «Agregar» de las tarjetas, como «Leer la Carta I» */
 .pieza .boton.agregar{border:1px solid var(--tinta) !important;border-radius:999px !important;padding:.35rem 1.1rem .42rem !important;background:transparent;color:var(--tinta);text-decoration:none !important;font-weight:500;transition:background .3s,color .3s,border-color .3s}
 .pieza .boton.agregar:hover,.pieza .boton.agregar:focus-visible,.pieza .boton.agregar:active{background:#E9DBBF !important;border-color:#E9DBBF !important;color:#2C221C !important;outline:none}
+/* Al tocar «Agregar» (Biblias y journals): el mismo café del color elegido en «Armá tu set» */
+.pieza .boton.agregar:active,.pieza .boton.agregar.hecho,.pieza .boton.agregar.hecho:hover{background:var(--tinta) !important;border-color:var(--tinta) !important;color:#FBF7EE !important}
 
 /* ====== Cartas del jardín: sobres con flores ====== */
 .cj-notas li{flex:0 1 calc((100% - 2 * clamp(1.5rem,3.5vw,3rem)) / 3) !important;min-width:15rem !important;max-width:21rem !important}
@@ -1608,9 +1612,9 @@ img.cj-flores{transform-origin:50% 100%}
 #nosotras{overflow-x:hidden}
 
 .cj-notas{--papel-cafe:url(/img/919ed6f53b58.png)}
-/* Cartas del jardín con el crema de «Armá tu set» · Carta III igual a la II (papel café) */
-#devocionales,#devocionales .cartas-indice{background-color:#F8EFD9 !important}
-#devocionales .historia-barra{background-color:rgba(248,239,217,.94) !important}
+/* Cartas del jardín con el crema de «Armá tu set» (#FEFDF4) · Carta III igual a la II (papel café) */
+#devocionales,#devocionales .cartas-indice{background-color:#FEFDF4 !important}
+#devocionales .historia-barra{background-color:rgba(254,253,244,.94) !important}
 .cj-notas li:nth-child(3) .cj-sobre{--foto:var(--papel-cafe) !important}
 
 /* Café Edén (color del logo) en lugar del verde en las bandas grandes */
@@ -1687,7 +1691,7 @@ img.cj-flores{transform-origin:50% 100%}
 /* Foco del teclado: anillo dorado alrededor del punto (el contorno del botón también quedaba cortado) */
 .tono:focus-visible{outline:none}
 .tono:focus-visible::before{box-shadow:0 0 0 2px var(--papel,#FDFAF5),0 0 0 3px var(--oro) !important}
-.siembra .tono:focus-visible::before{box-shadow:0 0 0 2px #F8EFD9,0 0 0 3px var(--oro) !important}
+.siembra .tono:focus-visible::before{box-shadow:0 0 0 2px #FEFDF4,0 0 0 3px var(--oro) !important}
 /* Cartas del jardín: sus papeles (≈700 KB) se bajan recién la primera vez que se abren */
 .historia:not(.abierta):not(.vista) .cj-notas{display:none}
 
@@ -1838,7 +1842,6 @@ img.cj-flores{transform-origin:50% 100%}
   #palabra .foto,.nota-palabra{max-width:100%}
 }
 
-
 /* ====== Carrito con aire de Edén: una carta del jardín ======
    Papel crema, títulos a mano en verde musgo, etiquetas a máquina en dorado,
    fotos como polaroids, costuras punteadas como las del cuero y la promo del set como nota con cinta.
@@ -1876,9 +1879,12 @@ img.cj-flores{transform-origin:50% 100%}
 .cajon .cajon-pie > *{margin-top:.9rem}
 .cajon .promo-set{position:relative;background:var(--nota);border:0;padding:1.15rem 1.15rem 1.2rem;margin:1.6rem .2rem .3rem;transform:rotate(-.8deg);gap:.6rem;
   box-shadow:0 1px 0 rgba(44,34,28,.06),0 16px 24px -18px rgba(44,34,28,.5)}
-.cajon .promo-set::before{content:"Una idea para tu set";font-family:"Caveat",cursive;font-size:1.5rem;line-height:1;color:var(--musgo)}
+.cajon .promo-set::before{content:"Completa tu set";font-family:"Caveat",cursive;font-size:1.5rem;line-height:1;color:var(--musgo)}
 .cajon .promo-set::after{content:"";position:absolute;top:-9px;left:50%;width:74px;height:18px;transform:translateX(-50%) rotate(2deg);background:color-mix(in srgb,var(--hierba) 38%,transparent)}
-.cajon .promo-txt{font-size:.98rem;line-height:1.45}
+.cajon .promo-txt{font-size:1.02rem;line-height:1.45}
+/* Ahorro del set: vino tinto, como el ahorro de «Armá tu set» */
+.promo-ahorro{margin:-.25rem 0 .15rem;font-style:italic;font-size:1.05rem;line-height:1.4;color:#7A1F2B}
+.promo-ahorro b{font-style:normal;font-weight:600;letter-spacing:.01em;border-bottom:1px solid rgba(122,31,43,.35);padding-bottom:1px}
 .cajon .promo-ops{margin-left:0;margin-right:0;padding-left:0;padding-right:0}
 .cajon .regalo-op{border:1px dashed color-mix(in srgb,var(--oro) 60%,transparent);background:none}
 .cajon .regalo-op:has(input:checked){border-style:solid;border-color:var(--musgo);background:var(--nota)}
@@ -1903,6 +1909,49 @@ img.cj-flores{transform-origin:50% 100%}
 .cajon .vacio a{display:inline-block;margin-top:1.1rem;border:1px solid var(--tinta);border-radius:999px;padding:.5rem 1.5rem .58rem;text-decoration:none;font-style:normal;color:var(--tinta);transition:background .25s,color .25s}
 .cajon .vacio a:hover{background:var(--tinta);color:var(--papel)}
 
+/* Pie: sin la lista de Biblias (Origen, Anaj…). La lista se sigue armando sola, solo que no se muestra */
+.pie-rejilla > div:has(> #pieColeccion){display:none}
+@media (min-width:861px){ .pie-rejilla{grid-template-columns:2fr repeat(3,1fr)} }
+
+/* Barra de arriba siempre legible sobre las fotos: un velo suave detrás de Edén, el menú y el carrito */
+.nav:not(.solida){background:linear-gradient(to bottom,rgba(30,22,18,.5),rgba(30,22,18,.28) 65%,rgba(30,22,18,0))}
+.nav:not(.solida) :is(.nav-links a,.carrito-btn,.menu-btn){text-shadow:0 1px 8px rgba(20,14,10,.45)}
+/* En el celu el menú de arriba no lleva «Nosotras» (sigue en el menú ☰ y en el pie) */
+@media (max-width:860px){ .nav-links [data-nosotras]{display:none} }
+
+/* Sin la barra fija de abajo «Tu carrito (n) · Ver carrito» en el celu: el carrito ya se ve siempre arriba */
+.barra-compra,.barra-compra.visible{display:none !important}
+
+/* Botón de WhatsApp fijo abajo a la derecha (11 2383-7735) */
+.wa-flotante{position:fixed;right:clamp(.9rem,3vw,1.6rem);bottom:calc(env(safe-area-inset-bottom,0px) + clamp(.9rem,3vw,1.6rem));z-index:54;
+  width:54px;height:54px;border-radius:50%;display:grid;place-items:center;background:#25D366;color:#fff;
+  box-shadow:0 10px 24px -10px rgba(44,34,28,.55);transition:transform .25s}
+.wa-flotante:hover{transform:scale(1.06)}
+.wa-flotante svg{width:30px;height:30px}
+@media (prefers-reduced-motion:reduce){ .wa-flotante{transition:none} }
+body:has(.ficha.abierta) .wa-flotante,body:has(.cajon.abierto) .wa-flotante,body.cerrado .wa-flotante{display:none}
+
+/* «Armá tu set» en el celu: sin la foto de arriba ni los botones de nombres a la vista. Se ven Biblia + journal elegidos
+   (arrancan en Origen) y al tocar una foto se abre una hoja con las 5 opciones, como antes. En la compu queda todo igual. */
+@media (max-width:860px){
+  .siembra .siembra-postit{display:none}
+  #setArmador .set-paso{display:none}
+  #setArmador .set-foto{position:relative;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  #setArmador .set-foto::after{content:"Cambiar";position:absolute;left:50%;bottom:2.4rem;transform:translateX(-50%);padding:.25rem .7rem .3rem;border-radius:999px;
+    background:rgba(254,253,244,.92);color:var(--tinta);font-size:.85rem;line-height:1.2;box-shadow:0 4px 10px -6px rgba(44,34,28,.5);white-space:nowrap}
+  .set-pista{margin:.6rem 0 0;text-align:center;font-style:italic;font-size:.95rem;color:var(--texto-suave)}
+  /* La hoja con las opciones (vive en el body, así queda encima de todo) */
+  .set-velo{position:fixed;inset:0;z-index:89;background:rgba(30,22,18,.45)}
+  .set-velo[hidden],.set-hoja[hidden]{display:none}
+  .set-hoja{position:fixed;left:0;right:0;bottom:0;z-index:90;background:#FEFDF4;border-radius:18px 18px 0 0;
+    padding:1.3rem 1.2rem calc(env(safe-area-inset-bottom,0px) + 1.6rem);box-shadow:0 -12px 30px -16px rgba(44,34,28,.5);animation:set-hoja .28s cubic-bezier(.3,.7,.2,1)}
+  .set-hoja-titulo{margin:0 3rem 1.1rem 0;font-family:var(--serif);font-style:italic;font-size:1.3rem;color:var(--tinta)}
+  .set-hoja .set-opciones{flex-wrap:wrap !important;overflow:visible !important;gap:.55rem !important}
+  .set-hoja-cerrar{position:absolute;top:.8rem;right:.9rem;width:40px;height:40px;border:0;border-radius:50%;background:transparent;color:var(--tinta);font-size:1.7rem;line-height:1;cursor:pointer}
+}
+@keyframes set-hoja{from{transform:translateY(100%)}to{transform:none}}
+@media (prefers-reduced-motion:reduce){ .set-hoja{animation:none !important} }
+@media (min-width:861px){ .set-pista,.set-velo,.set-hoja{display:none !important} }
 </style>
 </head>
 <body>
@@ -1924,7 +1973,8 @@ img.cj-flores{transform-origin:50% 100%}
   <nav class="nav-links" aria-label="Principal">
     <a href="#coleccion-1">Colección</a>
     <a href="#devocionales" data-devocionales>Cartas del jardín</a>
-    <a href="#ayuda">Ayuda</a>
+    <a href="#nosotras" data-nosotras>Nosotras</a>
+    <a href="#contacto" data-contacto>Contacto</a>
   </nav>
   <button class="carrito-btn" type="button" id="abrirCarrito" aria-haspopup="dialog" aria-controls="carrito">Carrito&nbsp;<span id="carritoCuenta">(0)</span></button>
 </header>
@@ -1968,7 +2018,7 @@ img.cj-flores{transform-origin:50% 100%}
     </ul>
   </nav>
   <div class="menu-pie">
-    <a href="https://www.instagram.com/casa_edenn_/" target="_blank" rel="noopener">Instagram @casa_edenn_</a>
+    <a href="https://www.instagram.com/casa_edenn/" target="_blank" rel="noopener">Instagram @casa_edenn</a>
   </div>
 </aside>
 
@@ -2026,7 +2076,7 @@ img.cj-flores{transform-origin:50% 100%}
         <h2>Biblias <em>Edén</em></h2>
       </div>
       <div class="prosa">
-        <p>Biblias artesanales de cuero, hechas a mano en Argentina.</p>
+        <p>Biblias artesanales de cuero hechas en Argentina.</p>
       </div>
       <dl class="detalles">
         <div><dt>Tapa</dt><dd>Cuero, con detalle dorado</dd></div>
@@ -2063,7 +2113,7 @@ img.cj-flores{transform-origin:50% 100%}
     <div class="pradera-texto">
       <h2 id="t-invitacion">El jardín no desapareció. <em>Y la invitación sigue en pie.</em></h2>
       <p>Lo que el pecado cerró fue abierto nuevamente por amor. El jardín dejó de ser memoria y volvió a ser invitación.</p>
-      <a class="enlace-claro" href="#devocionales" data-devocionales data-carta="1">Leer la Carta I</a>
+      <a class="enlace-claro" href="#devocionales" data-devocionales>Leer cartas</a>
     </div>
   </section>
 
@@ -2097,7 +2147,7 @@ img.cj-flores{transform-origin:50% 100%}
         </div>
         <label class="consent" for="u-acepto"><input id="u-acepto" name="acepto" type="checkbox" value="si" required><span>Acepto recibir por correo las cartas y novedades de Edén. Puedo darme de baja cuando quiera. <a href="#ayuda">Privacidad</a></span></label>
         <p class="mensaje" id="u-msg" aria-live="polite"></p>
-        <p class="unete-pie"><a href="https://www.instagram.com/casa_edenn_/" target="_blank" rel="noopener">Instagram @casa_edenn_</a></p>
+        <p class="unete-pie"><a href="https://www.instagram.com/casa_edenn/" target="_blank" rel="noopener">Instagram @casa_edenn</a></p>
       </form>
       <div class="unete-gracias" id="u-gracias" tabindex="-1" role="status" hidden>
         <p class="gracias-titulo">Listo. La primera carta ya va en camino.</p>
@@ -2128,10 +2178,8 @@ img.cj-flores{transform-origin:50% 100%}
       <div class="faq">
         <details><summary>¿Qué versión usan?</summary>
           <p>Usamos la Nueva Versión Internacional (NVI), en español.</p></details>
-        <details><summary>¿Están hechas a mano?</summary>
-          <p>Sí, cada Biblia se hace a mano en Argentina.</p></details>
         <details><summary>¿Cómo puedo comunicarme con ustedes?</summary>
-          <p>Escribinos desde la <a href="#contacto" data-contacto>página de contacto</a>, a hola@casaeden.com.ar o por <a href="https://www.instagram.com/casa_edenn_/" target="_blank" rel="noopener">Instagram @casa_edenn_</a>. Nos encanta conversar.</p></details>
+          <p>Escribinos desde la <a href="#contacto" data-contacto>página de contacto</a>, a hola@casaeden.com.ar o por <a href="https://www.instagram.com/casa_edenn/" target="_blank" rel="noopener">Instagram @casa_edenn</a>. Nos encanta conversar.</p></details>
       </div>
     </div>
   </section>
@@ -2150,9 +2198,9 @@ img.cj-flores{transform-origin:50% 100%}
     <div><ul id="pieColeccion"></ul></div>
     <div><h3>Edén</h3><ul><li><a href="#grupo-sets" data-categoria="set">Armá tu set</a></li><li><a href="#devocionales" data-devocionales>Cartas del jardín</a></li><li><a href="#nosotras" data-nosotras>Nosotras</a></li></ul></div>
     <div><h3>Ayuda</h3><ul><li><a href="#preguntas">Preguntas frecuentes</a></li><li><a href="#contacto" data-contacto>Contacto</a></li></ul></div>
-    <div><h3>Síguenos</h3><ul><li><a href="https://www.instagram.com/casa_edenn_/" target="_blank" rel="noopener">Instagram</a></li></ul></div>
+    <div><h3>Síguenos</h3><ul><li><a href="https://www.instagram.com/casa_edenn/" target="_blank" rel="noopener">Instagram</a></li></ul></div>
   </div>
-  <div class="pie-legal"><span>© 2026 Edén</span><span>Hecho a mano en Argentina</span></div>
+  <div class="pie-legal"><span>© 2026 Edén</span></div>
 </footer>
 
 <div class="historia" id="devocionales" role="dialog" aria-modal="true" aria-label="Cartas del jardín" aria-hidden="true">
@@ -2240,7 +2288,7 @@ img.cj-flores{transform-origin:50% 100%}
   <div class="ficha-barra">
     <button class="cerrar volver-jardin" type="button" data-ns-volver><svg viewBox="0 0 28 14" aria-hidden="true"><path d="M27 9.5c-4.5 0-6-6-12-6S6 8 1.5 8"/><path d="M5.5 4.2 1.5 8l4.3 3.3"/></svg>Volver</button>
     <span class="logo-mini" aria-hidden="true"></span>
-    <button class="carrito-btn" type="button" data-ct-carrito>Carrito</button>
+    <button class="carrito-btn" type="button" data-ct-carrito>Carrito&nbsp;<span data-ct-cuenta>(0)</span></button>
   </div>
   <div class="ct-banner" id="nsBanner" role="img" aria-label="Pradera con flores silvestres"></div>
   <div class="ct-cuerpo">
@@ -2273,7 +2321,7 @@ img.cj-flores{transform-origin:50% 100%}
   <div class="ficha-barra">
     <button class="cerrar volver-jardin" type="button" data-ct-volver><svg viewBox="0 0 28 14" aria-hidden="true"><path d="M27 9.5c-4.5 0-6-6-12-6S6 8 1.5 8"/><path d="M5.5 4.2 1.5 8l4.3 3.3"/></svg>Volver</button>
     <span class="logo-mini" aria-hidden="true"></span>
-    <button class="carrito-btn" type="button" data-ct-carrito>Carrito</button>
+    <button class="carrito-btn" type="button" data-ct-carrito>Carrito&nbsp;<span data-ct-cuenta>(0)</span></button>
   </div>
   <div class="ct-banner" id="ctBanner" role="img" aria-label="Pradera con flores silvestres"></div>
   <div class="ct-cuerpo">
@@ -2286,7 +2334,7 @@ img.cj-flores{transform-origin:50% 100%}
         <dl class="ct-canales">
           <div><dt>Correo</dt><dd><a href="mailto:hola@casaeden.com.ar">hola@casaeden.com.ar</a></dd></div>
           <div id="ctWhats" hidden><dt>WhatsApp</dt><dd><a id="ctWhatsLink" href="#" target="_blank" rel="noopener"></a></dd></div>
-          <div><dt>Instagram</dt><dd><a href="https://www.instagram.com/casa_edenn_/" target="_blank" rel="noopener">@casa_edenn_</a></dd></div>
+          <div><dt>Instagram</dt><dd><a href="https://www.instagram.com/casa_edenn/" target="_blank" rel="noopener">@casa_edenn</a></dd></div>
         </dl>
       </div>
       <form class="ct-form" id="ctForm" novalidate>
@@ -2353,7 +2401,7 @@ const EDEN = {
     florecer: ["/img/81211c13f25d.jpg","/img/7b4db8f4ac9a.jpg"],
     roca: ["/img/07a3b08275ce.jpg","/img/4c54a30f9b80.jpg"]
   },
-  instagram: "https://www.instagram.com/casa_edenn_/"
+  instagram: "https://www.instagram.com/casa_edenn/"
 };
 /* ======================================== */
 
@@ -2494,6 +2542,8 @@ function fotoMich(m, c){
   const mc = colorMich(c); if(!mc) return null;
   return mc === COLORES_MICH[0].id ? m.imagen || null : ((FOTOS_COLOR[m.id] || {})[mc] || null);
 }
+/* Fotos extra cargadas en el back office (solo URLs del bucket de la tienda); null si no hay */
+const fotosBack = x => { const l = Array.isArray(x.fotos) ? x.fotos.filter(u => typeof u === "string" && /^https:\/\/[\w.-]+\.supabase\.co\/storage\/v1\/object\/public\/productos\//.test(u)) : []; return l.length ? l : null; };
 const galeriaMich = (m, c) => { const mc = m && colorMich(c); return mc ? [...((GALERIA_COLOR[m.id] || {})[mc] || [])] : []; };
 function ponerProductos(grupos){
   EDEN.productos.splice(0, EDEN.productos.length, ...grupos);
@@ -2565,7 +2615,9 @@ function armarModelo(c){
         precio: Math.max(0, Number(x.precio) || 0), precio_anterior: Number(x.precio_anterior) || null,
         stock: Math.max(0, Math.floor(Number(x.stock) || 0)), activo: x.activo !== false, etiqueta: x.etiqueta || "",
         // Foto: la del back office; si no hay, la de Mich para ese diseño y color; si no, «Foto en camino»
-        imagen: x.foto_url || fotoMich(m, color), galeria: galeriaMich(m, color),
+        imagen: x.foto_url || fotoMich(m, color),
+        // Galería de la ficha: las fotos extra del back office; si no cargaron ninguna, las de Mich para ese diseño y color
+        galeria: fotosBack(x) ? fotosBack(x) : galeriaMich(m, color), galeriaPropia: !!fotosBack(x),
         catVerbo: x.verbo || "", catDescripcion: x.descripcion || "" };
       // Ficha de la Biblia: frase y medidas del back office. Sin la migración 0012 no vienen y quedan las del archivo de Mich
       if("frase" in x) v.catFrase = x.frase || "";
@@ -2624,7 +2676,8 @@ const nav = $("#nav");
 const barra = $("#barraCafe");
 const medirBarra = () => document.documentElement.style.setProperty("--barra-h", barra.offsetHeight + "px");
 medirBarra(); addEventListener("resize", medirBarra);
-const alScroll = () => nav.classList.toggle("solida", window.scrollY > window.innerHeight*0.6);
+/* La barra queda fija apenas se empieza a bajar, así «Carrito (n)» nunca desaparece (antes recién al 60 % de la pantalla) */
+const alScroll = () => nav.classList.toggle("solida", window.scrollY > 90);
 /* Espacio que deja el enlace «Colección»: alto de la barra fija + un respiro */
 const medirNav = () => { const c = nav.classList.contains("solida"); nav.classList.add("solida"); const pad = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0; document.documentElement.style.setProperty("--nav-h", Math.max(0, nav.offsetHeight + 40 - pad) + "px"); if(!c) nav.classList.remove("solida"); };
 medirNav(); addEventListener("resize", medirNav);
@@ -2646,10 +2699,11 @@ const slugDe = p => { const g = grupoDe(p) || p; return (FICHAS[g.id] && FICHAS[
 /* Precio con oferta: tachado + % de descuento cuando hay precio anterior */
 const precioHTML = p => (p.precio_anterior > p.precio ? `<s class="antes">${fmt(p.precio_anterior)}</s> ` : "") + fmt(p.precio)
   + (p.precio_anterior > p.precio ? ` <span class="off">−${Math.round((1 - p.precio / p.precio_anterior) * 100)}%</span>` : "");
-const quedanHTML = n => n > 0 && n <= 3 ? `<p class="quedan">Quedan ${n}</p>` : "";
+/* Mich: el público no ve cuánto stock queda (ni «Quedan N» ni «Queda 1»). «Agotado» sí se sigue mostrando. */
+const quedanHTML = n => "";
 /* Cartel sobre la foto con lo que queda del color que se ve: «Queda 1», «Quedan 4» o «Agotado». Con mucho stock, nada. */
 const POCAS = 5;
-const textoQuedan = v => !CATALOGO || !v || !conPrecio(v) ? "" : agotado(v) ? "Agotado" : v.stock > 0 && v.stock <= POCAS ? (v.stock === 1 ? "Queda 1" : `Quedan ${v.stock}`) : "";
+const textoQuedan = v => !CATALOGO || !v || !conPrecio(v) ? "" : agotado(v) ? "Agotado" : "";
 const cartelQuedan = t => `<span class="quedan-foto"${t ? "" : " hidden"}>${esc(t)}</span>`;
 const SIN_PRECIO = `<p class="precio pend">Precio por confirmar</p>`;
 const MUY_PRONTO = `<p class="agotado-txt">Muy pronto</p>`;
@@ -2771,7 +2825,7 @@ function pintarSets(){
   sets.forEach(k => {
     const id = "pack:" + k.slug, nom = esc(k.nombre), incluye = esc(incluyeDe(k));
     const art = document.createElement("article"); art.className = "pieza"; art.id = "set-" + String(k.slug).replace(/[^\w-]/g, "");
-    art.innerHTML = `<span class="ciclo"><img class="ve" src="${esc(fotoSet(k))}" alt="${nom}: ${incluye}" loading="lazy">${k.etiqueta ? `<span class="distintivo">${esc(k.etiqueta)}</span>` : ""}${cartelQuedan(!k.stock ? "Agotado" : k.stock <= POCAS ? (k.stock === 1 ? "Queda 1" : `Quedan ${k.stock}`) : "")}</span><p class="verbo">${nom}</p><p class="variante">${incluye}.${k.descripcion ? " " + esc(k.descripcion) : ""}</p>
+    art.innerHTML = `<span class="ciclo"><img class="ve" src="${esc(fotoSet(k))}" alt="${nom}: ${incluye}" loading="lazy">${k.etiqueta ? `<span class="distintivo">${esc(k.etiqueta)}</span>` : ""}${cartelQuedan(!k.stock ? "Agotado" : "")}</span><p class="verbo">${nom}</p><p class="variante">${incluye}.${k.descripcion ? " " + esc(k.descripcion) : ""}</p>
       <div class="pie"><p class="precio">${precioHTML(precioSet(k))}</p>${!k.stock ? `<p class="agotado-txt">Agotado</p>` : VENTA === "cerrada" ? MUY_PRONTO
         : `<button class="boton agregar" type="button" data-agregar="${esc(id)}" aria-label="Agregar ${nom} al carrito">Agregar</button>`}</div>`;
     box.appendChild(art);
@@ -3179,7 +3233,7 @@ const carritoTienda = (() => {
     }
     const p = l.p, stock = p.activo === false ? 0 : p.stock;
     if(usoDe(p) + d <= Math.min(stock, MAX_COMPRA)) return "";
-    return !stock ? `${conColor(p)} está agotado.` : stock >= MAX_COMPRA ? `Se pueden pedir hasta ${MAX_COMPRA} de ${conColor(p)} por compra.` : `Quedan ${stock} de ${conColor(p)}.`;
+    return !stock ? `${conColor(p)} está agotado.` : stock >= MAX_COMPRA ? `Se pueden pedir hasta ${MAX_COMPRA} de ${conColor(p)} por compra.` : `No hay más unidades de ${conColor(p)} por ahora.`;
   }
   /* Set: cada Biblia + Journal sueltos (fuera de los packs) sale al precio del Set. Mismo cálculo que el checkout */
   function ahorroSet(ls){
@@ -3208,7 +3262,8 @@ const carritoTienda = (() => {
     if(!opciones.length) return ocultar();
     if(!opciones.some(j => j.id === promoJournal)) promoJournal = (opciones.find(j => normal(j.nombre) === normal(b.nombre)) || opciones[0]).id;
     const j = PROD[promoJournal], extra = extraDe(j), mismo = j.color && j.color === b.color;
-    promo.innerHTML = `<p class="promo-txt">¿Sumás un journal${mismo ? ` en ${esc(j.colorNombre.toLowerCase())}` : ""} a tu Biblia <b>${esc(conColor(b))}</b>? Con la promo del set te queda en <b>${fmt(extra)}</b> en lugar de ${fmt(j.precio)}.</p>
+    promo.innerHTML = `<p class="promo-txt">Agrega el journal a tu pedido.</p>
+      <p class="promo-ahorro">Al comprarlos juntos, ahorras <b>${fmt(j.precio - extra)}</b>.</p>
       ${opciones.length > 1 ? `<div class="promo-ops" role="radiogroup" aria-label="Elegí tu journal">${opciones.map(x => `<button type="button" class="set-op" role="radio" aria-checked="${x.id === promoJournal}" data-promo-j="${esc(x.id)}">${esc(x.nombre)}</button>`).join("")}</div>` : ""}
       <button type="button" class="boton promo-btn" data-promo-sumar>Sumar journal ${esc(conColor(j))} · ${fmt(extra)}</button>`;
     promo.hidden = false;
@@ -3577,7 +3632,7 @@ setTimeout(sinCatalogo, 6000);
    Los mensajes se guardan en el back office (POST /api/contacto, sección Consultas). Nada sale a servicios de terceros.
    «Quiero recibir las cartas…» es opcional y viaja como novedades: true/false.
    whatsapp: número con código de país, sin espacios (ej. "5491122334455"); vacío = no se muestra. */
-const CONTACTO = { correo:"hola@casaeden.com.ar", whatsapp:"" };
+const CONTACTO = { correo:"hola@casaeden.com.ar", whatsapp:"5491123837735" };
 (() => {
   const vista = $("#contacto"), form = $("#ctForm"), msg = $("#ctMsg");
   let focoAntes = null;
@@ -3639,7 +3694,7 @@ const CONTACTO = { correo:"hola@casaeden.com.ar", whatsapp:"" };
     : esc(v) + (u && /^[\d.,\s]+$/.test(String(v)) ? " " + u : "");
   function fotosDe(p){
     // Las fotos extra de la galería son del modelo en marrón: en los otros colores se muestra solo su foto
-    const lista = [p.imagen, ...(p.galeria || []), ...(esPrincipal(p.color) ? [...(datos(p).galeria || []), ...((EDEN.galerias || {})[p.base] || [])] : [])];
+    const lista = [p.imagen, ...(p.galeria || []), ...(!p.galeriaPropia && esPrincipal(p.color) ? [...(datos(p).galeria || []), ...((EDEN.galerias || {})[p.base] || [])] : [])];
     return lista.map((f,k) => {
       if(!f) return null;
       if(typeof f === "object" && f.enPagina){ const im = document.querySelector(f.enPagina); return im ? { src:im.currentSrc || im.src, alt:im.alt || `Biblia ${p.nombre}` } : null; }
@@ -3995,6 +4050,62 @@ const CONTACTO = { correo:"hola@casaeden.com.ar", whatsapp:"" };
   new MutationObserver(alMover).observe(document.body, { attributes:true, attributeFilter:["class", "style"] });
   new MutationObserver(alMover).observe($("#ficha"), { attributes:true, attributeFilter:["class"] });
   revisarBarra();
+})();
+</script>
+<script>
+/* El número del carrito también en los botones «Carrito» de Nosotras y Contacto (copia el de arriba) */
+(() => {
+  const cuenta = document.getElementById("carritoCuenta"); if(!cuenta) return;
+  const copiar = () => document.querySelectorAll("[data-ct-cuenta]").forEach(e => e.textContent = cuenta.textContent);
+  new MutationObserver(copiar).observe(cuenta, { childList:true, characterData:true, subtree:true }); copiar();
+})();
+</script>
+<a class="wa-flotante" href="https://wa.me/5491123837735" target="_blank" rel="noopener" aria-label="Escribinos por WhatsApp al 11 2383-7735"><svg viewBox="0 0 32 32" aria-hidden="true" fill="currentColor"><path d="M16.04 3C9.4 3 4 8.36 4 14.97c0 2.12.56 4.18 1.62 6L4 29l8.24-2.15a12.1 12.1 0 0 0 3.8.61c6.63 0 12.03-5.36 12.03-11.97C28.07 8.36 22.67 3 16.04 3Zm0 21.9c-1.8 0-3.57-.48-5.11-1.39l-.37-.22-4.89 1.28 1.3-4.75-.24-.39a9.87 9.87 0 0 1-1.52-5.27c0-5.5 4.5-9.97 10.04-9.97 5.53 0 10.03 4.47 10.03 9.97 0 5.5-4.5 9.94-10.03 9.94Zm5.5-7.45c-.3-.15-1.78-.87-2.05-.97-.28-.1-.48-.15-.68.15-.2.3-.78.97-.95 1.17-.18.2-.35.22-.65.07-.3-.15-1.27-.46-2.42-1.48-.9-.8-1.5-1.78-1.67-2.08-.18-.3-.02-.46.13-.6.13-.14.3-.35.45-.52.15-.18.2-.3.3-.5.1-.2.05-.37-.03-.52-.07-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51h-.58c-.2 0-.52.08-.8.37-.27.3-1.04 1.02-1.04 2.48 0 1.47 1.07 2.88 1.22 3.08.15.2 2.1 3.2 5.08 4.48.71.31 1.27.49 1.7.63.72.23 1.37.2 1.88.12.57-.09 1.78-.72 2.03-1.42.25-.7.25-1.3.17-1.42-.07-.12-.27-.2-.57-.35Z"/></svg></a>
+<script>
+/* «Armá tu set» en el celu: tocar la foto de la Biblia o del journal abre una hoja con las 5 opciones.
+   Las opciones son los mismos botones de siempre (se llevan a la hoja y vuelven a su lugar al cerrar),
+   así precio, fotos y carrito funcionan igual. */
+(() => {
+  const arm = document.getElementById("setArmador"); if(!arm) return;
+  const movil = matchMedia("(max-width:860px)");
+  const vista = arm.querySelector(".set-vista");
+  if(vista && !arm.querySelector(".set-pista")){ const p = document.createElement("p"); p.className = "set-pista"; p.textContent = "Tocá cada foto para elegir otro diseño"; vista.after(p); }
+  const velo = document.createElement("div"); velo.className = "set-velo"; velo.hidden = true;
+  const hoja = document.createElement("div"); hoja.className = "set-hoja"; hoja.hidden = true;
+  hoja.setAttribute("role", "dialog"); hoja.setAttribute("aria-modal", "true");
+  hoja.innerHTML = '<p class="set-hoja-titulo" id="setHojaTitulo"></p><button type="button" class="set-hoja-cerrar" aria-label="Cerrar">×</button>';
+  hoja.setAttribute("aria-labelledby", "setHojaTitulo");
+  document.body.append(velo, hoja);
+  let ops = null, tonos = null, lugar = null, antes = null;
+  const cerrar = () => {
+    if(hoja.hidden) return;
+    if(ops && lugar){ lugar.appendChild(ops); if(tonos) ops.after(tonos); }
+    ops = tonos = lugar = null; hoja.hidden = velo.hidden = true;
+    antes?.focus?.({ preventScroll:true });
+  };
+  const abrir = cual => {
+    antes = document.activeElement;
+    ops = document.getElementById(cual === "b" ? "setBiblias" : "setJournals"); if(!ops) return;
+    lugar = ops.parentElement; tonos = document.getElementById(cual === "b" ? "setTonosb" : "setTonosj");
+    hoja.querySelector(".set-hoja-titulo").textContent = cual === "b" ? "Elegí tu Biblia" : "Elegí tu journal";
+    hoja.appendChild(ops); if(tonos) hoja.appendChild(tonos); hoja.hidden = velo.hidden = false;
+    (ops.querySelector('.set-op[aria-checked="true"]') || ops.querySelector(".set-op"))?.focus?.({ preventScroll:true });
+  };
+  arm.addEventListener("click", e => {
+    if(!movil.matches) return;
+    const f = e.target.closest(".set-foto"); if(!f) return;
+    abrir(f.querySelector("#setFotoB") ? "b" : "j");
+  });
+  hoja.addEventListener("click", e => {
+    if(e.target.closest(".set-hoja-cerrar")){ cerrar(); return; }
+    // El armador escucha los clics en su caja: la opción vuelve a su lugar y recién ahí se elige
+    const op = e.target.closest(".set-op"); if(op){ cerrar(); op.click(); return; }
+    // Los colores (si el back office los tiene): se elige y la hoja sigue abierta con el nuevo color marcado
+    const tono = e.target.closest("[data-set-bc],[data-set-jc]"); if(tono){ const sel = tono.dataset.setBc ? `[data-set-bc="${CSS.escape(tono.dataset.setBc)}"]` : `[data-set-jc="${CSS.escape(tono.dataset.setJc)}"]`; const cual = tono.dataset.setBc ? "b" : "j"; cerrar(); document.querySelector(sel)?.click(); abrir(cual); }
+  });
+  velo.addEventListener("click", cerrar);
+  addEventListener("keydown", e => { if(e.key === "Escape") cerrar(); });
+  movil.addEventListener?.("change", cerrar);
 })();
 </script>
 </body>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { MAX_FOTO_BYTES, TIPOS_FOTO } from "@/lib/fotos";
+import { MAX_FOTO_BYTES, MAX_FOTOS_EXTRA, TIPOS_FOTO } from "@/lib/fotos";
 
 // Next corta los formularios de más de ~1 MB y la foto se ve en tarjetas chicas: la achicamos en el navegador.
 const LADO_MAX = 1600;
@@ -107,6 +107,123 @@ export function CampoFoto({ actual, etiqueta = "Foto" }: { actual?: string | nul
           </span>
         </div>
       </div>
+    </div>
+  );
+}
+
+type FotoExtra = { path: string; url: string };
+type Respuesta = { ok: true; fotos: FotoExtra[]; mensaje?: string } | { ok: false; error: string };
+
+/**
+ * Fotos extra del producto (la galería de su ficha en la web). Cada foto se sube y se guarda al instante, de a una:
+ * no dependen del botón «Guardar» del formulario.
+ */
+export function GaleriaExtra({
+  id,
+  iniciales,
+  agregar,
+  quitar,
+  mover,
+}: {
+  id: string;
+  iniciales: FotoExtra[];
+  agregar: (form: FormData) => Promise<Respuesta>;
+  quitar: (id: string, path: string) => Promise<Respuesta>;
+  mover: (id: string, path: string, hacia: -1 | 1) => Promise<Respuesta>;
+}) {
+  const [fotos, setFotos] = useState(iniciales);
+  const [estado, setEstado] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const ocupado = estado !== null;
+  const lugar = MAX_FOTOS_EXTRA - fotos.length;
+
+  function aplicar(r: Respuesta) {
+    if (r.ok) setFotos(r.fotos);
+    else setError(r.error);
+    return r.ok;
+  }
+
+  async function elegir(e: React.ChangeEvent<HTMLInputElement>) {
+    const elegidos = Array.from(e.target.files ?? []);
+    e.target.value = "";
+    setError(null);
+    if (!elegidos.length) return;
+    const tanda = elegidos.slice(0, Math.max(0, lugar));
+    const avisos: string[] = [];
+    if (elegidos.length > tanda.length) avisos.push(`Entran hasta ${MAX_FOTOS_EXTRA} fotos extra: subimos las primeras ${tanda.length}.`);
+    for (let i = 0; i < tanda.length; i++) {
+      const archivo = tanda[i];
+      setEstado(tanda.length > 1 ? `Subiendo ${i + 1} de ${tanda.length}…` : "Subiendo la foto…");
+      if (!TIPOS_FOTO.includes(archivo.type)) { avisos.push(`${archivo.name}: tiene que ser JPG, PNG o WebP.`); continue; }
+      if (archivo.size > MAX_FOTO_BYTES) { avisos.push(`${archivo.name}: pesa más de 5 MB.`); continue; }
+      let lista: File = archivo;
+      try {
+        lista = await achicar(archivo);
+      } catch {
+        if (archivo.size > OBJETIVO) { avisos.push(`${archivo.name}: no la pudimos achicar, exportala más chica.`); continue; }
+      }
+      const form = new FormData();
+      form.set("id", id);
+      form.set("foto", lista);
+      try {
+        const r = await agregar(form);
+        if (r.ok) setFotos(r.fotos);
+        else { avisos.push(r.error); break; }
+      } catch {
+        avisos.push("Se cortó la conexión: probá de nuevo.");
+        break;
+      }
+    }
+    setEstado(null);
+    if (avisos.length) setError(avisos.join(" "));
+  }
+
+  async function accion(texto: string, f: () => Promise<Respuesta>) {
+    setError(null);
+    setEstado(texto);
+    try {
+      aplicar(await f());
+    } catch {
+      setError("Se cortó la conexión: probá de nuevo.");
+    } finally {
+      setEstado(null);
+    }
+  }
+
+  const boton = "flex h-7 w-7 items-center justify-center rounded-full bg-surface-container-lowest/90 text-primary shadow-sm transition-colors hover:bg-surface-variant disabled:opacity-40";
+
+  return (
+    <div className="flex flex-col gap-1.5">
+      <span className="font-label-sm text-label-sm uppercase text-outline">Más fotos ({fotos.length} de {MAX_FOTOS_EXTRA})</span>
+      <div className="flex flex-wrap gap-2">
+        {fotos.map((f, i) => (
+          <figure key={f.path} className="relative h-28 w-[5.6rem] overflow-hidden rounded-2xl bg-surface-container-low shadow-inner">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={f.url} alt={`Foto extra ${i + 1}`} className="h-full w-full object-cover" />
+            <figcaption className="absolute inset-x-1 bottom-1 flex justify-between">
+              <button type="button" className={boton} disabled={ocupado || i === 0} onClick={() => accion("Moviendo…", () => mover(id, f.path, -1))} aria-label={`Mover la foto ${i + 1} antes`}>
+                <span className="ms text-[16px]">chevron_left</span>
+              </button>
+              <button type="button" className={`${boton} text-error`} disabled={ocupado} onClick={() => accion("Quitando…", () => quitar(id, f.path))} aria-label={`Quitar la foto ${i + 1}`}>
+                <span className="ms text-[16px]">delete</span>
+              </button>
+              <button type="button" className={boton} disabled={ocupado || i === fotos.length - 1} onClick={() => accion("Moviendo…", () => mover(id, f.path, 1))} aria-label={`Mover la foto ${i + 1} después`}>
+                <span className="ms text-[16px]">chevron_right</span>
+              </button>
+            </figcaption>
+          </figure>
+        ))}
+        {lugar > 0 && (
+          <label className={`flex h-28 w-[5.6rem] cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl border border-dashed border-outline-variant text-outline transition-colors hover:bg-surface-container-high focus-within:ring-2 focus-within:ring-secondary ${ocupado ? "pointer-events-none opacity-50" : ""}`}>
+            <span className="ms text-[22px]">add_photo_alternate</span>
+            <span className="font-label-md text-label-sm uppercase">Agregar</span>
+            <input type="file" multiple accept={TIPOS_FOTO.join(",")} onChange={elegir} disabled={ocupado} className="sr-only" />
+          </label>
+        )}
+      </div>
+      <span className="font-caption-italic text-caption-italic text-outline" aria-live="polite">
+        {estado ?? (error ? <span className="text-error">{error}</span> : "Se guardan al instante y se ven en la ficha de la web, después de la principal. Podés elegir varias juntas.")}
+      </span>
     </div>
   );
 }

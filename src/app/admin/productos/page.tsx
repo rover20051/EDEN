@@ -10,7 +10,7 @@ import { FormTanda } from "./tanda";
 
 const tarjeta = "relative flex flex-col justify-between overflow-hidden rounded-2xl bg-surface-container-lowest p-3 shadow-sm";
 
-type FilaProducto = Omit<ProductoCatalogo, "stock" | "espera" | "foto_url" | "verbo" | "descripcion" | "foto_path" | "categoria_nombre" | "frase" | "medidas"> &
+type FilaProducto = Omit<ProductoCatalogo, "stock" | "espera" | "foto_url" | "verbo" | "descripcion" | "foto_path" | "categoria_nombre" | "frase" | "medidas" | "fotos_extra"> &
   Partial<Pick<ProductoCatalogo, "verbo" | "descripcion" | "foto_path">>;
 
 const BASE = "id, nombre, tipo, diseno, precio, precio_anterior, etiqueta, activo";
@@ -18,7 +18,7 @@ const BASE = "id, nombre, tipo, diseno, precio, precio_anterior, etiqueta, activ
 export default async function Productos({ searchParams }: PageProps<"/admin/productos">) {
   const { tanda } = await searchParams;
   const { supabase } = await requireAdmin();
-  const [completo, { data: stock }, { data: lotes }, packsRes, { data: espera }, categorias, { data: fichas }, { data: colores }] = await Promise.all([
+  const [completo, { data: stock }, { data: lotes }, packsRes, { data: espera }, categorias, { data: fichas }, { data: colores }, extras] = await Promise.all([
     supabase.from("productos").select(`${BASE}, verbo, descripcion, foto_path`).order("orden").order("nombre"),
     supabase.from("v_stock").select("producto_id, disponibles"),
     supabase
@@ -32,7 +32,11 @@ export default async function Productos({ searchParams }: PageProps<"/admin/prod
     // Aparte: frase y medidas de la ficha llegan con la migración 0012; sin ella, la pantalla anda igual.
     supabase.from("productos").select("id, frase, medidas"),
     supabase.from("colores").select("id, nombre").order("orden"),
+    // Aparte: las fotos extra llegan con la migración 0016; sin ella, la galería no se muestra.
+    supabase.from("productos").select("id, fotos_extra"),
   ]);
+  const galeriaLista = !extras.error;
+  const extrasDe = new Map((extras.data ?? []).map((f) => [f.id as string, ((f.fotos_extra as string[] | null) ?? []).map((path) => ({ path, url: urlFotoPublica(path) as string }))]));
   const fichaDe = new Map((fichas ?? []).map((f) => [f.id as string, { frase: (f.frase as string | null) ?? null, medidas: (f.medidas as string | null) ?? null }]));
   // Sin la migración 0006 (fotos, packs, lista de espera) la pantalla sigue andando con lo de siempre.
   const sinMigracion = !!completo.error || !!packsRes.error;
@@ -54,6 +58,7 @@ export default async function Productos({ searchParams }: PageProps<"/admin/prod
     medidas: fichaDe.get(p.id)?.medidas ?? null,
     foto_path: p.foto_path ?? null,
     foto_url: urlFotoPublica(p.foto_path),
+    fotos_extra: extrasDe.get(p.id) ?? [],
     stock: disp.get(p.id) ?? 0,
     espera: esperaPor.get(p.id) ?? [],
   }));
@@ -182,7 +187,7 @@ export default async function Productos({ searchParams }: PageProps<"/admin/prod
         </div>
       )}
 
-      <TablaCatalogo productos={catalogo} />
+      <TablaCatalogo productos={catalogo} galeriaLista={galeriaLista} />
       {esperanTotal > 0 && (
         <p className="-mt-2 flex items-center gap-1.5 font-caption-italic text-caption-italic text-outline">
           <span className="ms text-[16px] text-secondary">notifications</span>

@@ -21,6 +21,8 @@ export const fotoProducto = (nombre: string, fotoPath?: string | null) => urlFot
 /** Fotos de productos y packs: solo imágenes comunes y hasta 5 MB. */
 export const TIPOS_FOTO = ["image/jpeg", "image/png", "image/webp"];
 export const MAX_FOTO_BYTES = 5 * 1024 * 1024;
+/** Fotos extra por producto (además de la principal): las que se ven en la galería de la ficha. */
+export const MAX_FOTOS_EXTRA = 8;
 
 /** Mira los primeros bytes (no confía en el nombre ni en el tipo que manda el navegador). */
 export function tipoRealFoto(b: Uint8Array): "jpg" | "png" | "webp" | null {

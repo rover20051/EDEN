@@ -7,9 +7,9 @@ import { claseBoton } from "@/components/estilos";
 import { Modal } from "@/components/modal";
 import { useToast } from "@/components/toasts";
 import { CATEGORIA_NUEVA, nombreTipo, type Categoria, type TipoProducto } from "@/lib/categorias";
-import { crearProducto, editarProducto } from "./acciones";
+import { agregarFotoExtra, crearProducto, editarProducto, moverFotoExtra, quitarFotoExtra } from "./acciones";
 import { area, ayuda, campo, campoNum, miles, numero, rotulo } from "./estilo";
-import { CampoFoto } from "./foto";
+import { CampoFoto, GaleriaExtra } from "./foto";
 
 export type ProductoEditable = {
   id: string;
@@ -22,6 +22,10 @@ export type ProductoEditable = {
   frase: string | null;
   medidas: string | null;
   foto_url: string | null;
+  /** Fotos extra (galería de la ficha). */
+  fotos_extra?: { path: string; url: string }[];
+  /** false sin la migración 0016: no se muestra la galería. */
+  galeria_lista?: boolean;
 };
 
 const SUGERIDAS = ["Más vendido", "Oferta imperdible", "Nuevo", "Edición limitada", "Ideal para regalar", "Últimas unidades"];
@@ -310,7 +314,7 @@ export function EditarProducto({ p, onCerrar }: { p: ProductoEditable; onCerrar:
 
   return (
     <Modal etiqueta={`Editar ${p.nombre}`} onCerrar={onCerrar} alto="arriba" className="max-h-[84vh] max-w-2xl overflow-y-auto">
-      <Cabecera titulo={`Editar ${p.nombre}`} bajada="Textos y foto que se ven en la web. El precio y la etiqueta se cambian en la tabla." onCerrar={onCerrar} />
+      <Cabecera titulo={`Editar ${p.nombre}`} bajada="Textos y fotos que se ven en la web. El precio y la etiqueta se cambian en la tabla." onCerrar={onCerrar} />
       <form onSubmit={enviarCon(enviar)} className="flex flex-col gap-3 px-5 py-4">
         <input type="hidden" name="id" value={p.id} />
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -328,8 +332,13 @@ export function EditarProducto({ p, onCerrar }: { p: ProductoEditable; onCerrar:
           <CamposWeb verbo={p.verbo} descripcion={p.descripcion} />
           {p.tipo === "biblia" && <CamposFicha frase={p.frase} medidas={p.medidas} />}
           <div className="sm:col-span-2">
-            <CampoFoto actual={p.foto_url} etiqueta={p.foto_url ? "Foto" : "Foto (hoy usa la de siempre de la web)"} />
+            <CampoFoto actual={p.foto_url} etiqueta={p.foto_url ? "Foto principal" : "Foto principal (hoy usa la de siempre de la web)"} />
           </div>
+          {p.galeria_lista && (
+            <div className="sm:col-span-2">
+              <GaleriaExtra id={p.id} iniciales={p.fotos_extra ?? []} agregar={agregarFotoExtra} quitar={quitarFotoExtra} mover={moverFotoExtra} />
+            </div>
+          )}
         </div>
         <div className="flex flex-col-reverse items-stretch justify-between gap-2 border-t border-surface-variant/60 pt-3 sm:flex-row sm:items-center">
           <div className="min-h-5">{!pendiente && estado && !estado.ok && <Mensaje estado={estado} />}</div>

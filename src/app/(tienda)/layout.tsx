@@ -4,7 +4,7 @@ import Link from "next/link";
 // "cover": la página llega hasta los bordes del iPhone y cada parte se corre con env(safe-area-inset-*),
 // así la barra de pagar del celular no queda debajo de la rayita de inicio.
 export const viewport: Viewport = {
-  themeColor: "#f3ebe0",
+  themeColor: "#fefdf4",
   viewportFit: "cover",
 };
 
@@ -20,7 +20,7 @@ export default function TiendaLayout({ children }: { children: React.ReactNode }
         <div className={`mx-auto flex max-w-6xl items-center justify-between py-4 ${lados}`}>
           <Link href="/" aria-label="Edén, volver al inicio" className="block">
             <span
-              className="block aspect-[1140/520] w-24 bg-tinta [mask:url(/marca/logo.png)_center/contain_no-repeat] [-webkit-mask:url(/marca/logo.png)_center/contain_no-repeat]"
+              className="block aspect-[1140/520] w-24 bg-cafe [mask:url(/marca/logo.png)_center/contain_no-repeat] [-webkit-mask:url(/marca/logo.png)_center/contain_no-repeat]"
               aria-hidden
             />
           </Link>

@@ -170,7 +170,7 @@ export default async function Seguimiento({ params }: PageProps<"/pedido/[token]
               <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-5">
                 {wa && (
                   <a
-                    className="inline-flex min-h-12 items-center justify-center rounded-full bg-tinta px-6 py-3 text-center text-papel transition-colors hover:bg-raiz"
+                    className="inline-flex min-h-12 items-center justify-center rounded-full bg-cafe px-6 py-3 text-center text-papel transition-colors hover:bg-raiz"
                     href={wa}
                     target="_blank"
                     rel="noopener"
