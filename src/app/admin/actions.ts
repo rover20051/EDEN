@@ -42,7 +42,16 @@ const pedidoSchema = z.object({
   items: z
     .array(
       z.union([
-        z.object({ producto_id: z.uuid(), cantidad: z.number().int().positive() }),
+        z
+          .object({
+            producto_id: z.uuid(),
+            cantidad: z.number().int().positive(),
+            /** Precio especial por unidad, en pesos. O, si se vendió en dólares, precio_usd + tipo_cambio (la base hace la cuenta). */
+            precio_especial: z.number().int().positive().max(100_000_000).optional(),
+            precio_usd: z.number().positive().max(1_000_000).optional(),
+            tipo_cambio: z.number().positive().max(1_000_000).optional(),
+          })
+          .refine((i) => (i.precio_usd == null) === (i.tipo_cambio == null), "Falta el tipo de cambio del precio en dólares"),
         z.object({ pack_id: z.uuid(), cantidad: z.number().int().positive() }),
       ]),
     )

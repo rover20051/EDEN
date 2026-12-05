@@ -34,6 +34,18 @@ export type CuponVenta = {
 type Canal = NuevoPedido["canal"];
 type Medio = NuevoPedido["medio_pago"];
 type Modo = "venta" | "salida";
+type Moneda = "ARS" | "USD";
+/** Precio especial de una línea: lo que se escribió, en pesos o en dólares por unidad. */
+type Especial = { moneda: Moneda; valor: string };
+
+/** "45", "45,5" o "1.250" → número (acepta coma decimal). */
+const numero = (s: string) => {
+  const limpio = s.trim().replace(/\s/g, "");
+  const normal = /,\d{1,2}$/.test(limpio) ? limpio.replace(/\./g, "").replace(",", ".") : limpio.replace(/[.,](?=\d{3}(\D|$))/g, "").replace(",", ".");
+  const n = Number(normal.replace(/[^\d.]/g, ""));
+  return Number.isFinite(n) ? n : 0;
+};
+const usdTexto = (n: number) => `US$${n.toLocaleString("es-AR", { maximumFractionDigits: 2 })}`;
 
 // Medios que se usan hoy (Mercado Pago queda solo para pedidos viejos).
 const MEDIOS_MANUALES: [Medio, string][] = [
@@ -147,6 +159,8 @@ export function FormNuevoPedido({
   const [quien, setQuien] = useState<QuienSalida | "">("");
   const [cupon, setCupon] = useState("");
   const [descuentoManual, setDescuentoManual] = useState("");
+  const [especiales, setEspeciales] = useState<Record<string, Especial>>({});
+  const [tipoCambio, setTipoCambio] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pendiente, iniciar] = useTransition();
   const salida = modo === "salida";
@@ -160,6 +174,8 @@ export function FormNuevoPedido({
     setMotivo("regalo");
     setCupon("");
     setDescuentoManual("");
+    setEspeciales({});
+    setTipoCambio("");
     setError(null);
     formRef.current?.reset();
   };
@@ -186,14 +202,36 @@ export function FormNuevoPedido({
   const nombresPack = (k: PackVenta) =>
     k.items.map((i) => `${i.cantidad > 1 ? `${i.cantidad}× ` : ""}${porId.get(i.producto_id)?.nombre ?? "?"}`).join(" + ");
 
+  // ── Precio especial (solo venta manual): por unidad, en pesos o en dólares con el tipo de cambio del día ──
+  const tc = numero(tipoCambio);
+  const especialDe = (p: ProductoVenta) => (salida ? undefined : especiales[p.id]);
+  /** Precio por unidad que se cobra: el especial si está completo, si no el de la web. */
+  const precioEspecial = (p: ProductoVenta) => {
+    const e = especialDe(p);
+    if (!e) return null;
+    const v = e.moneda === "USD" ? Math.round(numero(e.valor) * tc) : Math.round(numero(e.valor));
+    return v > 0 ? v : null;
+  };
+  const precioDe = (p: ProductoVenta) => precioEspecial(p) ?? p.precio;
+  const hayUSD = elegidos.some((p) => especialDe(p)?.moneda === "USD");
+  const alternarEspecial = (id: string) =>
+    setEspeciales((e) => {
+      const n = { ...e };
+      if (n[id]) delete n[id];
+      else n[id] = { moneda: "ARS", valor: "" };
+      return n;
+    });
+  const cambiarEspecial = (id: string, cambio: Partial<Especial>) => setEspeciales((e) => ({ ...e, [id]: { ...e[id], ...cambio } }));
+
   // ── Venta: vista previa del total (la base lo recalcula al crear) ──
-  const subtotalSueltos = elegidos.reduce((s, p) => s + cantidades[p.id] * p.precio, 0);
+  const subtotalSueltos = elegidos.reduce((s, p) => s + cantidades[p.id] * precioDe(p), 0);
   const subtotalPacks = packsElegidos.reduce((s, k) => s + cantPacks[k.id] * listaPack(k), 0);
   const subtotal = subtotalSueltos + subtotalPacks;
   const descuentoPacks = packsElegidos.reduce((s, k) => s + cantPacks[k.id] * Math.max(0, listaPack(k) - k.precio), 0);
-  // Set: cada Biblia + Journal sueltos (fuera de packs) sale al precio del Set.
-  const cuenta = (t: ProductoVenta["tipo"]) => elegidos.filter((p) => p.tipo === t).reduce((s, p) => s + cantidades[p.id], 0);
-  const minimo = (t: ProductoVenta["tipo"]) => Math.min(...elegidos.filter((p) => p.tipo === t).map((p) => p.precio));
+  // Set: cada Biblia + Journal sueltos (fuera de packs y sin precio especial) sale al precio del Set.
+  const paraSet = elegidos.filter((p) => !especialDe(p));
+  const cuenta = (t: ProductoVenta["tipo"]) => paraSet.filter((p) => p.tipo === t).reduce((s, p) => s + cantidades[p.id], 0);
+  const minimo = (t: ProductoVenta["tipo"]) => Math.min(...paraSet.filter((p) => p.tipo === t).map((p) => p.precio));
   const pares = Math.min(cuenta("biblia"), cuenta("journal"));
   const descuentoSet = pares > 0 && precioSet > 0 ? Math.max(0, pares * (minimo("biblia") + minimo("journal") - precioSet)) : 0;
   const base = subtotal - descuentoSet - descuentoPacks;
@@ -220,8 +258,24 @@ export function FormNuevoPedido({
       setError(`El cupón ${codigo} no aplica: ${evaluado.aviso.toLowerCase()}`);
       return;
     }
+    if (!salida) {
+      const incompleto = elegidos.find((p) => especialDe(p) && !precioEspecial(p));
+      if (incompleto) {
+        setError(
+          especialDe(incompleto)?.moneda === "USD" && !(tc > 0)
+            ? "Poné el tipo de cambio para pasar los dólares a pesos"
+            : `Falta el precio especial de ${incompleto.nombre}`,
+        );
+        return;
+      }
+    }
+    const conPrecio = (p: ProductoVenta) => {
+      const e = especialDe(p);
+      if (!e) return {};
+      return e.moneda === "USD" ? { precio_usd: Math.round(numero(e.valor) * 100) / 100, tipo_cambio: Math.round(tc * 100) / 100 } : { precio_especial: precioEspecial(p)! };
+    };
     const items: NuevoPedido["items"] = [
-      ...elegidos.map((p) => ({ producto_id: p.id, cantidad: cantidades[p.id] })),
+      ...elegidos.map((p) => ({ producto_id: p.id, cantidad: cantidades[p.id], ...conPrecio(p) })),
       ...packsElegidos.map((k) => ({ pack_id: k.id, cantidad: cantPacks[k.id] })),
     ];
     const comun = {
@@ -546,14 +600,80 @@ export function FormNuevoPedido({
                 {!salida && <span className="font-code-num text-xs">{ars(cantPacks[k.id] * listaPack(k))}</span>}
               </div>
             ))}
-            {elegidos.map((p) => (
-              <div key={p.id} className="flex items-center justify-between font-body-sm text-xs text-on-surface-variant">
-                <span>
-                  {cantidades[p.id]}× {p.nombre}
+            {elegidos.map((p) => {
+              const e = especialDe(p);
+              const especial = precioEspecial(p);
+              return (
+                <div key={p.id} className={`flex flex-col gap-1 ${e ? "rounded-lg bg-surface-container-lowest/70 p-1.5 shadow-xs" : ""}`}>
+                  <div className="flex items-center justify-between gap-2 font-body-sm text-xs text-on-surface-variant">
+                    <span className="min-w-0">
+                      {cantidades[p.id]}× {p.nombre}
+                    </span>
+                    {!salida && (
+                      <span className="flex shrink-0 items-baseline gap-1.5 font-code-num text-xs">
+                        {especial != null && <span className="text-[10px] text-outline line-through">{ars(cantidades[p.id] * p.precio)}</span>}
+                        <span className={especial != null ? "font-bold text-primary" : ""}>{ars(cantidades[p.id] * precioDe(p))}</span>
+                      </span>
+                    )}
+                  </div>
+                  {!salida && (
+                    <button
+                      type="button"
+                      onClick={() => alternarEspecial(p.id)}
+                      aria-pressed={!!e}
+                      className={`flex items-center gap-1 self-start font-label-sm text-[10px] uppercase tracking-wider transition-colors ${e ? "text-secondary" : "text-outline hover:text-primary"}`}
+                    >
+                      <span aria-hidden className="ms text-[12px]">{e ? "close" : "sell"}</span>
+                      {e ? "Quitar precio especial" : "Precio especial"}
+                    </button>
+                  )}
+                  {e && (
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <Pildoras
+                        etiqueta={`Moneda del precio de ${p.nombre}`}
+                        opciones={[
+                          ["ARS", "$"],
+                          ["USD", "US$"],
+                        ]}
+                        valor={e.moneda}
+                        onChange={(m) => cambiarEspecial(p.id, { moneda: m })}
+                      />
+                      <input
+                        value={e.valor}
+                        onChange={(ev) => cambiarEspecial(p.id, { valor: ev.target.value.replace(/[^\d.,]/g, "").slice(0, 12) })}
+                        inputMode="decimal"
+                        autoFocus
+                        aria-label={`Precio especial por unidad de ${p.nombre}`}
+                        placeholder={e.moneda === "USD" ? "Ej. 45" : `Ej. ${p.precio.toLocaleString("es-AR")}`}
+                        className={`${campoChico} w-24 font-code-num`}
+                      />
+                      <span className="font-label-sm text-[10px] text-outline">
+                        por unidad
+                        {e.moneda === "USD" && especial != null && ` · ${usdTexto(numero(e.valor))} = ${ars(especial)}`}
+                      </span>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+            {!salida && hayUSD && (
+              <label className="flex items-center justify-between gap-2 rounded-lg bg-surface-container-lowest/70 p-1.5 shadow-xs">
+                <span className="flex flex-col">
+                  <span className="font-label-sm text-[10px] font-bold uppercase tracking-wider text-primary">Tipo de cambio</span>
+                  <span className="font-body-sm text-[10px] text-outline">Pesos por dólar del día en que te pagaron</span>
                 </span>
-                {!salida && <span className="font-code-num text-xs">{ars(cantidades[p.id] * p.precio)}</span>}
-              </div>
-            ))}
+                <span className="flex items-center gap-1">
+                  <span className="font-code-num text-xs text-outline">$</span>
+                  <input
+                    value={tipoCambio}
+                    onChange={(ev) => setTipoCambio(ev.target.value.replace(/[^\d.,]/g, "").slice(0, 10))}
+                    inputMode="decimal"
+                    placeholder="Ej. 1.250"
+                    className={`${campoChico} w-24 font-code-num`}
+                  />
+                </span>
+              </label>
+            )}
 
             {salida ? (
               <>

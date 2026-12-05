@@ -15,6 +15,10 @@ type Item = PedidoFila["items"][number] & {
   costo_unitario: number;
   pack: { nombre: string; precio: number } | null;
   asignaciones: Asignacion[];
+  /** Precio especial (carga manual): el precio de la web en ese momento y, si fue en dólares, cuánto y a qué cambio. */
+  precio_lista?: number | null;
+  precio_usd?: number | null;
+  tipo_cambio?: number | null;
 };
 
 type Detalle = Omit<PedidoFila, "cliente" | "items" | "pagos"> & {
@@ -62,6 +66,8 @@ export default async function DetallePedido({ params }: PageProps<"/admin/pedido
     supabase.from("eventos").select("id, tipo, detalle, actor, created_at").eq("pedido_id", id).order("created_at"),
     supabase.from("ajustes").select("alias_transferencia, envio_estimado").eq("id", 1).single(),
   ]);
+  // Aparte y tolerante: si la base todavía no tiene las columnas del precio especial, el pedido se ve igual.
+  const { data: especiales } = await supabase.from("pedido_items").select("id, precio_lista, precio_usd, tipo_cambio").eq("pedido_id", id);
   const { count: pedidosCliente } = data
     ? await supabase
         .from("pedidos")
@@ -71,6 +77,8 @@ export default async function DetallePedido({ params }: PageProps<"/admin/pedido
     : { count: 0 };
   if (!data) notFound();
   const p = data as unknown as Detalle;
+  const especialPorId = new Map((especiales ?? []).map((e) => [e.id as string, e]));
+  p.items = p.items.map((i) => ({ ...i, ...especialPorId.get(i.id) }));
   const pago = p.pagos.find((g) => g.estado === "aprobado");
   const salida = esSalida(p);
   const { sueltos, packs } = lineasAgrupadas(p.items);
@@ -453,6 +461,14 @@ function ItemFila({ item: i, salida, enPack = false }: { item: Item; salida: boo
         </div>
         <div className="flex min-w-0 flex-col gap-0.5">
           <span className={`leading-tight text-primary ${enPack ? "font-body-md text-body-sm" : "font-headline-md text-headline-md"}`}>{i.producto.nombre}</span>
+          {!salida && i.precio_lista != null && (
+            <span className="inline-flex w-fit flex-wrap items-center gap-1 rounded-full bg-secondary-fixed/50 px-1.5 py-px font-label-sm text-[10px] uppercase tracking-wider text-on-secondary-fixed">
+              <span className="ms text-[11px]">sell</span>
+              Precio especial · {ars(i.precio_unitario)} c/u
+              {i.precio_usd != null && i.tipo_cambio != null && ` (US$${Number(i.precio_usd).toLocaleString("es-AR")} a ${ars(Number(i.tipo_cambio))})`}
+              <span className="normal-case tracking-normal text-outline line-through">{ars(i.precio_lista)}</span>
+            </span>
+          )}
           {asignaciones.length > 0 && (
             <span className="flex flex-wrap gap-1">
               {asignaciones.map((a, n) => (
