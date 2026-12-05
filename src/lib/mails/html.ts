@@ -23,7 +23,13 @@ export const COLOR = {
 export const FOTOS = {
   fondo: "/img/b4d97a2a2c70.jpg",
   carta: "/img/d6e92693bc58.jpg",
+  /** Sobre rosa de las Cartas del jardín (el mismo de la web, en una sola imagen). */
+  sobre: "/img/sobre-carta.jpg",
 } as const;
+/** URL absoluta de una foto de public/ (los mails necesitan la dirección completa). */
+export const fotoMail = (ruta: string) => foto(ruta);
+/** Link de baja que completa Resend en los envíos a todos (broadcasts). */
+export const BAJA_RESEND = "{{{RESEND_UNSUBSCRIBE_URL}}}";
 const sitioMail = () => (process.env.NEXT_PUBLIC_SITE_URL || "https://casaeden.com.ar").replace(/\/+$/, "");
 const foto = (ruta: string) => `${sitioMail()}${ruta}`;
 
@@ -105,6 +111,8 @@ type Marco = {
   motivo: string;
   /** Foto de la carta con su epígrafe debajo del título. Por defecto sí. */
   foto?: boolean;
+  /** Fondo crema liso en vez de la foto del jardín (las cartas, como en la web). */
+  fondoCrema?: boolean;
 };
 
 /** Esqueleto común de todos los mails de Edén, con el estilo de la Carta I. */
@@ -124,7 +132,9 @@ export function marco(m: Marco) {
   const capital = bajada
     ? `<span style="font-family:${SERIF};font-size:44px;line-height:.8;color:#B28F3C;">${escapar(bajada.charAt(0))}</span>${escapar(bajada.slice(1))}`
     : "";
-  const fondo = foto(FOTOS.fondo);
+  const fondo = m.fondoCrema ? "" : foto(FOTOS.fondo);
+  const exterior = m.fondoCrema ? COLOR.papel : COLOR.fondo;
+  const hoja = m.fondoCrema ? COLOR.nota : COLOR.papel;
 
   return `<!doctype html>
 <html lang="es">
@@ -146,12 +156,12 @@ export function marco(m: Marco) {
   }
 </style>
 </head>
-<body style="margin:0;padding:0;background:${COLOR.fondo};">
+<body style="margin:0;padding:0;background:${exterior};">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;">${escapar(m.preheader)}&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;</div>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${COLOR.fondo}" background="${escapar(fondo)}"
-  style="background:${COLOR.fondo} url('${escapar(fondo)}') center/cover no-repeat;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${exterior}"${fondo ? ` background="${escapar(fondo)}"` : ""}
+  style="background:${exterior}${fondo ? ` url('${escapar(fondo)}') center/cover no-repeat` : ""};">
 <tr><td align="center" class="exterior" style="padding:48px 14px;">
-  <table role="presentation" width="560" cellpadding="0" cellspacing="0" border="0" bgcolor="${COLOR.papel}" style="width:100%;max-width:560px;background:${COLOR.papel};border-radius:16px;">
+  <table role="presentation" width="560" cellpadding="0" cellspacing="0" border="0" bgcolor="${hoja}" style="width:100%;max-width:560px;background:${hoja};border-radius:16px;">
     <tr><td class="px" style="padding:30px 36px 0;">
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
         <td style="font-family:${SANS};font-size:12px;letter-spacing:3px;text-transform:uppercase;color:${COLOR.oro};">${escapar(m.ceja)}</td>
@@ -186,7 +196,7 @@ export function marco(m: Marco) {
       ${m.automatico ? `<div style="margin-bottom:10px;font-family:${SANS};font-size:12px;line-height:1.7;color:${COLOR.tinta};">Este es un mail automático, no hace falta responderlo.${contacto ? " Si necesitás algo, escribinos a:" : ""}</div>` : ""}
       ${contacto ? `<div style="font-family:${SANS};font-size:12px;line-height:1.7;color:${COLOR.tinta};">${contacto}</div>` : ""}
       <div style="margin-top:10px;font-family:${SANS};font-size:11px;line-height:1.6;color:${COLOR.suave};">${escapar(m.motivo)}</div>
-      ${m.baja ? `<div style="margin-top:8px;font-family:${SANS};font-size:11px;line-height:1.6;color:${COLOR.suave};"><a href="${urlSegura(m.baja)}" style="color:${COLOR.suave};text-decoration:underline;">Darme de baja</a></div>` : ""}
+      ${m.baja ? `<div style="margin-top:8px;font-family:${SANS};font-size:11px;line-height:1.6;color:${COLOR.suave};"><a href="${m.baja === BAJA_RESEND ? BAJA_RESEND : urlSegura(m.baja)}" style="color:${COLOR.suave};text-decoration:underline;">Darme de baja</a></div>` : ""}
     </td></tr>
   </table>
 </td></tr>

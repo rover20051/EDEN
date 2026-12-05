@@ -39,6 +39,10 @@ export default async function Cartas({ searchParams }: PageProps<"/admin/cartas"
   return (
     <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-4">
       <Encabezado ceja="Para quienes se suscribieron" titulo="Cartas del jardín" bajada={`Salen desde ${direccionDe("carta")}, con su link para darse de baja. No consumen el límite diario de los mails de pedidos.`}>
+        <Link href="/admin/cartas/serie" className="flex items-center gap-1.5 rounded-full bg-surface-container-high px-4 py-2 font-label-md text-label-md uppercase tracking-wider text-primary">
+          <span className="ms text-[16px]">schedule_send</span>
+          Serie automática
+        </Link>
         <Link href="/admin/cartas" className="flex items-center gap-1.5 rounded-full bg-primary px-4 py-2 font-label-md text-label-md uppercase tracking-wider text-surface">
           <span className="ms text-[16px]">edit</span>
           Nueva carta

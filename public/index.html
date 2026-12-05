@@ -2678,7 +2678,7 @@ function abrirPuerta(inmediato){
   try{ sessionStorage.setItem("eden-entro","1") }catch(e){}
 }
 let yaEntro = false; try{ yaEntro = sessionStorage.getItem("eden-entro")==="1" }catch(e){}
-if(yaEntro || /^#(biblia\/|carrito$)/.test(location.hash)) abrirPuerta(true); else { document.body.classList.add("cerrado"); $("#entrar").focus(); }
+if(yaEntro || /^#(biblia\/|carrito$|carta-\d+$)/.test(location.hash)) abrirPuerta(true); else { document.body.classList.add("cerrado"); $("#entrar").focus(); }
 $("#entrar").addEventListener("click",()=>abrirPuerta(false));
 
 /* Nav */
@@ -3095,6 +3095,14 @@ function cerrarDevo(){ devo.classList.remove("abierta"); devo.setAttribute("aria
   document.body.style.overflow = ""; if(focoDevo) focoDevo.focus() }
 pintarCartas();
 document.querySelectorAll("[data-devocionales]").forEach(a=>{ if(!a.closest("#menu")) a.addEventListener("click",abrirDevo) });
+/* Link directo a una carta (el botón «Abrir tu carta» de los mails): casaeden.com.ar/#carta-1 abre esa carta.
+   Se espera a que esté todo cargado (el historial de capas) y se limpia la dirección para que «atrás» funcione como siempre. */
+addEventListener("DOMContentLoaded", () => {
+  const m = location.hash.match(/^#carta-(\d+)$/);
+  if(!m || !document.getElementById("carta-" + m[1])) return;
+  try{ history.replaceState(history.state, "", location.pathname + location.search); }catch(e){}
+  abrirDevo({ preventDefault(){}, currentTarget:{ dataset:{ carta: m[1] } } });
+});
 $("#cerrarDevocionales").onclick = cerrarDevo;
 addEventListener("keydown",e=>{ if(e.key==="Escape" && devo.classList.contains("abierta")) cerrarDevo() });
 

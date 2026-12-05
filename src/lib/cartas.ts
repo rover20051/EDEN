@@ -57,7 +57,42 @@ export async function anotarSuscriptor(email: string, origen: "web" | "contacto"
     .from("suscriptores")
     .upsert({ email, baja_at: null, consentimiento_at: new Date().toISOString(), origen, sincronizado_at: null }, { onConflict: "email" });
   if (error) console.error("[cartas] no se pudo anotar un contacto:", error.message);
+  // Entra a la serie automática una sola vez: volver a suscribirse no la reinicia (cada paso sale una vez por persona).
+  if (!error) await supabaseServidor().from("suscriptores").update({ serie_desde: new Date().toISOString() }).eq("email", email).is("serie_desde", null);
   return !error;
+}
+
+/** Marca la baja en Resend, así tampoco le llegan las cartas que se mandan a todos. Nunca tira error. */
+export async function bajaEnResend(email: string): Promise<boolean> {
+  if (!cartasConfiguradas()) return false;
+  try {
+    return (await api(ruta(email), { method: "PATCH", body: { unsubscribed: true } })).ok;
+  } catch (e) {
+    console.error("[cartas] no se pudo marcar una baja en Resend:", e);
+    return false;
+  }
+}
+
+/** Mail suelto (no broadcast) con la clave de las cartas: lo usa la serie automática. */
+export async function mandarCartaSuelta(m: { para: string; asunto: string; html: string; baja: string; clave: string }): Promise<{ id: string } | { error: string }> {
+  try {
+    const res = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY_CARTAS}`, "Content-Type": "application/json", "Idempotency-Key": m.clave },
+      body: JSON.stringify({
+        from: remitenteDe("carta"),
+        to: m.para,
+        subject: m.asunto,
+        html: m.html,
+        headers: { "List-Unsubscribe": `<${m.baja}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" },
+      }),
+      signal: AbortSignal.timeout(ESPERA_MS),
+    });
+    const datos = (await res.json().catch(() => null)) as Record<string, unknown> | null;
+    return res.ok ? { id: String(datos?.id ?? "") } : { error: `Resend ${res.status}: ${String(datos?.message ?? "no se pudo enviar")}` };
+  } catch (e) {
+    return { error: e instanceof Error ? e.message : String(e) };
+  }
 }
 
 /** Pasa a nuestra lista las bajas hechas con el link de los mails. Devuelve cuántas hubo. */
