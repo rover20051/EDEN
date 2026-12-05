@@ -13,6 +13,6 @@ Cambios que Mich quiere pero que tocan cómo funciona la tienda (pagos, base, l�
 
 ## Hecho (5/12)
 
-- **Regalo desde el carrito:** al marcar «Es para regalar» se abre «Escribe tu mensaje» en el carrito. El checkout ya no tiene ese bloque: muestra el mensaje y un link para cambiarlo en el carrito. El mensaje llega al pedido del back office, al aviso de venta y a hola@casaeden.com.ar (cada venta nueva manda una copia ahí). El campo «¿Para quién es?» se sacó.
+- **Regalo desde el carrito:** al marcar «Es para regalar» se abre «Escribe tu mensaje» en el carrito. El checkout ya no tiene ese bloque: muestra el mensaje y un link para cambiarlo en el carrito. El mensaje llega al pedido del back office y al aviso de venta a las socias (Fede decidió no mandar copias a hola@). El campo «¿Para quién es?» se sacó.
 - **Confirmar antes de quitar:** «Quitar», o «−» con 1, pregunta dentro de la línea «¿Estás segura/o de quitar este producto?» con «Sí, quitar» / «No». Escape cierra la pregunta, no el carrito.
 - **Cartas por correo (una por mes):** se escriben en Back office → Cartas, con mes y número, y se programan. El día 1 a las 9 sale la carta completa por mail a todos (fondo crema, sobre rosa, texto sobre papel con sus versículos, título a mano). Quien se suscribe durante el mes la recibe al toque, y el mes siguiente el día 1 como todos. El día 5 aparece sola en la web con el mismo diseño de la Carta I (casaeden.com.ar/#carta-N la abre directo). La Carta I quedó cargada como la de diciembre 2026.

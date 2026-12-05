@@ -156,11 +156,7 @@ export const htmlAviso = (texto: string) =>
  * En modo prueba con MAIL_PRUEBA_A, esos mails van a esas casillas en lugar de a las cuentas.
  * Sin RESEND_API_KEY queda "simulado". Sin dominio verificado en Resend, solo le llega a la dueña de la cuenta de Resend.
  */
-/**
- * Aviso interno a las socias: push primero y mail a quien no le llegó. Con `copiaEquipo`, además una copia por mail a la
- * casilla compartida (hola@…), para que cada venta quede ahí con todo lo del pedido (pedido de Mich).
- */
-export async function mandarAviso(m: { pedidoId: string | null; tipo: string; texto: string; copiaEquipo?: boolean }): Promise<EstadoMensaje> {
+export async function mandarAviso(m: { pedidoId: string | null; tipo: string; texto: string }): Promise<EstadoMensaje> {
   const cfg = configMensajeria();
   const { data } = await supabaseServidor().from("admins").select("email");
   const cuentas = (data ?? []).map((a) => a.email as string);
@@ -182,10 +178,7 @@ export async function mandarAviso(m: { pedidoId: string | null; tipo: string; te
   }
   const llegaron = new Set(entregas.filter((e) => !e.error).map((e) => e.email));
   const faltan = cuentas.filter((c) => !llegaron.has(c));
-  const equipo = m.copiaEquipo && dominioMails() ? `hola@${dominioMails()}` : null;
-  const reales = equipo && !faltan.includes(equipo) ? [...faltan, equipo] : faltan;
-  // En modo prueba todo va a las casillas de prueba (y solo si a alguna socia no le llegó el push, como siempre).
-  const destinos = cfg.mails.modo === "prueba" && casillasPrueba().length ? (faltan.length ? casillasPrueba() : []) : reales;
+  const destinos = !faltan.length ? [] : cfg.mails.modo === "prueba" && casillasPrueba().length ? casillasPrueba() : faltan;
 
   for (const para of destinos) {
     let estado: EstadoMensaje = "simulado";

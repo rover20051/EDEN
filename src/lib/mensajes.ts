@@ -203,7 +203,7 @@ export async function notificarPedidoNuevo(pedidoId: string): Promise<void> {
     if (pendiente && (p.medio_pago === "mercadopago" || p.medio_pago === "nave")) return;
     if (await avisoYaSalio(p.id, "aviso_pedido")) return;
     const cargo = web ? null : await quienCargo(p.created_by);
-    await mandarAviso({ pedidoId: p.id, tipo: "aviso_pedido", texto: textoAvisoPedido(p, cargo), copiaEquipo: true });
+    await mandarAviso({ pedidoId: p.id, tipo: "aviso_pedido", texto: textoAvisoPedido(p, cargo) });
   } catch (e) {
     console.error("[mensajes] notificarPedidoNuevo", e);
   }
@@ -234,7 +234,7 @@ export async function notificarPagoConfirmado(pedidoId: string): Promise<void> {
       await mandarMail({ pedidoId: p.id, tipo: "pago_confirmado", para: p.email, asunto: mail.asunto, html: mail.html });
     }
     if (!(await avisoYaSalio(p.id, "aviso_pago"))) {
-      await mandarAviso({ pedidoId: p.id, tipo: "aviso_pago", texto: textoAvisoPago(p), copiaEquipo: true });
+      await mandarAviso({ pedidoId: p.id, tipo: "aviso_pago", texto: textoAvisoPago(p) });
     }
   } catch (e) {
     console.error("[mensajes] notificarPagoConfirmado", e);
