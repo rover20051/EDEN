@@ -5,6 +5,7 @@ import { EstadoBadge } from "@/components/ui";
 import { fotoDe } from "@/lib/fotos";
 import { requireAdmin } from "@/lib/auth";
 import { ars, fecha, fechaHora, linkWhatsApp, numeroPedido } from "@/lib/format";
+import { formatoWhatsApp, normalizarWhatsApp } from "@/lib/telefono";
 import { chipSalida, esSalida, lineasAgrupadas, type PedidoFila } from "@/lib/pedidos";
 import { CANALES, ESTADOS, MEDIOS, MOTIVOS_SALIDA, ORIGENES, QUIEN_SALIDA, type Estado } from "@/lib/textos";
 
@@ -154,7 +155,7 @@ export default async function DetallePedido({ params }: PageProps<"/admin/pedido
                     "phone",
                     "WhatsApp",
                     <a className="font-code-num text-code-num underline decoration-primary/30 transition-colors hover:text-secondary" href={linkWhatsApp(p.cliente.whatsapp, "") ?? "#"} target="_blank" rel="noopener">
-                      {p.cliente.whatsapp}
+                      {formatoWhatsApp(normalizarWhatsApp(p.cliente.whatsapp)) || p.cliente.whatsapp}
                     </a>,
                   )}
                 {p.cliente.email &&

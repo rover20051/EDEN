@@ -8,6 +8,7 @@ import { z } from "zod";
 import { requireAdmin } from "@/lib/auth";
 import { MAX_FOTO_BYTES, MIME_FOTO, tipoRealFoto } from "@/lib/fotos";
 import { aPesos } from "@/lib/format";
+import { ERROR_WHATSAPP, normalizarWhatsApp } from "@/lib/telefono";
 import { credencialesListas } from "@/lib/pagos";
 import { avisarListaEspera, notificarDespacho, notificarPagoConfirmado, notificarPedidoNuevo } from "@/lib/mensajes";
 import { createClient } from "@/lib/supabase/server";
@@ -31,7 +32,13 @@ async function rpc(nombre: string, args: Record<string, unknown>): Promise<Resul
 const pedidoSchema = z.object({
   cliente: z.object({
     nombre: z.string().trim().min(1, "Falta el nombre"),
-    whatsapp: z.string().trim().optional(),
+    // Siempre con código de país (formato internacional +549…), así los WhatsApp llegan.
+    whatsapp: z
+      .string()
+      .trim()
+      .optional()
+      .refine((v) => !v || !!normalizarWhatsApp(v), ERROR_WHATSAPP)
+      .transform((v) => (v ? normalizarWhatsApp(v)! : undefined)),
     email: z.union([z.literal(""), z.email("Mail inválido")]).optional(),
     provincia: z.string().trim().optional(),
     origen: z.string().optional(),

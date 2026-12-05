@@ -1,3 +1,5 @@
+import { normalizarWhatsApp } from "@/lib/telefono";
+
 const pesos = new Intl.NumberFormat("es-AR", { style: "currency", currency: "ARS", maximumFractionDigits: 0 });
 
 export const ars = (n: number | null | undefined) => pesos.format(n ?? 0);
@@ -31,12 +33,12 @@ export function relativo(d: string | Date) {
   return rtf.format(Math.round(diff / 86400), "day");
 }
 
-/** Link de WhatsApp con el mensaje ya escrito. Asume número argentino si no trae código de país. */
+/** Link de WhatsApp con el mensaje ya escrito. Si el número no trae código de país, se asume Argentina. */
 export function linkWhatsApp(numero: string | null | undefined, texto: string) {
   if (!numero) return null;
-  let d = numero.replace(/\D/g, "");
-  if (!d.startsWith("54")) d = "549" + d.replace(/^0/, "");
-  return `https://wa.me/${d}?text=${encodeURIComponent(texto)}`;
+  const n = normalizarWhatsApp(numero);
+  const d = n ? n.slice(1) : numero.replace(/\D/g, "");
+  return d ? `https://wa.me/${d}?text=${encodeURIComponent(texto)}` : null;
 }
 
 /** Convierte "75.000" o "75000" en 75000. Devuelve null si no es un número válido. */

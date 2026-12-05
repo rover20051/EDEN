@@ -1,5 +1,6 @@
 "use server";
 
+import { normalizarWhatsApp } from "@/lib/telefono";
 import { after } from "next/server";
 import { z } from "zod";
 import { cartaAlSuscribirse } from "@/lib/carta-del-mes";
@@ -25,7 +26,13 @@ const codigoCupon = z
 const checkoutSchema = z.object({
   nombre: z.string().trim().refine((v) => !OBLIGATORIOS.nombre(v), OBLIGATORIOS.nombre("")!),
   email: z.email("Revisá el mail").max(200).transform((e) => e.toLowerCase()),
-  whatsapp: z.string().trim().max(40).refine((v) => !OBLIGATORIOS.whatsapp(v), OBLIGATORIOS.whatsapp("")!),
+  // Llega ya con el código de país; se guarda siempre en formato internacional (+549…) para que los WhatsApp lleguen.
+  whatsapp: z
+    .string()
+    .trim()
+    .max(40)
+    .refine((v) => !OBLIGATORIOS.whatsapp(v), OBLIGATORIOS.whatsapp("")!)
+    .transform((v) => normalizarWhatsApp(v)!),
   direccion: z.string().trim().min(5, "Falta la dirección").max(200),
   ciudad: z.string().trim().min(2, "Falta la ciudad").max(100),
   provincia: z.string().refine(esProvincia, "Elegí tu provincia"),

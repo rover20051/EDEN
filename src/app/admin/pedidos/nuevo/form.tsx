@@ -4,6 +4,7 @@ import { useRef, useState, useTransition } from "react";
 import { crearPedido, type NuevoPedido } from "@/app/admin/actions";
 import type { TipoProducto } from "@/lib/categorias";
 import { ars, hoyAR } from "@/lib/format";
+import { ERROR_WHATSAPP, PAISES, PAIS_POR_DEFECTO, formatoWhatsApp, normalizarWhatsApp } from "@/lib/telefono";
 import { CANALES, MEDIOS, MOTIVOS_SALIDA, ORIGENES, QUIEN_SALIDA, type MotivoSalida, type QuienSalida } from "@/lib/textos";
 
 export type ProductoVenta = {
@@ -151,6 +152,8 @@ export function FormNuevoPedido({
   const [cantidades, setCantidades] = useState<Record<string, number>>({});
   const [cantPacks, setCantPacks] = useState<Record<string, number>>({});
   const [canal, setCanal] = useState<Canal>("whatsapp");
+  /** Cómo queda el WhatsApp con el código de país. */
+  const [vistaWa, setVistaWa] = useState<string | null>(null);
   const [medio, setMedio] = useState<Medio>("transferencia");
   const [yaPagado, setYaPagado] = useState(true);
   const [origen, setOrigen] = useState<string>("");
@@ -250,6 +253,12 @@ export function FormNuevoPedido({
 
   function enviar(form: FormData) {
     const texto = (k: string) => String(form.get(k) ?? "");
+    // El WhatsApp se guarda con código de país; si se escribió y no se entiende, se avisa antes de cargar.
+    const whatsapp = texto("whatsapp").trim() ? normalizarWhatsApp(texto("whatsapp"), texto("whatsapp_pais") || PAIS_POR_DEFECTO) : null;
+    if (texto("whatsapp").trim() && !whatsapp) {
+      setError(ERROR_WHATSAPP);
+      return;
+    }
     if (salida && !quien) {
       setError("Elegí quién lo regala");
       return;
@@ -279,7 +288,7 @@ export function FormNuevoPedido({
       ...packsElegidos.map((k) => ({ pack_id: k.id, cantidad: cantPacks[k.id] })),
     ];
     const comun = {
-      cliente: { nombre: texto("nombre"), whatsapp: texto("whatsapp"), email: texto("email"), origen: origen || undefined },
+      cliente: { nombre: texto("nombre"), whatsapp: whatsapp ?? undefined, email: texto("email"), origen: origen || undefined },
       items,
       nota: texto("nota"),
       direccion_envio: texto("direccion_envio"),
@@ -462,8 +471,30 @@ export function FormNuevoPedido({
               <label className="flex flex-col gap-0.5">
                 <span className={etiquetaChica}>WhatsApp</span>
                 <span className="flex items-center rounded-full bg-surface-container-lowest px-3 py-1.5 shadow-xs">
-                  <span className="mr-1.5 whitespace-nowrap font-code-num text-xs text-outline">+54 9</span>
-                  <input name="whatsapp" type="tel" autoComplete="off" placeholder="11 0000 0000" className="w-full bg-transparent font-code-num text-xs text-primary focus:outline-none" />
+                  <select
+                    name="whatsapp_pais"
+                    aria-label="Código de país"
+                    defaultValue={PAIS_POR_DEFECTO}
+                    onChange={(e) => setVistaWa(normalizarWhatsApp((e.currentTarget.form?.elements.namedItem("whatsapp") as HTMLInputElement | null)?.value, e.currentTarget.value))}
+                    className="mr-1.5 shrink-0 cursor-pointer bg-transparent font-code-num text-xs text-outline focus:outline-none"
+                  >
+                    {PAISES.map((p) => (
+                      <option key={p.codigo} value={p.codigo}>
+                        {p.bandera} +{p.codigo}
+                      </option>
+                    ))}
+                  </select>
+                  <input
+                    name="whatsapp"
+                    type="tel"
+                    autoComplete="off"
+                    placeholder="11 2345 6789"
+                    onChange={(e) => setVistaWa(normalizarWhatsApp(e.currentTarget.value, (e.currentTarget.form?.elements.namedItem("whatsapp_pais") as HTMLSelectElement | null)?.value))}
+                    className="w-full min-w-0 bg-transparent font-code-num text-xs text-primary focus:outline-none"
+                  />
+                </span>
+                <span className="px-3 font-label-sm text-[10px] tracking-wider text-outline" aria-live="polite">
+                  {vistaWa ? `Queda ${formatoWhatsApp(vistaWa)}` : "Código de área y número, sin 0 ni 15"}
                 </span>
               </label>
             </div>

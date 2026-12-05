@@ -9,6 +9,7 @@ import { ars, numeroPedido } from "@/lib/format";
 import { PROVINCIAS } from "@/lib/provincias";
 import { confirmarPedido, validarCupon, type CuponPublico, type DatosCheckout } from "../acciones";
 import { PREFIJO_PACK } from "@/lib/pack";
+import { PAISES, PAIS_POR_DEFECTO, formatoWhatsApp, normalizarWhatsApp } from "@/lib/telefono";
 import { CAMPOS, OBLIGATORIOS, esObligatorio, type CampoObligatorio } from "./validar";
 
 type Linea = { slug: string; cantidad: number; foto?: string };
@@ -45,7 +46,7 @@ const leerMensajeRegalo = () => {
 };
 // Datos de contacto y envío de la última compra en este navegador: el formulario vuelve a aparecer completo.
 // Nunca se guarda nada de la tarjeta.
-const DATOS_GUARDADOS = ["nombre", "email", "whatsapp", "direccion", "provincia", "ciudad", "codigo_postal"] as const;
+const DATOS_GUARDADOS = ["nombre", "email", "whatsapp", "whatsapp_pais", "direccion", "provincia", "ciudad", "codigo_postal"] as const;
 type DatosGuardados = Partial<Record<(typeof DATOS_GUARDADOS)[number], string>>;
 const leerDatos = () => {
   try {
@@ -107,6 +108,8 @@ const desplegable = `${campo} cursor-pointer appearance-none bg-[length:12px] bg
 const FLECHA = {
   backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='none' stroke='%234e4540' stroke-width='1.5'%3E%3Cpath d='m1 1.5 5 5 5-5'/%3E%3C/svg%3E")`,
 };
+/** País elegido para el WhatsApp en el formulario. */
+const paisDe = (f: HTMLFormElement) => (f.elements.namedItem("whatsapp_pais") as HTMLSelectElement | null)?.value || PAIS_POR_DEFECTO;
 const Etiqueta = ({ children }: { children: React.ReactNode }) => (
   <span className="text-[0.95rem] leading-tight text-tenue">{children}</span>
 );
@@ -118,6 +121,7 @@ function Campo({
   id,
   opcional = false,
   className = "",
+  ayuda,
   children,
 }: {
   etiqueta: string;
@@ -125,6 +129,8 @@ function Campo({
   id?: string;
   opcional?: boolean;
   className?: string;
+  /** Texto chico debajo del campo (se reemplaza por el error si hay uno). */
+  ayuda?: string;
   children: React.ReactNode;
 }) {
   return (
@@ -136,10 +142,16 @@ function Campo({
       </Etiqueta>
       {children}
       </span>
-      {error && (
+      {error ? (
         <span id={id} className="mt-1.5 text-base italic text-error">
           {error}
         </span>
+      ) : (
+        ayuda && (
+          <span className="mt-1.5 text-[0.95rem] leading-snug text-tenue" aria-live="polite">
+            {ayuda}
+          </span>
+        )
       )}
     </label>
   );
@@ -220,6 +232,9 @@ export function Checkout({
     if (d && typeof d === "object") guardados = d as DatosGuardados;
   } catch {}
   const [provinciaElegida, setProvincia] = useState<string | null>(null);
+  /** Cómo va a quedar el WhatsApp con el código de país (se muestra debajo del campo). */
+  const [vistaWhatsApp, setVistaWhatsApp] = useState<string | null | undefined>(undefined);
+  const whatsappFinal = vistaWhatsApp === undefined ? normalizarWhatsApp(guardados.whatsapp, guardados.whatsapp_pais || PAIS_POR_DEFECTO) : vistaWhatsApp;
   const provincia = provinciaElegida ?? ((PROVINCIAS as readonly string[]).includes(guardados.provincia ?? "") ? (guardados.provincia as string) : "");
   const [error, setError] = useState<string | null>(null);
   const [errores, setErrores] = useState<Partial<Record<CampoObligatorio, string>>>({});
@@ -389,9 +404,14 @@ export function Checkout({
 
   /** Revisa un campo al salir de él. Después, mientras se corrige, el error se va apenas el dato está bien. */
   function revisar(e: React.FocusEvent<HTMLFormElement> | React.ChangeEvent<HTMLFormElement>) {
-    const { name, value } = e.target as unknown as HTMLInputElement;
+    const { name: nombreCampo, value: valor } = e.target as unknown as HTMLInputElement;
+    // Al cambiar el país se revisa de nuevo el número.
+    const name = nombreCampo === "whatsapp_pais" ? "whatsapp" : nombreCampo;
     if (!esObligatorio(name)) return;
-    const problema = OBLIGATORIOS[name](value) ?? undefined;
+    const f = e.currentTarget;
+    const value = nombreCampo === "whatsapp_pais" ? (f.elements.namedItem("whatsapp") as HTMLInputElement).value : valor;
+    if (name === "whatsapp") setVistaWhatsApp(normalizarWhatsApp(value, paisDe(f)));
+    const problema = (name === "whatsapp" ? OBLIGATORIOS.whatsapp(value, paisDe(f)) : OBLIGATORIOS[name](value)) ?? undefined;
     if (e.type === "change" && !errores[name]) return;
     if (errores[name] !== problema) setErrores((x) => ({ ...x, [name]: problema }));
   }
@@ -401,7 +421,8 @@ export function Checkout({
     const form = new FormData(e.currentTarget);
     const nuevos: Partial<Record<CampoObligatorio, string>> = {};
     for (const n of CAMPOS) {
-      const problema = OBLIGATORIOS[n](String(form.get(n) ?? ""));
+      const v = String(form.get(n) ?? "");
+      const problema = n === "whatsapp" ? OBLIGATORIOS.whatsapp(v, String(form.get("whatsapp_pais") ?? "")) : OBLIGATORIOS[n](v);
       if (problema) nuevos[n] = problema;
     }
     setErrores(nuevos);
@@ -423,7 +444,7 @@ export function Checkout({
     const datos: DatosCheckout = {
       nombre: texto("nombre"),
       email: texto("email"),
-      whatsapp: texto("whatsapp"),
+      whatsapp: normalizarWhatsApp(texto("whatsapp"), texto("whatsapp_pais") || PAIS_POR_DEFECTO) ?? texto("whatsapp"),
       direccion: texto("direccion"),
       ciudad: texto("ciudad"),
       provincia,
@@ -594,17 +615,38 @@ export function Checkout({
                 className={campo}
               />
             </Campo>
-            <Campo etiqueta="WhatsApp" error={errores.whatsapp} id="error-whatsapp">
-              <input
-                {...obligatorio("whatsapp")}
-                defaultValue={guardados.whatsapp}
-                type="tel"
-                inputMode="tel"
-                autoComplete="tel"
-                maxLength={40}
-                placeholder="11 2345 6789"
-                className={campo}
-              />
+            <Campo
+              etiqueta="WhatsApp"
+              error={errores.whatsapp}
+              id="error-whatsapp"
+              ayuda={whatsappFinal ? `Te escribimos al ${formatoWhatsApp(whatsappFinal)}` : "Código de área y número, sin 0 ni 15"}
+            >
+              <span className="flex items-center gap-3">
+                {/* Código de país: sin él los WhatsApp no llegan. Argentina viene elegido. */}
+                <select
+                  name="whatsapp_pais"
+                  aria-label="Código de país"
+                  defaultValue={guardados.whatsapp_pais || PAIS_POR_DEFECTO}
+                  className={`${desplegable.replace("w-full ", "")} w-[5.5rem] shrink-0`}
+                  style={FLECHA}
+                >
+                  {PAISES.map((p) => (
+                    <option key={p.codigo} value={p.codigo}>
+                      {p.bandera} +{p.codigo}
+                    </option>
+                  ))}
+                </select>
+                <input
+                  {...obligatorio("whatsapp")}
+                  defaultValue={guardados.whatsapp}
+                  type="tel"
+                  inputMode="tel"
+                  autoComplete="tel-national"
+                  maxLength={40}
+                  placeholder="11 2345 6789"
+                  className={`${campo} min-w-0 flex-1`}
+                />
+              </span>
             </Campo>
           </div>
         </Capitulo>
