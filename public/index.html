@@ -2003,8 +2003,6 @@ body:has(.ficha.abierta) .wa-flotante,body:has(.cajon.abierto) .wa-flotante,body
   <div class="items" id="carritoItems"></div>
   <div class="cajon-pie" id="carritoPie">
     <div class="promo-set" id="carritoPromo" hidden></div>
-    <label class="regalo-op"><input type="checkbox" id="esRegalo"><span>Es para regalar<small>Sumamos una tarjeta con tu mensaje y el paquete va sin precios.</small></span></label>
-    <div class="regalo-msj" id="regaloMsj" hidden><label class="sr" for="regaloMensaje">Mensaje para quien recibe el regalo</label><textarea id="regaloMensaje" rows="2" maxlength="300" placeholder="Escribe tu mensaje"></textarea></div>
     <div class="cajon-cierre">
     <div class="total set-linea" id="setLinea" hidden><span>Set Biblia + Journal</span><span></span></div>
     <div class="total"><span>Total</span><span id="carritoTotal"></span></div>
@@ -2869,7 +2867,7 @@ function compraFicha(p){
   if(agotado(p)) return `<div class="fb-compra"><div class="espera">${esperaHTML(p)}</div></div>`;
   if(VENTA === "cerrada") return `<div class="fb-compra">${MUY_PRONTO}</div>`;
   const etq = esc(nombreLargo(p));
-  return `<div class="fb-compra"><button class="boton lleno agregar" type="button" id="fbAgregar" data-agregar="${esc(p.id)}" data-slug="${esc(p.slug)}" data-texto="Agregar al carrito" aria-label="Agregar ${etq} al carrito">Agregar al carrito</button><button class="regalar" type="button" data-regalar="${esc(p.id)}" aria-label="Regalar ${etq}">Regalar</button></div>`;
+  return `<div class="fb-compra"><button class="boton lleno agregar" type="button" id="fbAgregar" data-agregar="${esc(p.id)}" data-slug="${esc(p.slug)}" data-texto="Agregar al carrito" aria-label="Agregar ${etq} al carrito">Agregar al carrito</button></div>`;
 }
 /* «Sumale el journal…» solo si «Armá tu set» está a la venta */
 const setVisible = () => CATALOGO && PRECIO_SET > 0 && !$("#setArmador").hidden;
@@ -3370,10 +3368,6 @@ const carritoTienda = (() => {
     const ahorro = conPrecios ? ahorroSet(ls) : 0, linea = $("#setLinea");
     linea.hidden = !ahorro;
     if(ahorro) linea.lastElementChild.textContent = "−" + fmt(ahorro);
-    const esRegalo = !!leer("eden-regalo", false), caja = $("#regaloMensaje");
-    $("#esRegalo").checked = esRegalo;
-    $("#regaloMsj").hidden = !esRegalo;
-    if(document.activeElement !== caja) caja.value = leer("eden-regalo-mensaje", "");
     $("#carritoTotal").textContent = conPrecios ? fmt(ls.reduce((a,x) => a + precioDe(x) * x.cant, 0) - ahorro) : "Por confirmar";
     pedir.disabled = !conPrecios;
     msg.textContent = conPrecios ? aviso
@@ -3438,8 +3432,6 @@ const carritoTienda = (() => {
       if(!falta){ a.textContent = "Agregada"; a.classList.add("hecho"); setTimeout(() => { a.textContent = a.dataset.texto || "Agregar"; a.classList.remove("hecho"); }, 1600); }
       abrir(falta); return;
     }
-    const r = e.target.closest("[data-regalar]");
-    if(r){ const falta = agregar(r.dataset.regalar); if(!falta) guardar("eden-regalo", true); abrir(falta); }
   });
   lista.addEventListener("click", e => {
     const preguntar = id => { porQuitar = id; pintar(); lista.querySelector("[data-quitar-no]")?.focus(); };
@@ -3454,13 +3446,9 @@ const carritoTienda = (() => {
     const q = e.target.closest("[data-quitar]"); if(q){ preguntar(q.dataset.quitar); return; }
     if(e.target.closest("[data-cerrar-carrito]")) cerrar(false);
   });
-  $("#esRegalo").addEventListener("change", e => {
-    guardar("eden-regalo", e.target.checked);
-    $("#regaloMsj").hidden = !e.target.checked;
-    // La barra del total queda pegada abajo: se centra el campo para que no lo tape
-    if(e.target.checked){ const caja = $("#regaloMensaje"); caja.focus({ preventScroll:true }); caja.scrollIntoView({ block:"center" }); }
-  });
-  $("#regaloMensaje").addEventListener("input", e => guardar("eden-regalo-mensaje", e.target.value));
+  // «Es para regalar» (tarjeta con mensaje) quedó sacado por ahora: no hacemos tarjetas personalizadas.
+  // Se borra lo que haya quedado marcado de antes, así el checkout no lo arrastra.
+  try { localStorage.removeItem("eden-regalo"); localStorage.removeItem("eden-regalo-mensaje"); } catch {}
   /* Escape con la pregunta abierta: cierra la pregunta, no el carrito */
   addEventListener("keydown", e => {
     if(e.key !== "Escape" || !porQuitar || !cajon.classList.contains("abierto")) return;
