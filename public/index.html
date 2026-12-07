@@ -1184,6 +1184,18 @@ button.cj-nota:hover .cj-nota-abrir{transform:translateX(4px)}
 .set-tonos{display:flex;align-items:center;gap:.1rem;margin:.7rem 0 0;flex-wrap:wrap}
 .set-tonos-etq{font-family:var(--maquina);font-size:.62rem;letter-spacing:.12em;text-transform:uppercase;margin-right:.4rem;opacity:.85}
 .set-tonos-etq b{font-weight:400}
+/* Hojas de los journals (rayado / liso): dos opciones chicas debajo de los colores */
+.hojas{display:flex;align-items:center;gap:.35rem;margin:.1rem 0 .55rem;flex-wrap:wrap}
+.hojas-etq{font-family:var(--maquina);font-size:.6rem;letter-spacing:.12em;text-transform:uppercase;color:var(--texto-suave);margin-right:.15rem}
+.hoja-op{all:unset;box-sizing:border-box;cursor:pointer;min-height:30px;padding:.2rem .7rem .25rem;border:1px solid var(--linea);border-radius:999px;font-size:.9rem;line-height:1.2;color:var(--tinta);display:inline-flex;align-items:center;transition:border-color .25s,background .25s,color .25s}
+.hoja-op:hover{border-color:var(--oro)}
+.hoja-op[aria-checked="true"]{background:var(--tinta);border-color:var(--tinta);color:var(--papel)}
+.hoja-op:focus-visible{outline:2px solid var(--oro);outline-offset:2px}
+.hoja-op.sin-stock,.hojas .set-op.sin-stock{opacity:.55}
+.set-hojas{margin:.6rem 0 0}
+.set-hojas .hojas-etq,.promo-hojas .hojas-etq{color:inherit;opacity:.85}
+.promo-hojas{margin:.1rem 0 .2rem}
+@media (max-width:640px){.hoja-op{min-height:36px;padding:.3rem .85rem .35rem}}
 .siembra .tono[aria-checked="true"]::before{box-shadow:0 0 0 2px currentColor}
 
 /* Por qué Edén: foto más grande y la nota pegada sobre la foto */
@@ -2533,9 +2545,29 @@ function varDe(p, c){
 }
 const hexDe = v => { const c = COLOR[v && v.color]; return c && HEX.test(c.hex) ? c.hex : NEUTRO; };
 const palabraDe = t => t === "biblia" ? "Biblia" : t === "journal" ? "Journal" : "";
-/* "Origen (Verde)" para los mensajes; "Biblia Origen · Verde" como nombre completo */
-const conColor = v => v.colorNombre ? `${v.nombre} (${v.colorNombre})` : v.nombre;
-const nombreLargo = v => (v.tipo === "otro" ? v.nombre : `${palabraDe(v.tipo)} ${v.nombre}`) + (v.colorNombre ? ` · ${v.colorNombre}` : "");
+/* Hojas de los journals (rayado / liso): cada una es una variante propia del back office, como cada color */
+const HOJAS = { rayado:"Rayado", liso:"Liso" }, ORDEN_HOJAS = ["rayado", "liso"];
+const hojaDe = v => (v && HOJAS[v.hoja]) ? v.hoja : "";
+const hojaNombre = v => HOJAS[hojaDe(v)] || "";
+/* Las hojas que tiene un grupo: con más de una, la tarjeta, el armador y el carrito muestran el selector */
+const hojasDe = p => { const vs = variantesDe(p); return ORDEN_HOJAS.filter(h => vs.some(v => hojaDe(v) === h)); };
+/* Los colores que se muestran son los de la hoja elegida (si no, cada color saldría dos veces) */
+const mismaHoja = (vs, v) => vs.filter(x => hojaDe(x) === hojaDe(v));
+/* La variante con otras hojas: el mismo color si se puede, y que cumpla `sirve` si se pide */
+function conHoja(v, h, sirve = () => true){
+  const vs = variantesDe(v).filter(x => hojaDe(x) === h);
+  return vs.find(x => x.color === v.color && sirve(x)) || vs.find(sirve) || vs.find(x => x.color === v.color) || vs[0] || null;
+}
+/* Selector de hojas (vacío si el grupo tiene una sola). `attr`: data-… que lleva cada botón; `ok`: si esa hoja se puede comprar */
+/* En el armador y en el carrito los botones son los mismos de elegir diseño (set-op), así se ven igual en cada fondo */
+function hojasHTML(v, attr, clase = "", ok = () => true, boton = "hoja-op"){
+  const hs = hojasDe(v); if(hs.length < 2) return "";
+  return `<div class="hojas ${clase}" role="radiogroup" aria-label="Hojas del journal"><span class="hojas-etq">Hojas</span>${hs.map(h =>
+    `<button type="button" class="${boton}${ok(h) ? "" : " sin-stock"}" role="radio" ${attr}="${h}" aria-checked="${hojaDe(v) === h}">${HOJAS[h]}</button>`).join("")}</div>`;
+}
+/* "Origen (Verde)" para los mensajes; "Biblia Origen · Verde" como nombre completo (los journals, con sus hojas) */
+const conColor = v => { const d = [v.colorNombre, hojaNombre(v)].filter(Boolean).join(", "); return d ? `${v.nombre} (${d})` : v.nombre; };
+const nombreLargo = v => (v.tipo === "otro" ? v.nombre : `${palabraDe(v.tipo)} ${v.nombre}`) + (v.colorNombre ? ` · ${v.colorNombre}` : "") + (hojaNombre(v) ? ` · ${hojaNombre(v)}` : "");
 /* Colores: los del back office en su orden (Ajustes). Sin catálogo, o si el servidor todavía no los manda, los de Mich */
 function ponerColores(lista){
   COLORES.splice(0, COLORES.length, ...lista);
@@ -2602,16 +2634,18 @@ function armarModelo(c){
     if(!x || !x.slug) return;
     const color = x.color ? String(x.color) : "";
     let clave = `${x.tipo}|${normal(x.diseno)}|${x.categoria ? x.categoria.slug : ""}`;
-    // El mismo color dos veces en un diseño: el segundo va en su propia tarjeta
-    if(grupos.has(clave) && grupos.get(clave).some(y => (y.color ? String(y.color) : "") === color)) clave += "|" + x.slug;
+    // El mismo color (y las mismas hojas) dos veces en un diseño: el segundo va en su propia tarjeta
+    if(grupos.has(clave) && grupos.get(clave).some(y => (y.color ? String(y.color) : "") === color && hojaDe(y) === hojaDe(x))) clave += "|" + x.slug;
     if(!grupos.has(clave)) grupos.set(clave, []);
     grupos.get(clave).push(x);
   });
   const resultado = [];
   for(const lista of grupos.values()){
     const x0 = lista[0];
-    // Nombre del diseño: el del back office sin "Biblia "/"Journal " ni " · <color>"
-    let nombre = sinTipo(x0.nombre); const i = nombre.lastIndexOf(" · ");
+    // Nombre del diseño: el del back office sin "Biblia "/"Journal " ni " · <color>" (ni " · <hojas>")
+    let nombre = sinTipo(x0.nombre);
+    if(hojaDe(x0) && normal(nombre).endsWith(" · " + normal(HOJAS[x0.hoja]))) nombre = nombre.slice(0, nombre.lastIndexOf(" · ")).trim();
+    const i = nombre.lastIndexOf(" · ");
     if(i > 0 && (x0.color || COLORES.some(k => normal(k.nombre) === normal(nombre.slice(i + 3))))) nombre = nombre.slice(0, i).trim();
     nombre = nombre || x0.diseno || x0.slug;
     const m = (x0.tipo === "biblia" || x0.tipo === "journal") ? MICH.find(q => q.tipo === x0.tipo && !usados.has(q.id) &&
@@ -2621,11 +2655,11 @@ function armarModelo(c){
     if(m) usados.add(m.id);
     const g = { ...(m || {}), id: m ? m.id : "n-" + x0.slug, tipo: x0.tipo, nombre, diseno: x0.diseno, categoria: x0.categoria || null, variantes: [] };
     delete g.imagen;
-    lista.sort((a,b) => orden(a.color ? String(a.color) : "") - orden(b.color ? String(b.color) : ""));
+    lista.sort((a,b) => orden(a.color ? String(a.color) : "") - orden(b.color ? String(b.color) : "") || ORDEN_HOJAS.indexOf(hojaDe(a)) - ORDEN_HOJAS.indexOf(hojaDe(b)));
     g.variantes = lista.map(x => {
       const color = x.color ? String(x.color) : "";
       const v = { id:"v-" + x.slug, base:g.id, tipo:x.tipo, nombre, largo:x.nombre, diseno:x.diseno, categoria:x.categoria || null,
-        color, colorNombre: color ? COLOR[color].nombre : "", slug:x.slug,
+        color, colorNombre: color ? COLOR[color].nombre : "", hoja: hojaDe(x), slug:x.slug,
         precio: Math.max(0, Number(x.precio) || 0), precio_anterior: Number(x.precio_anterior) || null,
         stock: Math.max(0, Math.floor(Number(x.stock) || 0)), activo: x.activo !== false, etiqueta: x.etiqueta || "",
         // Foto: la del back office; si no hay, la de Mich para ese diseño y color; si no, «Foto en camino»
@@ -2637,6 +2671,13 @@ function armarModelo(c){
       if("frase" in x) v.catFrase = x.frase || "";
       if("medidas" in x) v.catMedidas = x.medidas || "";
       return v;
+    });
+    // Journals: si unas hojas no tienen foto propia, usan la del mismo color con las otras (la tapa es igual)
+    g.variantes.forEach(v => {
+      if(v.imagen || !hojaDe(v)) return;
+      const gemela = g.variantes.find(x => x !== v && x.color === v.color && x.imagen); if(!gemela) return;
+      v.imagen = gemela.imagen;
+      if(!v.galeria || !v.galeria.length) v.galeria = gemela.galeria;
     });
     resultado.push(g);
   }
@@ -2724,7 +2765,7 @@ const MUY_PRONTO = `<p class="agotado-txt">Muy pronto</p>`;
 /* Agotado: "Avisame cuando vuelva" abre un mini formulario (lista de espera del back office) */
 const esperaHTML = v => `<p class="agotado-txt">Agotado</p>${!v.slug ? "" : leer("eden-espera", []).includes(v.slug) ? `<p class="espera-ok">Te avisamos por mail apenas vuelva.</p>` : `<button class="regalar" type="button" data-espera="${esc(v.id)}" aria-label="Avisame cuando vuelva ${esc(nombreLargo(v))}">Avisame cuando vuelva</button>`}`;
 const conPrecio = v => CATALOGO && !!v.slug && v.precio > 0;
-const altDe = v => `${palabraDe(v.tipo)} ${v.nombre}`.trim() + (v.colorNombre ? `, color ${v.colorNombre}` : "");
+const altDe = v => `${palabraDe(v.tipo)} ${v.nombre}`.trim() + (v.colorNombre ? `, color ${v.colorNombre}` : "") + (hojaDe(v) ? `, hojas ${hojaNombre(v).toLowerCase()}` : "");
 const conTonos = g => g.variantes.length > 1 || !!(g.variantes[0] && g.variantes[0].color);
 const nombreTono = v => v.colorNombre || "Sin color";
 /* Lo de abajo de la tarjeta, para la variante elegida: precio, oferta, "Quedan N" y Agregar; o Agotado / Muy pronto */
@@ -2745,9 +2786,7 @@ function piezaInterior(p){
   const imgs = vs.map(v => { const src = esc(fotoDe(v)), luego = DIFERIR_COLORES && v !== ini;
     return `<img class="${v === ini ? "ve" : ""}" src="${luego ? FOTO_VACIA : src}"${luego ? ` data-src="${src}"` : ""} alt="${v === ini ? esc(altDe(v)) : ""}" data-tono-img="${esc(v.id)}" loading="lazy">`; }).join("");
   const ciclo = `<span class="ciclo">${imgs}<span class="distintivo"${CATALOGO && ini.etiqueta ? "" : " hidden"}>${esc(CATALOGO ? ini.etiqueta : "")}</span>${cartelQuedan(textoQuedan(ini))}</span>`;
-  const tonos = conTonos(g) ? `<div class="tonos" role="group" aria-label="Colores de ${esc(palabra)} ${nom}">${vs.map(v => {
-    const sin = CATALOGO && agotado(v);
-    return `<button type="button" class="tono${sin ? " sin-stock" : ""}" data-tono="${esc(v.id)}" data-slug="${esc(v.slug || "")}" style="--c:${hexDe(v)}" aria-pressed="${v === ini}" aria-label="${esc(nombreTono(v))}${sin ? ", agotado" : ""}" title="${esc(nombreTono(v))}${sin ? " · agotado" : ""}"></button>`; }).join("")}<span class="tono-nombre" aria-live="polite">${esc(ini.colorNombre)}</span></div>` : "";
+  const tonos = tonosTarjeta(g, ini) + hojasTarjeta(ini);
   // Las Biblias abren su ficha al tocar la foto o el nombre
   const enlace = g.tipo === "biblia" ? `#biblia/${esc(slugDe(g))}` : "";
   return (enlace
@@ -2755,6 +2794,15 @@ function piezaInterior(p){
     : `${ciclo}<p class="verbo">${nom}</p>`) + tonos + `
     <div class="pie" data-v="${esc(ini.id)}">${pieDe(ini)}</div>`;
 }
+/* Colores de la tarjeta: los de las hojas que se están viendo (los journals tienen rayado y liso) */
+function tonosTarjeta(g, ini){
+  if(!conTonos(g)) return "";
+  const palabra = palabraDe(g.tipo), nom = esc(g.nombre);
+  return `<div class="tonos" role="group" aria-label="Colores de ${esc(palabra)} ${nom}">${mismaHoja(g.variantes, ini).map(v => {
+    const sin = CATALOGO && agotado(v);
+    return `<button type="button" class="tono${sin ? " sin-stock" : ""}" data-tono="${esc(v.id)}" data-slug="${esc(v.slug || "")}" style="--c:${hexDe(v)}" aria-pressed="${v === ini}" aria-label="${esc(nombreTono(v))}${sin ? ", agotado" : ""}" title="${esc(nombreTono(v))}${sin ? " · agotado" : ""}"></button>`; }).join("")}<span class="tono-nombre" aria-live="polite">${esc(ini.colorNombre)}</span></div>`;
+}
+const hojasTarjeta = v => hojasHTML(v, "data-hoja-tarjeta", "", h => !CATALOGO || variantesDe(v).some(x => hojaDe(x) === h && !agotado(x)));
 /* vista = true: solo vista previa al pasar el mouse (foto, tono y nombre); el precio y el botón no cambian,
    así la fila no salta cuando un color está agotado. El clic en un tono sí cambia todo. */
 function mostrarTono(art, vid, vista = false){
@@ -2776,6 +2824,17 @@ function mostrarTono(art, vid, vista = false){
   art.querySelectorAll("[data-ficha]").forEach(a => a.dataset.ficha = vid);
 }
 document.addEventListener("click", e => {
+  const b = e.target.closest("[data-hoja-tarjeta]"); if(!b) return;
+  const art = b.closest("[data-base]"), g = art && PROD[art.dataset.base]; if(!g || !g.variantes) return;
+  const actual = PROD[art.dataset.tono] || primerVar(g), v = conHoja(actual, b.dataset.hojaTarjeta, x => !agotado(x));
+  if(!v || hojaDe(v) === hojaDe(actual)) return;
+  const viejos = art.querySelector(".tonos"), hojas = art.querySelector(".hojas");
+  if(viejos) viejos.outerHTML = tonosTarjeta(g, v);
+  if(hojas) hojas.outerHTML = hojasTarjeta(v);
+  art.dataset.fijo = "1"; art.dataset.tonoAntes = v.id; mostrarTono(art, v.id);
+  const elegido = art.querySelector(`[data-hoja-tarjeta="${CSS.escape(hojaDe(v))}"]`); if(elegido) elegido.focus();
+});
+document.addEventListener("click", e => {
   const t = e.target.closest("[data-tono]"); if(!t) return;
   const art = t.closest("[data-base]"); if(!art) return;
   art.dataset.fijo = "1"; art.dataset.tonoAntes = t.dataset.tono; mostrarTono(art, t.dataset.tono);
@@ -2784,7 +2843,7 @@ document.addEventListener("click", e => {
    Si ya elegiste un color, la foto se queda en ese y al tocarla abre su ficha en ese color. */
 (() => {
   const reducido = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const reales = a => { const g = PROD[a.dataset.base]; return g && g.variantes ? g.variantes.filter(fotoReal).map(v => v.id) : []; };
+  const reales = a => { const g = PROD[a.dataset.base]; return g && g.variantes ? mismaHoja(g.variantes, PROD[a.dataset.tono] || primerVar(g)).filter(fotoReal).map(v => v.id) : []; };
   const siguiente = a => { const r = reales(a); if(r.length < 2) return; mostrarTono(a, r[(r.indexOf(a.dataset.tono) + 1) % r.length], true); };
   let timer = null, activa = null;
   document.addEventListener("mouseover", e => {
@@ -3288,7 +3347,7 @@ const carritoTienda = (() => {
   /* Promo del Set (diseño de Mich): si hay una Biblia sin journal, ofrece sumarle uno (en el mismo color si lo hay)
      y muestra cuánto suma de verdad, con el descuento del Set ya aplicado. */
   const promo = $("#carritoPromo");
-  let promoJournal = null;
+  let promoJournal = null, promoHoja = "";
   function pintarPromo(ls, conPrecios){
     const items = ls.filter(x => x.p), cuenta = t => items.filter(x => x.p.tipo === t).reduce((a,x) => a + x.cant, 0);
     const ocultar = () => { promo.hidden = true; promo.innerHTML = ""; };
@@ -3301,19 +3360,29 @@ const carritoTienda = (() => {
     };
     const sirve = v => disponible(v) && !sinLugar(v.id, 1) && extraDe(v) < v.precio;
     // Un botón por diseño de journal; de cada uno, el color de la Biblia si se puede, si no el primero que haya
-    const opciones = visibles("journal").map(g => g.variantes.find(v => v.color && v.color === b.color && sirve(v)) || g.variantes.find(sirve)).filter(Boolean);
+    // Con hojas elegidas (rayado / liso), primero esas
+    const pref = v => !promoHoja || hojaDe(v) === promoHoja;
+    const opciones = visibles("journal").map(g => g.variantes.find(v => v.color && v.color === b.color && pref(v) && sirve(v)) || g.variantes.find(v => pref(v) && sirve(v))
+      || g.variantes.find(v => v.color && v.color === b.color && sirve(v)) || g.variantes.find(sirve)).filter(Boolean);
     if(!opciones.length) return ocultar();
     if(!opciones.some(j => j.id === promoJournal)) promoJournal = (opciones.find(j => normal(j.nombre) === normal(b.nombre)) || opciones[0]).id;
     const j = PROD[promoJournal], extra = extraDe(j), mismo = j.color && j.color === b.color;
     promo.innerHTML = `<p class="promo-txt">Agrega el journal a tu pedido.</p>
       <p class="promo-ahorro">Al comprarlos juntos, ahorras <b>${fmt(j.precio - extra)}</b>.</p>
       ${opciones.length > 1 ? `<div class="promo-ops" role="radiogroup" aria-label="Elegí tu journal">${opciones.map(x => `<button type="button" class="set-op" role="radio" aria-checked="${x.id === promoJournal}" data-promo-j="${esc(x.id)}">${esc(x.nombre)}</button>`).join("")}</div>` : ""}
+      ${hojasHTML(j, "data-promo-hoja", "promo-ops promo-hojas", h => { const x = conHoja(j, h, sirve); return !!x && hojaDe(x) === h && sirve(x); }, "set-op")}
       <button type="button" class="boton promo-btn" data-promo-sumar>Sumar journal ${esc(conColor(j))} · ${fmt(extra)}</button>`;
     promo.hidden = false;
   }
   promo.addEventListener("click", e => {
     const op = e.target.closest("[data-promo-j]");
     if(op){ promoJournal = op.dataset.promoJ; pintar(); const elegido = promo.querySelector('[aria-checked="true"]'); if(elegido) elegido.focus(); return; }
+    const oh = e.target.closest("[data-promo-hoja]");
+    if(oh){
+      const v = conHoja(PROD[promoJournal], oh.dataset.promoHoja, x => disponible(x) && !sinLugar(x.id, 1));
+      if(v && hojaDe(v) === oh.dataset.promoHoja){ promoHoja = oh.dataset.promoHoja; promoJournal = v.id; }
+      pintar(); const elegida = promo.querySelector(`[data-promo-hoja="${CSS.escape(promoHoja)}"]`); if(elegida) elegida.focus(); return;
+    }
     if(e.target.closest("[data-promo-sumar]")){
       const falta = agregar(promoJournal);
       pintar(falta || "¡Listo! Sumamos el journal y quedó como set.");
@@ -3322,7 +3391,7 @@ const carritoTienda = (() => {
   });
   const tipoDe = x => x.set ? "Set · " + incluyeDe(x.set)
     : x.p.tipo === "otro" ? (x.p.categoria ? x.p.categoria.nombre : "") + (x.p.colorNombre ? " · " + x.p.colorNombre : "")
-    : palabraDe(x.p.tipo) + (x.p.colorNombre ? " · " + x.p.colorNombre : "");
+    : palabraDe(x.p.tipo) + (x.p.colorNombre ? " · " + x.p.colorNombre : "") + (hojaNombre(x.p) ? " · " + hojaNombre(x.p) : "");
   /* Antes de quitar un producto, la línea pregunta (pedido de Mich: que nadie lo borre por error) */
   let porQuitar = null;
   function pintar(aviso = ""){
@@ -3489,7 +3558,7 @@ setTimeout(sinCatalogo, 6000);
   btn.insertAdjacentHTML("afterend", `<p class="agotado-txt set-pronto" hidden>Muy pronto</p>`);
   const pronto = caja.querySelector(".set-pronto");
   $("#setBiblias").insertAdjacentHTML("afterend", `<div class="set-tonos" id="setTonosb" role="radiogroup" aria-label="Color de la Biblia"></div>`);
-  $("#setJournals").insertAdjacentHTML("afterend", `<div class="set-tonos" id="setTonosj" role="radiogroup" aria-label="Color del journal"></div>`);
+  $("#setJournals").insertAdjacentHTML("afterend", `<div class="set-tonos" id="setTonosj" role="radiogroup" aria-label="Color del journal"></div><div id="setHojasj"></div>`);
   /* La sección, su franja y «Armá tu set» en el menú y el pie se ven solo cuando hay Set (hasta tener el catálogo, no) */
   const mostrar = si => {
     caja.hidden = !si; if(siembra) siembra.hidden = !si;
@@ -3505,13 +3574,14 @@ setTimeout(sinCatalogo, 6000);
     el.innerHTML = grupos.map(g => `<button type="button" class="set-op" role="radio" data-set-${t}="${esc(g.id)}">${esc(g.nombre)}</button>`).join("");
   };
   const tonos = (v, t) => {
-    const el = $("#setTonos" + t), vs = PROD[v.base].variantes.filter(disponible);
+    const el = $("#setTonos" + t), vs = mismaHoja(PROD[v.base].variantes, v).filter(disponible);
     el.hidden = vs.length < 2 && !v.color;
     el.innerHTML = `<span class="set-tonos-etq">Color: <b>${esc(v.colorNombre || "Sin color")}</b></span>` + vs.map(x =>
       `<button type="button" class="tono" role="radio" data-set-${t}c="${esc(x.id)}" data-slug="${esc(x.slug)}" style="--c:${hexDe(x)}" aria-checked="${x === v}" aria-label="${esc(x.colorNombre || "Sin color")}" title="${esc(x.colorNombre || "Sin color")}"></button>`).join("");
   };
-  /* Al cambiar de diseño se queda en el mismo color si ese diseño lo tiene */
-  const elegir = (g, color) => g.variantes.find(v => v.color === color && disponible(v)) || g.variantes.find(v => disponible(v) && fotoReal(v)) || g.variantes.find(disponible);
+  /* Al cambiar de diseño se queda en el mismo color (y en las mismas hojas) si ese diseño lo tiene */
+  const elegir = (g, color, hoja = "") => (hoja && g.variantes.find(v => v.color === color && hojaDe(v) === hoja && disponible(v))) || g.variantes.find(v => v.color === color && disponible(v))
+    || (hoja && g.variantes.find(v => hojaDe(v) === hoja && disponible(v) && fotoReal(v))) || g.variantes.find(v => disponible(v) && fotoReal(v)) || g.variantes.find(disponible);
   const foto = (img, src) => {
     src = src || SIN_FOTO;
     if(img.getAttribute("src") === src) return;
@@ -3530,6 +3600,7 @@ setTimeout(sinCatalogo, 6000);
     caja.querySelectorAll("[data-set-j]").forEach(x => x.setAttribute("aria-checked", x.dataset.setJ === j.base));
     verElegidos();
     tonos(b, "b"); tonos(j, "j");
+    $("#setHojasj").innerHTML = hojasHTML(j, "data-set-jh", "set-opciones set-hojas", h => variantesDe(j).some(x => hojaDe(x) === h && disponible(x)), "set-op");
     foto($("#setFotoB"), fotoDe(b)); foto($("#setFotoJ"), fotoDe(j));
     $("#setNomB").textContent = nombreLargo(b); $("#setNomJ").textContent = nombreLargo(j);
     const separado = b.precio + j.precio, precio = Math.min(PRECIO_SET, separado), ahorro = separado - precio;
@@ -3556,7 +3627,9 @@ setTimeout(sinCatalogo, 6000);
     const ob = e.target.closest("[data-set-b]"), oj = e.target.closest("[data-set-j]");
     const cb = e.target.closest("[data-set-bc]"), cj = e.target.closest("[data-set-jc]");
     if(ob){ const g = PROD[ob.dataset.setB]; if(g) b = elegir(g, b.color) || b; pintar(); return; }
-    if(oj){ const g = PROD[oj.dataset.setJ]; if(g) j = elegir(g, j.color) || j; pintar(); return; }
+    if(oj){ const g = PROD[oj.dataset.setJ]; if(g) j = elegir(g, j.color, hojaDe(j)) || j; pintar(); return; }
+    const jh = e.target.closest("[data-set-jh]");
+    if(jh){ const v = conHoja(j, jh.dataset.setJh, disponible); if(disponible(v) && hojaDe(v) === jh.dataset.setJh) j = v; pintar(); const n = caja.querySelector(`[data-set-jh="${CSS.escape(hojaDe(j))}"]`); if(n) n.focus(); return; }
     // Los tonos se vuelven a dibujar: el foco sigue en el color elegido (flechas del teclado)
     const enfocar = sel => { const n = caja.querySelector(sel); if(n) n.focus(); };
     if(cb){ const v = PROD[cb.dataset.setBc]; if(disponible(v)) b = v; pintar(); enfocar(`[data-set-bc="${CSS.escape(b.id)}"]`); return; }

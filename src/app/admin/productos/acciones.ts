@@ -7,6 +7,7 @@ import { requireAdmin } from "@/lib/auth";
 import { CATEGORIA_NUEVA, type TipoProducto } from "@/lib/categorias";
 import { aPesos } from "@/lib/format";
 import { MAX_FOTO_BYTES, MAX_FOTOS_EXTRA, MIME_FOTO, tipoRealFoto, urlFotoPublica } from "@/lib/fotos";
+import { esHoja, nombreVariante } from "@/lib/hojas";
 
 /** Resultado con el id de lo que se creó (para ofrecer el paso siguiente, ej. cargar su primera tanda). */
 export type ResultadoAlta = (Resultado & { id?: string }) | null;
@@ -113,6 +114,7 @@ const nuevoProductoSchema = z.object({
   categoria_nueva: opcional(40, "El nombre de la categoría es muy largo"),
   diseno: opcional(40, "El diseño es muy largo"),
   color: opcional(30, "Color inválido"),
+  hoja: z.enum(["rayado", "liso"]).nullable(),
   precio: z.number().int().positive("Falta el precio"),
   precio_anterior: z.number().int().positive().nullable(),
   etiqueta: opcional(30, "La etiqueta puede tener hasta 30 letras"),
@@ -149,6 +151,7 @@ export async function crearProducto(_prev: ResultadoAlta, form: FormData): Promi
     categoria_nueva: texto(form, "categoria_nueva"),
     diseno: texto(form, "diseno"),
     color: texto(form, "color"),
+    hoja: esHoja(texto(form, "hoja")) ? texto(form, "hoja") : null,
     precio: aPesos(form.get("precio")) ?? 0,
     precio_anterior: aPesos(form.get("precio_anterior")),
     etiqueta: texto(form, "etiqueta"),
@@ -174,12 +177,15 @@ export async function crearProducto(_prev: ResultadoAlta, form: FormData): Promi
     if (!data) return fallo("Ese color no existe");
     color = data;
   }
-  const nombre = color ? `${d.nombre.split(" · ")[0]} · ${color.nombre}` : d.nombre;
+  // Las hojas (rayado / liso) solo aplican a los journals con color.
+  const hoja = destino.tipo === "journal" && color ? d.hoja : null;
+  const nombre = color ? nombreVariante(d.nombre.split(" · ")[0], color.nombre, hoja) : d.nombre;
 
-  // La web une cada producto con su par (Biblia ↔ Journal) y con sus fotos por tipo + diseño + color: no puede repetirse.
+  // La web une cada producto con su par (Biblia ↔ Journal) y con sus fotos por tipo + diseño + color (+ hojas): no puede repetirse.
   let repetidos = supabase.from("productos").select("nombre").eq("tipo", destino.tipo).ilike("diseno", diseno.replace(/[\\%_]/g, "\\$&"));
   if (destino.categoria) repetidos = repetidos.eq("categoria", destino.categoria);
   if (color) repetidos = repetidos.eq("color", color.id);
+  if (hoja) repetidos = repetidos.eq("hoja", hoja);
   const { data: mismos } = await repetidos;
   if (mismos?.length) return fallo(`Ya existe ${mismos[0].nombre} con el diseño ${diseno}`);
 
@@ -195,6 +201,7 @@ export async function crearProducto(_prev: ResultadoAlta, form: FormData): Promi
       nombre,
       tipo: destino.tipo,
       ...(color ? { color: color.id } : {}),
+      ...(hoja ? { hoja } : {}),
       ...(destino.categoria ? { categoria: destino.categoria } : {}),
       diseno,
       precio: d.precio,
@@ -236,10 +243,13 @@ export async function editarProducto(_prev: ResultadoAlta, form: FormData): Prom
   const { data: actual, error: e1 } = await supabase.from("productos").select("slug, foto_path").eq("id", d.id).single();
   if (e1 || !actual) return fallo("No encontramos el producto");
 
-  // Con color, el nombre termina siempre en su color: así se ve en pedidos, mails y etiquetas.
+  // Con color, el nombre termina siempre en su color (y en sus hojas): así se ve en pedidos, mails y etiquetas.
   const { data: variante } = await supabase.from("productos").select("color:colores(nombre)").eq("id", d.id).maybeSingle();
   const color = (variante?.color as unknown as { nombre: string } | null | undefined)?.nombre;
-  const nombre = color ? `${d.nombre.split(" · ")[0]} · ${color}` : d.nombre;
+  // Aparte: sin la migración 0019 no hay hojas.
+  const { data: conHoja } = await supabase.from("productos").select("hoja").eq("id", d.id).maybeSingle();
+  const hoja = esHoja(conHoja?.hoja) ? conHoja.hoja : null;
+  const nombre = color ? nombreVariante(d.nombre.split(" · ")[0], color, hoja) : d.nombre;
 
   const foto = await subirFoto(supabase, form, "productos", actual.slug);
   if ("error" in foto) return fallo(foto.error as string);

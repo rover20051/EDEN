@@ -10,6 +10,7 @@ import { CATEGORIA_NUEVA, nombreTipo, type Categoria, type TipoProducto } from "
 import { agregarFotoExtra, crearProducto, editarProducto, moverFotoExtra, quitarFotoExtra } from "./acciones";
 import { area, ayuda, campo, campoNum, miles, numero, rotulo } from "./estilo";
 import { CampoFoto, GaleriaExtra } from "./foto";
+import { HOJAS } from "@/lib/hojas";
 
 export type ProductoEditable = {
   id: string;
@@ -118,10 +119,13 @@ export function NuevoProducto({
   categorias,
   puedeCrearCategoria,
   colores,
+  conHojas = false,
 }: {
   categorias: Categoria[];
   puedeCrearCategoria: boolean;
   colores: { id: string; nombre: string }[];
+  /** Journals: rayado o liso (con la migración 0019). */
+  conHojas?: boolean;
 }) {
   const [categoria, setCategoria] = useState("biblia");
   const esParDelSet = categoria === "biblia" || categoria === "journal";
@@ -225,6 +229,21 @@ export function NuevoProducto({
                         {colores.map((c) => (
                           <option key={c.id} value={c.id}>
                             {c.nombre}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  )}
+                  {categoria === "journal" && conHojas && colores.length > 0 && (
+                    <label className="flex flex-col gap-0.5">
+                      <span className={rotulo}>Hojas</span>
+                      <select name="hoja" required defaultValue="" className={campo}>
+                        <option value="" disabled>
+                          Rayado o liso
+                        </option>
+                        {Object.entries(HOJAS).map(([k, v]) => (
+                          <option key={k} value={k}>
+                            {v}
                           </option>
                         ))}
                       </select>

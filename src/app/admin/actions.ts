@@ -360,7 +360,9 @@ export async function guardarColor(_prev: Resultado | null, form: FormData): Pro
   if (error) return fallo(error.message);
   const { data: productos } = await supabase.from("productos").select("id, nombre").eq("color", id);
   for (const p of productos ?? []) {
-    await supabase.from("productos").update({ nombre: `${p.nombre.split(" · ")[0]} · ${nombre}` }).eq("id", p.id);
+    // "Journal Anaj · Marrón · Liso": cambia solo el color, lo de después (las hojas) queda.
+    const [base, , ...resto] = p.nombre.split(" · ");
+    await supabase.from("productos").update({ nombre: [base, nombre, ...resto].join(" · ") }).eq("id", p.id);
   }
   revalidatePath("/admin", "layout");
   return ok("Guardado");
