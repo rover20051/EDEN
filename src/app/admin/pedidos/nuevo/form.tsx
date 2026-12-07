@@ -36,7 +36,7 @@ type Canal = NuevoPedido["canal"];
 type Medio = NuevoPedido["medio_pago"];
 type Modo = "venta" | "salida";
 type Moneda = "ARS" | "USD";
-/** Precio especial de una línea: lo que se escribió, en pesos o en dólares por unidad. */
+/** Precio especial de una línea: lo que se escribió por unidad, en pesos o (con «Cobrar en US$») en dólares. */
 type Especial = { moneda: Moneda; valor: string };
 
 /** "45", "45,5" o "1.250" → número (acepta coma decimal). */
@@ -59,8 +59,11 @@ const MOTIVOS: [MotivoSalida, string][] = Object.entries(MOTIVOS_SALIDA) as [Mot
 const QUIENES: [QuienSalida, string][] = Object.entries(QUIEN_SALIDA) as [QuienSalida, string][];
 
 const etiquetaChica = "font-label-sm text-[10px] uppercase tracking-wider text-outline";
-const campoPanel = "w-full rounded-full bg-surface-container-lowest px-3 py-1.5 font-body-sm text-body-sm text-primary shadow-xs focus:outline-none focus:ring-1 focus:ring-secondary";
-const campoChico = "rounded-lg bg-surface-container-lowest px-2.5 py-1 font-body-sm text-xs text-primary shadow-xs focus:outline-none focus:ring-1 focus:ring-secondary";
+// En el celu los campos van a 16px (con menos, el iPhone hace zoom al tocarlos) y los botones son más grandes para el dedo.
+const campoPanel =
+  "w-full rounded-full bg-surface-container-lowest px-3 py-2 font-body-sm text-base text-primary shadow-xs focus:outline-none focus:ring-1 focus:ring-secondary md:py-1.5 md:text-body-sm";
+const campoChico =
+  "rounded-lg bg-surface-container-lowest px-2.5 py-1.5 font-body-sm text-base text-primary shadow-xs focus:outline-none focus:ring-1 focus:ring-secondary md:py-1 md:text-xs";
 
 function Pildoras<T extends string>({ opciones, valor, onChange, etiqueta }: { opciones: [T, string][]; valor: T | ""; onChange: (v: T) => void; etiqueta: string }) {
   return (
@@ -72,7 +75,7 @@ function Pildoras<T extends string>({ opciones, valor, onChange, etiqueta }: { o
           role="radio"
           aria-checked={valor === k}
           onClick={() => onChange(k)}
-          className={`rounded-full px-2.5 py-0.5 font-label-sm text-[11px] transition-colors ${
+          className={`rounded-full px-3 py-1.5 font-label-sm text-[13px] transition-colors md:px-2.5 md:py-0.5 md:text-[11px] ${
             valor === k ? "bg-primary font-bold text-on-primary shadow-xs" : "bg-surface-container text-outline hover:text-primary"
           }`}
         >
@@ -91,17 +94,17 @@ function Contador({ valor, max, nombre, onCambiar }: { valor: number; max: numbe
         aria-label={`Restar ${nombre}`}
         disabled={valor === 0}
         onClick={() => onCambiar(-1)}
-        className={`flex h-6 w-6 items-center justify-center rounded-full font-code-num text-xs transition-colors hover:bg-surface-dim ${valor > 0 ? "text-primary" : "text-outline"}`}
+        className={`flex h-9 w-9 items-center justify-center rounded-full font-code-num text-base transition-colors hover:bg-surface-dim md:h-6 md:w-6 md:text-xs ${valor > 0 ? "text-primary" : "text-outline"}`}
       >
         −
       </button>
-      <span className={`w-4 text-center font-code-num text-xs ${valor > 0 ? "text-primary" : "text-outline"}`}>{valor}</span>
+      <span className={`w-5 text-center font-code-num text-sm md:w-4 md:text-xs ${valor > 0 ? "text-primary" : "text-outline"}`}>{valor}</span>
       <button
         type="button"
         aria-label={`Sumar ${nombre}`}
         disabled={valor >= max}
         onClick={() => onCambiar(1)}
-        className="flex h-6 w-6 items-center justify-center rounded-full bg-primary font-code-num text-xs text-on-primary transition-colors hover:bg-primary-container disabled:opacity-30"
+        className="flex h-9 w-9 items-center justify-center rounded-full bg-primary font-code-num text-base text-on-primary transition-colors hover:bg-primary-container disabled:opacity-30 md:h-6 md:w-6 md:text-xs"
       >
         +
       </button>
@@ -163,6 +166,9 @@ export function FormNuevoPedido({
   const [cupon, setCupon] = useState("");
   const [descuentoManual, setDescuentoManual] = useState("");
   const [especiales, setEspeciales] = useState<Record<string, Especial>>({});
+  /** «Cobrar en»: en dólares, cada pieza lleva su precio en US$ y un solo tipo de cambio para todo el pedido. */
+  const [moneda, setMoneda] = useState<Moneda>("ARS");
+  const [preciosUsd, setPreciosUsd] = useState<Record<string, string>>({});
   const [tipoCambio, setTipoCambio] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pendiente, iniciar] = useTransition();
@@ -178,6 +184,8 @@ export function FormNuevoPedido({
     setCupon("");
     setDescuentoManual("");
     setEspeciales({});
+    setMoneda("ARS");
+    setPreciosUsd({});
     setTipoCambio("");
     setError(null);
     formRef.current?.reset();
@@ -205,18 +213,24 @@ export function FormNuevoPedido({
   const nombresPack = (k: PackVenta) =>
     k.items.map((i) => `${i.cantidad > 1 ? `${i.cantidad}× ` : ""}${porId.get(i.producto_id)?.nombre ?? "?"}`).join(" + ");
 
-  // ── Precio especial (solo venta manual): por unidad, en pesos o en dólares con el tipo de cambio del día ──
+  // ── Precio especial (solo venta manual). En pesos: opcional, por línea. En dólares («Cobrar en US$»): cada pieza
+  // lleva su precio en US$ y se pasa a pesos con un solo tipo de cambio (la base guarda los dos).
   const tc = numero(tipoCambio);
-  const especialDe = (p: ProductoVenta) => (salida ? undefined : especiales[p.id]);
-  /** Precio por unidad que se cobra: el especial si está completo, si no el de la web. */
+  const enUsd = !salida && moneda === "USD";
+  const especialDe = (p: ProductoVenta): Especial | undefined =>
+    salida ? undefined : enUsd ? { moneda: "USD", valor: preciosUsd[p.id] ?? "" } : especiales[p.id];
+  /** Precio por unidad en pesos que se cobra con precio especial (null si falta completarlo). */
   const precioEspecial = (p: ProductoVenta) => {
     const e = especialDe(p);
     if (!e) return null;
     const v = e.moneda === "USD" ? Math.round(numero(e.valor) * tc) : Math.round(numero(e.valor));
     return v > 0 ? v : null;
   };
-  const precioDe = (p: ProductoVenta) => precioEspecial(p) ?? p.precio;
-  const hayUSD = elegidos.some((p) => especialDe(p)?.moneda === "USD");
+  // En dólares, lo que todavía no tiene precio no suma (abajo se avisa qué falta).
+  const precioDe = (p: ProductoVenta) => precioEspecial(p) ?? (enUsd ? 0 : p.precio);
+  const usdDe = (p: ProductoVenta) => numero(preciosUsd[p.id] ?? "");
+  const faltanUsd = enUsd ? elegidos.filter((p) => !(usdDe(p) > 0)) : [];
+  const totalUsd = enUsd ? elegidos.reduce((s, p) => s + cantidades[p.id] * usdDe(p), 0) : 0;
   const alternarEspecial = (id: string) =>
     setEspeciales((e) => {
       const n = { ...e };
@@ -267,14 +281,18 @@ export function FormNuevoPedido({
       setError(`El cupón ${codigo} no aplica: ${evaluado.aviso.toLowerCase()}`);
       return;
     }
+    if (enUsd && !(tc > 0)) {
+      setError("Poné el tipo de cambio para pasar los dólares a pesos");
+      return;
+    }
+    if (enUsd && faltanUsd.length) {
+      setError(`Falta el precio en US$ de ${faltanUsd[0].nombre}`);
+      return;
+    }
     if (!salida) {
       const incompleto = elegidos.find((p) => especialDe(p) && !precioEspecial(p));
       if (incompleto) {
-        setError(
-          especialDe(incompleto)?.moneda === "USD" && !(tc > 0)
-            ? "Poné el tipo de cambio para pasar los dólares a pesos"
-            : `Falta el precio especial de ${incompleto.nombre}`,
-        );
+        setError(`Falta el precio especial de ${incompleto.nombre}`);
         return;
       }
     }
@@ -476,7 +494,7 @@ export function FormNuevoPedido({
                     aria-label="Código de país"
                     defaultValue={PAIS_POR_DEFECTO}
                     onChange={(e) => setVistaWa(normalizarWhatsApp((e.currentTarget.form?.elements.namedItem("whatsapp") as HTMLInputElement | null)?.value, e.currentTarget.value))}
-                    className="mr-1.5 shrink-0 cursor-pointer bg-transparent font-code-num text-xs text-outline focus:outline-none"
+                    className="mr-1.5 shrink-0 cursor-pointer bg-transparent font-code-num text-base text-outline focus:outline-none md:text-xs"
                   >
                     {PAISES.map((p) => (
                       <option key={p.codigo} value={p.codigo}>
@@ -490,7 +508,7 @@ export function FormNuevoPedido({
                     autoComplete="off"
                     placeholder="11 2345 6789"
                     onChange={(e) => setVistaWa(normalizarWhatsApp(e.currentTarget.value, (e.currentTarget.form?.elements.namedItem("whatsapp_pais") as HTMLSelectElement | null)?.value))}
-                    className="w-full min-w-0 bg-transparent font-code-num text-xs text-primary focus:outline-none"
+                    className="w-full min-w-0 bg-transparent font-code-num text-base text-primary focus:outline-none md:text-xs"
                   />
                 </span>
                 <span className="px-3 font-label-sm text-[10px] tracking-wider text-outline" aria-live="polite">
@@ -530,7 +548,7 @@ export function FormNuevoPedido({
                         list="cupones-activos"
                         autoComplete="off"
                         placeholder="Ej. BIENVENIDA10"
-                        className="w-full bg-transparent font-code-num text-xs uppercase text-primary focus:outline-none"
+                        className="w-full bg-transparent font-code-num text-base uppercase text-primary focus:outline-none md:text-xs"
                       />
                     </span>
                     {codigo && (
@@ -620,91 +638,149 @@ export function FormNuevoPedido({
             </details>
           </div>
 
-          <div className="mt-0.5 flex flex-col gap-1.5 rounded-lg bg-surface-container-high/70 p-2.5">
+          <div className="mt-0.5 flex flex-col gap-2 rounded-lg bg-surface-container-high/70 p-2.5">
+            {!salida && (
+              <div className="flex flex-col gap-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className={etiquetaChica}>Cobrar en</span>
+                  <div role="radiogroup" aria-label="Moneda del pedido" className="flex rounded-full bg-surface-container p-0.5 shadow-inner">
+                    {(
+                      [
+                        ["ARS", "$ Pesos"],
+                        ["USD", "US$ Dólares"],
+                      ] as const
+                    ).map(([m, label]) => (
+                      <button
+                        key={m}
+                        type="button"
+                        role="radio"
+                        aria-checked={moneda === m}
+                        onClick={() => setMoneda(m)}
+                        className={`rounded-full px-3 py-1.5 font-label-sm text-[13px] transition-all md:py-1 md:text-[11px] ${
+                          moneda === m ? "bg-primary font-bold text-on-primary shadow-sm" : "text-outline hover:text-primary"
+                        }`}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                {enUsd && (
+                  <label className="flex items-center justify-between gap-2 rounded-lg bg-surface-container-lowest/70 p-2 shadow-xs">
+                    <span className="flex min-w-0 flex-col">
+                      <span className="font-label-sm text-[11px] font-bold uppercase tracking-wider text-primary md:text-[10px]">Tipo de cambio</span>
+                      <span className="font-body-sm text-[11px] text-outline md:text-[10px]">Pesos por dólar, para pasarlo a pesos</span>
+                    </span>
+                    <span className="flex shrink-0 items-center gap-1">
+                      <span className="font-code-num text-sm text-outline md:text-xs">$</span>
+                      <input
+                        value={tipoCambio}
+                        onChange={(ev) => setTipoCambio(ev.target.value.replace(/[^\d.,]/g, "").slice(0, 10))}
+                        inputMode="decimal"
+                        aria-label="Tipo de cambio: pesos por dólar"
+                        placeholder="Ej. 1.250"
+                        className={`${campoChico} w-28 font-code-num md:w-24`}
+                      />
+                    </span>
+                  </label>
+                )}
+              </div>
+            )}
             {!hayAlgo && <span className="font-caption-italic text-xs italic text-outline">Todavía no elegiste productos.</span>}
             {packsElegidos.map((k) => (
-              <div key={k.id} className="flex items-center justify-between font-body-sm text-xs text-on-surface-variant">
-                <span className="flex items-center gap-1">
+              <div key={k.id} className="flex items-center justify-between gap-2 font-body-sm text-sm text-on-surface-variant md:text-xs">
+                <span className="flex min-w-0 items-center gap-1">
                   <span className="ms text-[13px] text-secondary">package_2</span>
                   {cantPacks[k.id]}× {k.nombre}
                 </span>
-                {!salida && <span className="font-code-num text-xs">{ars(cantPacks[k.id] * listaPack(k))}</span>}
+                {!salida && <span className="shrink-0 font-code-num text-sm md:text-xs">{ars(cantPacks[k.id] * listaPack(k))}</span>}
               </div>
             ))}
+            {enUsd && packsElegidos.length > 0 && (
+              <p className="font-caption-italic text-[12px] italic text-outline md:text-[11px]">
+                Los packs van a su precio en pesos. Para cobrarlos en dólares, cargá las piezas sueltas.
+              </p>
+            )}
             {elegidos.map((p) => {
               const e = especialDe(p);
               const especial = precioEspecial(p);
+              const usd = usdDe(p);
               return (
-                <div key={p.id} className={`flex flex-col gap-1 ${e ? "rounded-lg bg-surface-container-lowest/70 p-1.5 shadow-xs" : ""}`}>
-                  <div className="flex items-center justify-between gap-2 font-body-sm text-xs text-on-surface-variant">
+                <div key={p.id} className={`flex flex-col gap-1.5 ${e ? "rounded-lg bg-surface-container-lowest/70 p-2 shadow-xs md:p-1.5" : ""}`}>
+                  <div className="flex items-center justify-between gap-2 font-body-sm text-sm text-on-surface-variant md:text-xs">
                     <span className="min-w-0">
                       {cantidades[p.id]}× {p.nombre}
                     </span>
-                    {!salida && (
-                      <span className="flex shrink-0 items-baseline gap-1.5 font-code-num text-xs">
-                        {especial != null && <span className="text-[10px] text-outline line-through">{ars(cantidades[p.id] * p.precio)}</span>}
-                        <span className={especial != null ? "font-bold text-primary" : ""}>{ars(cantidades[p.id] * precioDe(p))}</span>
+                    {enUsd ? (
+                      <span className="flex shrink-0 items-baseline gap-1.5 font-code-num text-sm md:text-xs">
+                        {especial != null && <span className="text-[11px] text-outline md:text-[10px]">{ars(cantidades[p.id] * especial)}</span>}
+                        <span className={usd > 0 ? "font-bold text-primary" : "text-outline"}>{usd > 0 ? usdTexto(cantidades[p.id] * usd) : "—"}</span>
                       </span>
+                    ) : (
+                      !salida && (
+                        <span className="flex shrink-0 items-baseline gap-1.5 font-code-num text-sm md:text-xs">
+                          {especial != null && <span className="text-[11px] text-outline line-through md:text-[10px]">{ars(cantidades[p.id] * p.precio)}</span>}
+                          <span className={especial != null ? "font-bold text-primary" : ""}>{ars(cantidades[p.id] * precioDe(p))}</span>
+                        </span>
+                      )
                     )}
                   </div>
-                  {!salida && (
-                    <button
-                      type="button"
-                      onClick={() => alternarEspecial(p.id)}
-                      aria-pressed={!!e}
-                      className={`flex items-center gap-1 self-start font-label-sm text-[10px] uppercase tracking-wider transition-colors ${e ? "text-secondary" : "text-outline hover:text-primary"}`}
-                    >
-                      <span aria-hidden className="ms text-[12px]">{e ? "close" : "sell"}</span>
-                      {e ? "Quitar precio especial" : "Precio especial"}
-                    </button>
-                  )}
-                  {e && (
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <Pildoras
-                        etiqueta={`Moneda del precio de ${p.nombre}`}
-                        opciones={[
-                          ["ARS", "$"],
-                          ["USD", "US$"],
-                        ]}
-                        valor={e.moneda}
-                        onChange={(m) => cambiarEspecial(p.id, { moneda: m })}
-                      />
-                      <input
-                        value={e.valor}
-                        onChange={(ev) => cambiarEspecial(p.id, { valor: ev.target.value.replace(/[^\d.,]/g, "").slice(0, 12) })}
-                        inputMode="decimal"
-                        autoFocus
-                        aria-label={`Precio especial por unidad de ${p.nombre}`}
-                        placeholder={e.moneda === "USD" ? "Ej. 45" : `Ej. ${p.precio.toLocaleString("es-AR")}`}
-                        className={`${campoChico} w-24 font-code-num`}
-                      />
-                      <span className="font-label-sm text-[10px] text-outline">
+                  {enUsd ? (
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                      <span className="flex items-center rounded-lg bg-surface-container-lowest px-2.5 shadow-xs focus-within:ring-1 focus-within:ring-secondary">
+                        <span className="font-code-num text-sm text-outline md:text-xs">US$</span>
+                        <input
+                          value={preciosUsd[p.id] ?? ""}
+                          onChange={(ev) => {
+                            const v = ev.target.value.replace(/[^\d.,]/g, "").slice(0, 12);
+                            setPreciosUsd((u) => ({ ...u, [p.id]: v }));
+                          }}
+                          inputMode="decimal"
+                          aria-label={`Precio en dólares por unidad de ${p.nombre}`}
+                          placeholder="Ej. 45"
+                          className="w-20 bg-transparent py-1.5 pl-1 font-code-num text-base text-primary focus:outline-none focus-visible:outline-none md:py-1 md:text-xs"
+                        />
+                      </span>
+                      <span className="font-label-sm text-[11px] text-outline md:text-[10px]">
                         por unidad
-                        {e.moneda === "USD" && especial != null && ` · ${usdTexto(numero(e.valor))} = ${ars(especial)}`}
+                        {usd > 0 && (tc > 0 ? ` · ${ars(Math.round(usd * tc))} c/u` : " · falta el tipo de cambio")}
                       </span>
                     </div>
+                  ) : (
+                    !salida && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => alternarEspecial(p.id)}
+                          aria-pressed={!!e}
+                          className={`flex items-center gap-1 self-start py-1 font-label-sm text-[11px] uppercase tracking-wider transition-colors md:py-0 md:text-[10px] ${e ? "text-secondary" : "text-outline hover:text-primary"}`}
+                        >
+                          <span aria-hidden className="ms text-[13px] md:text-[12px]">{e ? "close" : "sell"}</span>
+                          {e ? "Quitar precio especial" : "Precio especial"}
+                        </button>
+                        {e && (
+                          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                            <span className="flex items-center rounded-lg bg-surface-container-lowest px-2.5 shadow-xs focus-within:ring-1 focus-within:ring-secondary">
+                              <span className="font-code-num text-sm text-outline md:text-xs">$</span>
+                              <input
+                                value={e.valor}
+                                onChange={(ev) => cambiarEspecial(p.id, { valor: ev.target.value.replace(/[^\d.,]/g, "").slice(0, 12) })}
+                                inputMode="decimal"
+                                autoFocus
+                                aria-label={`Precio especial por unidad de ${p.nombre}`}
+                                placeholder={`Ej. ${p.precio.toLocaleString("es-AR")}`}
+                                className="w-24 bg-transparent py-1.5 pl-1 font-code-num text-base text-primary focus:outline-none focus-visible:outline-none md:py-1 md:text-xs"
+                              />
+                            </span>
+                            <span className="font-label-sm text-[11px] text-outline md:text-[10px]">por unidad</span>
+                          </div>
+                        )}
+                      </>
+                    )
                   )}
                 </div>
               );
             })}
-            {!salida && hayUSD && (
-              <label className="flex items-center justify-between gap-2 rounded-lg bg-surface-container-lowest/70 p-1.5 shadow-xs">
-                <span className="flex flex-col">
-                  <span className="font-label-sm text-[10px] font-bold uppercase tracking-wider text-primary">Tipo de cambio</span>
-                  <span className="font-body-sm text-[10px] text-outline">Pesos por dólar del día en que te pagaron</span>
-                </span>
-                <span className="flex items-center gap-1">
-                  <span className="font-code-num text-xs text-outline">$</span>
-                  <input
-                    value={tipoCambio}
-                    onChange={(ev) => setTipoCambio(ev.target.value.replace(/[^\d.,]/g, "").slice(0, 10))}
-                    inputMode="decimal"
-                    placeholder="Ej. 1.250"
-                    className={`${campoChico} w-24 font-code-num`}
-                  />
-                </span>
-              </label>
-            )}
 
             {salida ? (
               <>
@@ -779,6 +855,20 @@ export function FormNuevoPedido({
                     <span className="font-label-sm text-[10px] text-outline">ARS</span>
                   </div>
                 </div>
+                {enUsd && elegidos.length > 0 && (
+                  <div className="flex items-baseline justify-between">
+                    <span className="font-label-sm text-xs uppercase tracking-widest text-outline">En dólares</span>
+                    <span className="font-code-num text-base font-bold text-primary">
+                      {usdTexto(totalUsd)}
+                      {packsElegidos.length > 0 && <span className="font-normal text-outline"> + packs en pesos</span>}
+                    </span>
+                  </div>
+                )}
+                {faltanUsd.length > 0 && !error && (
+                  <p className="font-caption-italic text-[12px] italic text-error md:text-[11px]">
+                    {faltanUsd.length === 1 ? `Falta el precio en US$ de ${faltanUsd[0].nombre}.` : `Falta el precio en US$ de ${faltanUsd.length} piezas.`}
+                  </p>
+                )}
               </>
             )}
           </div>
