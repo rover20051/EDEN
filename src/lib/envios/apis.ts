@@ -125,7 +125,7 @@ const andreani: Cotizador = {
       ["sucursal", env("ANDREANI_CONTRATO_SUCURSAL")],
     ].filter(([, c]) => c) as [Cotizada["servicio"], string][];
     const lista = await Promise.all(
-      contratos.map(async ([servicio, contrato]) => {
+      contratos.map(async ([servicio, contrato]): Promise<Cotizada | null> => {
         const q = new URLSearchParams({
           cpDestino: destino,
           contrato,
