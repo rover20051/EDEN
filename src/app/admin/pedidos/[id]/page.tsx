@@ -78,6 +78,8 @@ export default async function DetallePedido({ params }: PageProps<"/admin/pedido
   ]);
   // Aparte y tolerante: si la base todavía no tiene las columnas del precio especial, el pedido se ve igual.
   const { data: especiales } = await supabase.from("pedido_items").select("id, precio_lista, precio_usd, tipo_cambio").eq("pedido_id", id);
+  // Igual con la empresa de envío que eligió el cliente en la web (migración 0021).
+  const { data: envioElegido } = await supabase.from("pedidos").select("envio_empresa, envio_servicio").eq("id", id).maybeSingle();
   const { count: pedidosCliente } = data
     ? await supabase
         .from("pedidos")
@@ -296,9 +298,18 @@ export default async function DetallePedido({ params }: PageProps<"/admin/pedido
                 <div className="flex items-center justify-between py-1.5 text-on-surface-variant">
                   <div className="flex items-center gap-2">
                     <span className="ms text-[16px] text-outline">local_shipping</span>
-                    <span className="font-body-md text-body-sm">{p.envio_cobrado ? "Envío" : "Envío a coordinar"}</span>
+                    <span className="font-body-md text-body-sm">
+                      {p.envio_cobrado ? "Envío" : envioElegido?.envio_empresa ? "Envío sin cargo" : "Envío a coordinar"}
+                      {envioElegido?.envio_empresa && (
+                        <span className="text-outline">
+                          {" · "}
+                          {envioElegido.envio_empresa}
+                          {envioElegido.envio_servicio ? `, ${String(envioElegido.envio_servicio).toLowerCase()}` : ""}
+                        </span>
+                      )}
+                    </span>
                   </div>
-                  <span className="font-label-sm text-label-sm uppercase tracking-wider text-outline">{p.envio_cobrado ? ars(p.envio_cobrado) : "A coordinar"}</span>
+                  <span className="font-label-sm text-label-sm uppercase tracking-wider text-outline">{p.envio_cobrado ? ars(p.envio_cobrado) : envioElegido?.envio_empresa ? "Gratis" : "A coordinar"}</span>
                 </div>
               )}
             </div>

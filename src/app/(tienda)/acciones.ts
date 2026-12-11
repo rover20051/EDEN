@@ -8,6 +8,9 @@ import { anotarSuscriptor, sincronizarContacto } from "@/lib/cartas";
 import { ars } from "@/lib/format";
 import { notificarPedidoNuevo } from "@/lib/mensajes";
 import { efectivoAparte, modoPago, pasarelaElegida } from "@/lib/pagos";
+import type { TipoProducto } from "@/lib/categorias";
+import { ajustesEnvio, cotizarEnvios, type Piezas } from "@/lib/envios/cotizar";
+import type { ResultadoCotizacion } from "@/lib/envios/empresas";
 import { esProvincia } from "@/lib/provincias";
 import { supabaseServidor } from "@/lib/supabase/servidor";
 import { estadoVenta } from "@/lib/venta";
@@ -22,6 +25,11 @@ const codigoCupon = z
   .trim()
   .toUpperCase()
   .regex(/^[A-Z0-9_-]{3,30}$/, "Ese cupón no existe o ya venció");
+
+const itemsSchema = z
+  .array(z.object({ slug: z.string().min(1).max(80), cantidad: z.number().int().min(1).max(10) }))
+  .min(1, "Tu carrito está vacío")
+  .max(20);
 
 const checkoutSchema = z.object({
   nombre: z.string().trim().refine((v) => !OBLIGATORIOS.nombre(v), OBLIGATORIOS.nombre("")!),
@@ -44,17 +52,82 @@ const checkoutSchema = z.object({
   regalo: z
     .object({ para: z.string().trim().max(80).optional(), mensaje: z.string().trim().max(300, "El mensaje puede tener hasta 300 letras").optional() })
     .optional(),
-  items: z
-    .array(z.object({ slug: z.string().min(1).max(80), cantidad: z.number().int().min(1).max(10) }))
-    .min(1, "Tu carrito está vacío")
-    .max(20),
+  items: itemsSchema,
+  /** Forma de envío elegida y el precio que vio la persona: si cambió, se le avisa antes de cobrar otro. */
+  envio: z.object({ id: z.string().max(60), precio: z.number().int().nonnegative() }).optional(),
   novedades: z.boolean().optional(), // casilla «Quiero recibir las cartas y novedades»
   web: z.string().max(0).optional(), // trampa para bots: tiene que llegar vacío
 });
 export type DatosCheckout = z.input<typeof checkoutSchema>;
 export type ResultadoCheckout =
   | { ok: true; token: string; numero: number; total: number; pagarConTarjeta: boolean; soloEfectivo: boolean }
+  | { ok: false; error: string; /** El envío cambió: el checkout vuelve a cotizar. */ recotizar?: boolean };
+
+type ItemPedido = { producto_id: string; cantidad: number } | { pack_id: string; cantidad: number };
+type Carrito =
+  | { ok: true; items: ItemPedido[]; contenido: Map<string, { producto_id: string; cantidad: number }[]>; piezas: Piezas; valor: number }
   | { ok: false; error: string };
+
+/** El carrito trae slugs; la base quiere ids. Los packs llegan como "pack:<slug>". También cuenta piezas y valor para el envío. */
+async function leerCarrito(sb: ReturnType<typeof supabaseServidor>, lineas: z.infer<typeof itemsSchema>): Promise<Carrito> {
+  const esPack = (slug: string) => slug.startsWith(PREFIJO_PACK);
+  const slugsPack = lineas.filter((i) => esPack(i.slug)).map((i) => i.slug.slice(PREFIJO_PACK.length));
+  const slugsProducto = lineas.filter((i) => !esPack(i.slug)).map((i) => i.slug);
+  type Prod = { id: string; slug: string; tipo: TipoProducto; precio: number };
+  type Pack = { id: string; slug: string; precio: number; pack_items?: { producto_id: string; cantidad: number }[] };
+  const [{ data: productos }, { data: packs }] = await Promise.all([
+    slugsProducto.length ? sb.from("productos").select("id, slug, tipo, precio").in("slug", slugsProducto) : Promise.resolve({ data: [] }),
+    slugsPack.length ? sb.from("packs").select("id, slug, precio, pack_items(producto_id, cantidad)").in("slug", slugsPack) : Promise.resolve({ data: [] }),
+  ]);
+  const porSlug = new Map(((productos ?? []) as Prod[]).map((p) => [p.slug, p]));
+  const packPorSlug = new Map(((packs ?? []) as Pack[]).map((k) => [k.slug, k]));
+  const contenido = new Map(((packs ?? []) as Pack[]).map((k) => [k.id, k.pack_items ?? []]));
+
+  // Tipo de las piezas de los packs, para pesar el paquete.
+  const tipoPorId = new Map(((productos ?? []) as Prod[]).map((p) => [p.id, p.tipo]));
+  const faltan = [...new Set([...contenido.values()].flat().map((i) => i.producto_id))].filter((id) => !tipoPorId.has(id));
+  if (faltan.length) {
+    const { data } = await sb.from("productos").select("id, tipo").in("id", faltan);
+    for (const p of (data ?? []) as { id: string; tipo: TipoProducto }[]) tipoPorId.set(p.id, p.tipo);
+  }
+
+  const items: ItemPedido[] = [];
+  const piezas: Piezas = { biblia: 0, journal: 0, otro: 0 };
+  let valor = 0;
+  for (const i of lineas) {
+    if (esPack(i.slug)) {
+      const k = packPorSlug.get(i.slug.slice(PREFIJO_PACK.length));
+      if (!k) return { ok: false, error: "Un pack del carrito ya no está disponible." };
+      items.push({ pack_id: k.id, cantidad: i.cantidad });
+      valor += k.precio * i.cantidad;
+      for (const pi of k.pack_items ?? []) piezas[tipoPorId.get(pi.producto_id) ?? "otro"] += pi.cantidad * i.cantidad;
+    } else {
+      const p = porSlug.get(i.slug);
+      if (!p) return { ok: false, error: "Un producto del carrito ya no está disponible." };
+      items.push({ producto_id: p.id, cantidad: i.cantidad });
+      valor += p.precio * i.cantidad;
+      piezas[p.tipo] += i.cantidad;
+    }
+  }
+  return { ok: true, items, contenido, piezas, valor };
+}
+
+const cotizacionSchema = z.object({
+  provincia: z.string().refine(esProvincia, "Elegí tu provincia"),
+  codigo_postal: z.string().trim().max(10),
+  items: itemsSchema,
+});
+
+/** Opciones de envío para el carrito y el destino. El precio se vuelve a cotizar al confirmar. */
+export async function cotizarEnvio(datos: z.input<typeof cotizacionSchema>): Promise<ResultadoCotizacion> {
+  const parsed = cotizacionSchema.safeParse(datos);
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Revisá los datos" };
+  const sb = supabaseServidor();
+  const carrito = await leerCarrito(sb, parsed.data.items);
+  if (!carrito.ok) return carrito;
+  const r = await cotizarEnvios(await ajustesEnvio(sb), { cp: parsed.data.codigo_postal, provincia: parsed.data.provincia }, carrito.piezas, carrito.valor);
+  return { ok: true, ...r };
+}
 
 /** Traduce los errores de la base a algo que el cliente entienda. */
 function errorPedido(mensaje: string) {
@@ -96,39 +169,39 @@ export async function confirmarPedido(datos: DatosCheckout): Promise<ResultadoCh
     if ((count ?? 0) >= 3) return { ok: false, error: "Ya tenés pedidos esperando el pago. Escribinos y lo resolvemos juntos." };
   }
 
-  // El carrito trae slugs; la base quiere ids. Los packs llegan como "pack:<slug>".
-  const esPack = (slug: string) => slug.startsWith(PREFIJO_PACK);
-  const slugsPack = d.items.filter((i) => esPack(i.slug)).map((i) => i.slug.slice(PREFIJO_PACK.length));
-  const slugsProducto = d.items.filter((i) => !esPack(i.slug)).map((i) => i.slug);
-  const [{ data: productos }, { data: packs }] = await Promise.all([
-    slugsProducto.length ? sb.from("productos").select("id, slug").in("slug", slugsProducto) : Promise.resolve({ data: [] }),
-    slugsPack.length ? sb.from("packs").select("id, slug, pack_items(producto_id, cantidad)").in("slug", slugsPack) : Promise.resolve({ data: [] }),
-  ]);
-  const idProducto = new Map((productos ?? []).map((p) => [p.slug as string, p.id as string]));
-  const idPack = new Map((packs ?? []).map((p) => [p.slug as string, p.id as string]));
-  const items: ({ producto_id: string; cantidad: number } | { pack_id: string; cantidad: number })[] = [];
-  for (const i of d.items) {
-    if (esPack(i.slug)) {
-      const id = idPack.get(i.slug.slice(PREFIJO_PACK.length));
-      if (!id) return { ok: false, error: "Un pack del carrito ya no está disponible." };
-      items.push({ pack_id: id, cantidad: i.cantidad });
-    } else {
-      const id = idProducto.get(i.slug);
-      if (!id) return { ok: false, error: "Un producto del carrito ya no está disponible." };
-      items.push({ producto_id: id, cantidad: i.cantidad });
+  const carrito = await leerCarrito(sb, d.items);
+  if (!carrito.ok) return carrito;
+  const { items, contenido } = carrito;
+  if (superaMaximo(items, contenido)) return { ok: false, error: `Se pueden pedir hasta ${MAXIMO_POR_PERSONA} unidades de un mismo producto por compra.` };
+
+  // Envío por empresa: se vuelve a cotizar y tiene que coincidir con lo que la persona vio y eligió.
+  let envio: { empresa: string; servicio: string; precio: number; gratis_si_alcanza: boolean } | undefined;
+  const aj = await ajustesEnvio(sb);
+  if (aj.porEmpresa) {
+    const cot = await cotizarEnvios(aj, { cp: d.codigo_postal, provincia: d.provincia }, carrito.piezas, carrito.valor);
+    if (cot.opciones.length) {
+      const elegida = cot.opciones.find((o) => o.id === d.envio?.id);
+      if (!elegida)
+        return {
+          ok: false,
+          error: d.envio ? "Esa forma de envío ya no está disponible para tu código postal. Elegí otra." : "Elegí cómo te lo enviamos.",
+          recotizar: true,
+        };
+      if (elegida.precio !== d.envio!.precio)
+        return { ok: false, error: `El envío con ${elegida.empresa} ahora cuesta ${ars(elegida.precio)}. Revisalo y confirmá de nuevo.`, recotizar: true };
+      // "general" es la tabla de siempre: la calcula la base como antes.
+      if (elegida.id !== "general") envio = { empresa: elegida.empresa, servicio: elegida.servicio, precio: elegida.precio, gratis_si_alcanza: elegida.masBarata };
     }
   }
 
-  const contenido = new Map((packs ?? []).map((k) => [k.id as string, (k as { pack_items?: { producto_id: string; cantidad: number }[] }).pack_items ?? []]));
-  if (superaMaximo(items, contenido)) return { ok: false, error: `Se pueden pedir hasta ${MAXIMO_POR_PERSONA} unidades de un mismo producto por compra.` };
-
-  // El envío no se manda: la base lo calcula por provincia. Precios, descuentos y total también.
+  // Precios, descuentos y total los calcula la base. El envío elegido llega cotizado; sin él, la base usa la tabla por provincia.
   const { data, error } = await sb.rpc("crear_pedido_web", {
     p: {
       cliente: { nombre: d.nombre, email: d.email, whatsapp: d.whatsapp, provincia: d.provincia, origen: d.origen ?? "" },
       medio_pago: medioBase,
       items,
       cupon: d.cupon,
+      ...(envio ? { envio } : {}),
       direccion_envio: [d.direccion, d.ciudad, d.provincia, d.codigo_postal && `CP ${d.codigo_postal}`].filter(Boolean).join(", "),
       nota: d.nota,
       es_regalo: Boolean(d.regalo),
