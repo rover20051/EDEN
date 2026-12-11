@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, useSyncExternalStore, useTransition } from "react";
+import { useEffect, useState, useSyncExternalStore, useTransition } from "react";
 import { PagoTarjeta } from "@/components/pago-tarjeta/pago-tarjeta";
 import type { CatalogoPublico, PackPublico, ProductoPublico } from "@/lib/catalogo";
 import { ars, numeroPedido } from "@/lib/format";
 import { PROVINCIAS } from "@/lib/provincias";
-import { confirmarPedido, validarCupon, type CuponPublico, type DatosCheckout } from "../acciones";
+import { confirmarPedido, cotizarEnvio, validarCupon, type CuponPublico, type DatosCheckout } from "../acciones";
+import { cp4, type OpcionEnvio, type ResultadoCotizacion } from "@/lib/envios/empresas";
 import { PREFIJO_PACK } from "@/lib/pack";
 import { PAISES, PAIS_POR_DEFECTO, formatoWhatsApp, normalizarWhatsApp } from "@/lib/telefono";
 import { CAMPOS, OBLIGATORIOS, esObligatorio, type CampoObligatorio } from "./validar";
@@ -176,13 +177,33 @@ function Capitulo({ num, titulo, children }: { num: string; titulo: string; chil
   );
 }
 
-/** Envío: undefined = falta elegir provincia, null = a coordinar, 0 = gratis. */
-function textoEnvio(envio: number | null | undefined) {
-  if (envio === undefined) return "según tu provincia";
+/** Envío: undefined = falta el destino (o se está calculando), null = a coordinar, 0 = gratis. */
+function textoEnvio(envio: number | null | undefined, calculando = false) {
+  if (envio === undefined) return calculando ? "calculando…" : "según tu C. P.";
   if (envio === null) return "a coordinar";
   if (envio === 0) return "Gratis";
   return ars(envio);
 }
+
+/** Lo que se cotiza: las líneas del carrito que siguen en el catálogo (las mismas que se mandan al confirmar). */
+function itemsParaEnvio(crudo: string, catalogo: CatalogoPublico) {
+  try {
+    const leido: unknown = JSON.parse(crudo);
+    if (!Array.isArray(leido)) return [];
+    const productos = new Set(catalogo.productos.map((p) => p.slug));
+    const packs = new Set(catalogo.packs.map((k) => PREFIJO_PACK + k.slug));
+    return leido
+      .filter((l): l is Linea => typeof l?.slug === "string" && Number(l?.cantidad) > 0 && (productos.has(l.slug) || packs.has(l.slug)))
+      .map((l) => ({ slug: l.slug, cantidad: Number(l.cantidad) }));
+  } catch {
+    return [];
+  }
+}
+
+/** "Correo Argentino · A sucursal"; la tabla general es solo "Envío a domicilio". */
+const nombreOpcion = (o: OpcionEnvio) => (o.id === "general" ? "Envío a domicilio" : `${o.empresa} · ${o.servicio}`);
+const textoDias = (d: OpcionEnvio["dias"]) =>
+  !d ? null : d.min === d.max ? `Llega en ${d.min} ${d.min === 1 ? "día hábil" : "días hábiles"}` : `Llega en ${d.min} a ${d.max} días hábiles`;
 
 type PedidoCreado = { token: string; numero: number; total: number; soloEfectivo: boolean };
 
@@ -231,6 +252,38 @@ export function Checkout({
   const [errorCupon, setErrorCupon] = useState<string | null>(null);
   const [validando, iniciarCupon] = useTransition();
   const enCursoCrudo = useSyncExternalStore(suscribir, leerPedidoEnCurso, () => "");
+
+  // Envío: se cotiza con la provincia, el C. P. y el carrito; la persona elige empresa y servicio.
+  const [cpEscrito, setCp] = useState<string | null>(null);
+  const cpActual = cp4(cpEscrito ?? guardados.codigo_postal ?? "");
+  const [cotizacion, setCotizacion] = useState<{ clave: string; r: ResultadoCotizacion } | null>(null);
+  const [elegidaId, setElegida] = useState<string | null>(null);
+  const [vueltaEnvio, setVueltaEnvio] = useState(0);
+  const itemsEnvio = itemsParaEnvio(crudo, catalogo);
+  const claveEnvio = provincia && cpActual && itemsEnvio.length ? JSON.stringify([provincia, cpActual, itemsEnvio, vueltaEnvio]) : "";
+  useEffect(() => {
+    if (!claveEnvio) return;
+    let vigente = true;
+    const t = setTimeout(async () => {
+      const [prov, cp, items] = JSON.parse(claveEnvio) as [string, string, { slug: string; cantidad: number }[]];
+      let r: ResultadoCotizacion;
+      try {
+        r = await cotizarEnvio({ provincia: prov, codigo_postal: cp, items });
+      } catch {
+        r = { ok: false, error: "No pudimos calcular el envío." };
+      }
+      if (vigente) setCotizacion({ clave: claveEnvio, r });
+    }, 350);
+    return () => {
+      vigente = false;
+      clearTimeout(t);
+    };
+  }, [claveEnvio]);
+  const cotizado = cotizacion && cotizacion.clave === claveEnvio ? cotizacion.r : null;
+  const calculandoEnvio = Boolean(claveEnvio) && !cotizado;
+  const opcionesEnvio = cotizado?.ok ? cotizado.opciones : [];
+  // Si no eligió (o lo que eligió ya no está), va la más barata.
+  const elegida = opcionesEnvio.find((o) => o.id === elegidaId) ?? opcionesEnvio[0] ?? null;
 
   if (creado && modoTarjeta) {
     return (
@@ -305,11 +358,10 @@ export function Checkout({
     cupon && !cuponFaltaMinimo ? (cupon.tipo === "porcentaje" ? Math.round((base * cupon.valor) / 100) : Math.min(cupon.valor, base)) : 0;
   const neto = base - descCupon;
   const gratisDesde = catalogo.envio.gratis_desde;
-  const envio: number | null | undefined = !provincia
-    ? undefined
-    : gratisDesde !== null && neto >= gratisDesde
-      ? 0
-      : (catalogo.envio.tarifas[provincia] ?? null);
+  // "Envío gratis desde": la opción más barata queda sin cargo (la base hace la misma cuenta al crear el pedido).
+  const alcanzaGratis = gratisDesde !== null && neto >= gratisDesde;
+  const precioOpcion = (o: OpcionEnvio) => (o.masBarata && alcanzaGratis ? 0 : o.precio);
+  const envio: number | null | undefined = !cotizado?.ok ? undefined : elegida ? precioOpcion(elegida) : cotizado.aCoordinar ? null : undefined;
   const total = neto + (envio ?? 0);
   const faltaParaGratis = gratisDesde !== null && neto < gratisDesde ? gratisDesde - neto : 0;
 
@@ -440,13 +492,17 @@ export function Checkout({
       cupon: cupon && !cuponFaltaMinimo ? cupon.codigo : undefined,
       novedades: texto("novedades") === "on",
       items: lineas.map((l) => ({ slug: l.slug, cantidad: l.cantidad })),
+      envio: elegida ? { id: elegida.id, precio: elegida.precio } : undefined,
       web: texto("web"),
     };
     setError(null);
     guardarDatos(form, provincia);
     iniciar(async () => {
       const r = await confirmarPedido(datos);
-      if (!r.ok) return setError(r.error);
+      if (!r.ok) {
+        if (r.recotizar) setVueltaEnvio((n) => n + 1);
+        return setError(r.error);
+      }
       // El pedido ya existe: el carrito se vacía aunque falte pagar (desde el link del pedido se puede pagar después).
       try {
         localStorage.removeItem("eden-checkout");
@@ -515,13 +571,17 @@ export function Checkout({
         <div className="flex justify-between gap-4 text-tenue">
           <dt>
             Envío
-            {provincia && <span className="block text-[0.9rem] italic">a {provincia}</span>}
+            {elegida ? (
+              <span className="block text-[0.9rem] italic">{nombreOpcion(elegida)}</span>
+            ) : (
+              provincia && <span className="block text-[0.9rem] italic">a {provincia}</span>
+            )}
           </dt>
           <dd className={`shrink-0 tabular-nums ${envio === 0 ? "text-musgo" : envio === undefined || envio === null ? "italic" : ""}`}>
-            {textoEnvio(envio)}
+            {textoEnvio(envio, calculandoEnvio)}
           </dd>
         </div>
-        {faltaParaGratis > 0 && <p className="text-[0.95rem] italic text-tenue">Te faltan {ars(faltaParaGratis)} para el envío gratis.</p>}
+        {faltaParaGratis > 0 && opcionesEnvio.length > 0 && <p className="text-[0.95rem] italic text-tenue">Te faltan {ars(faltaParaGratis)} para el envío gratis.</p>}
         <div className="mt-2 flex items-baseline justify-between border-t border-tinta/10 pt-4 text-2xl font-semibold">
           <dt>Total</dt>
           <dd className="tabular-nums">{ars(total)}</dd>
@@ -531,6 +591,8 @@ export function Checkout({
   );
 
   const bloqueado = sinStock.size > 0;
+  // Mientras se calcula el envío no se puede confirmar: el total todavía no está.
+  const sinEnvio = calculandoEnvio;
   const piezas = lineas.reduce((s, l) => s + l.cantidad, 0);
   const avisoStock = bloqueado && (
     <p className="text-base italic text-error">
@@ -684,6 +746,7 @@ export function Checkout({
               <input
                 {...obligatorio("codigo_postal")}
                 defaultValue={guardados.codigo_postal}
+                onChange={(e) => setCp(e.target.value)}
                 autoComplete="postal-code"
                 autoCapitalize="characters"
                 autoCorrect="off"
@@ -694,14 +757,47 @@ export function Checkout({
               />
             </Campo>
           </div>
-          <p className="mt-4 text-base italic text-tenue">
-            {!provincia
-              ? "Enviamos a todo el país. Elegí tu provincia y te mostramos el costo del envío."
-              : envio === null
-                ? "El envío a tu provincia lo coordinamos por WhatsApp antes de despacharlo."
-                : envio === 0
-                  ? "Tu envío es gratis. Te escribimos por WhatsApp cuando salga."
-                  : `El envío a ${provincia} cuesta ${ars(envio)}. Te escribimos por WhatsApp cuando salga.`}
+          {opcionesEnvio.length > 0 ? (
+            <fieldset className="mt-5 flex flex-col overflow-hidden rounded-xl border border-tinta/20 bg-fondo-input">
+              <legend className="sr-only">Forma de envío</legend>
+              {opcionesEnvio.map((o) => {
+                const precio = precioOpcion(o);
+                const marcada = elegida?.id === o.id;
+                return (
+                  <label
+                    key={o.id}
+                    className={`flex cursor-pointer items-start gap-4 border-b p-4 transition-colors last:border-b-0 hover:bg-nota ${
+                      marcada ? "border-musgo bg-[#eef0e2] shadow-[inset_0_0_0_1px_var(--musgo)]" : "border-tinta/15"
+                    }`}
+                  >
+                    <input type="radio" name="envio" checked={marcada} onChange={() => setElegida(o.id)} className="mt-1 h-5 w-5 shrink-0 accent-musgo" />
+                    <span className="min-w-0 flex-1">
+                      <span className="block font-semibold">{nombreOpcion(o)}</span>
+                      {textoDias(o.dias) && <span className="block text-base italic text-tenue">{textoDias(o.dias)}</span>}
+                    </span>
+                    <span className={`shrink-0 tabular-nums ${precio === 0 ? "text-musgo" : ""}`}>{precio === 0 ? "Gratis" : ars(precio)}</span>
+                  </label>
+                );
+              })}
+            </fieldset>
+          ) : null}
+          <p className="mt-4 text-base italic text-tenue" aria-live="polite">
+            {!provincia || !cpActual
+              ? "Enviamos a todo el país. Completá tu provincia y tu código postal y te mostramos las opciones de envío."
+              : calculandoEnvio
+                ? "Calculando el envío a tu código postal…"
+                : cotizado && !cotizado.ok
+                  ? (
+                      <>
+                        {cotizado.error}{" "}
+                        <button type="button" onClick={() => setVueltaEnvio((n) => n + 1)} className="not-italic text-tinta underline underline-offset-4">
+                          Probar de nuevo
+                        </button>
+                      </>
+                    )
+                  : cotizado?.ok && cotizado.aCoordinar
+                    ? "El envío a tu zona lo coordinamos por WhatsApp antes de despacharlo."
+                    : "Elegí cómo te lo enviamos. Te escribimos por WhatsApp cuando salga."}
           </p>
         </Capitulo>
 
@@ -879,7 +975,7 @@ export function Checkout({
               </span>
               <span className="text-xl tabular-nums">{ars(total)}</span>
             </p>
-            <BotonConfirmar medio={medio} total={total} pendiente={pendiente} bloqueado={bloqueado} corto className="min-w-0 flex-1" />
+            <BotonConfirmar medio={medio} total={total} pendiente={pendiente} bloqueado={bloqueado || sinEnvio} corto className="min-w-0 flex-1" />
           </div>
         </div>
       </div>
@@ -896,7 +992,7 @@ export function Checkout({
           )}
           {avisoStock && <div className="mt-4">{avisoStock}</div>}
           <div className="mt-6 grid">
-            <BotonConfirmar medio={medio} total={total} pendiente={pendiente} bloqueado={bloqueado} />
+            <BotonConfirmar medio={medio} total={total} pendiente={pendiente} bloqueado={bloqueado || sinEnvio} />
           </div>
           <p className="mt-4 text-center italic text-tenue">De regreso al Jardín.</p>
           <p className="mt-3 text-center font-maquina text-[0.58rem] uppercase tracking-[0.14em] text-tenue">Hecho a mano en Argentina</p>
