@@ -119,6 +119,27 @@ export async function extenderVencimiento(pedidoId: string) {
   return rpc("extender_vencimiento", { p_pedido: pedidoId, p_horas: 24 });
 }
 
+const cambioProductosSchema = z.object({
+  /** Con id: una línea que ya estaba (puede cambiar de modelo o de cantidad). Sin id: una línea nueva. Lo que no viene se saca. */
+  items: z
+    .array(z.object({ id: z.uuid().optional(), producto_id: z.uuid("Elegí el producto"), cantidad: z.number().int().positive().max(999) }))
+    .min(1, "El pedido tiene que quedar con al menos un producto"),
+  motivo: z.string().trim().max(300).optional(),
+});
+export type CambioProductos = z.input<typeof cambioProductosSchema>;
+
+/** Pedido entregado: cambia lo que se llevó (otro modelo, más o menos unidades). La base mueve el stock y recalcula el total. */
+export async function cambiarProductosPedido(pedidoId: string, datos: CambioProductos): Promise<Resultado> {
+  if (!z.uuid().safeParse(pedidoId).success) return fallo("Pedido inválido");
+  const parsed = cambioProductosSchema.safeParse(datos);
+  if (!parsed.success) return fallo(parsed.error.issues[0]?.message ?? "Datos inválidos");
+  const { supabase } = await requireAdmin();
+  const { error } = await supabase.rpc("cambiar_productos_pedido", { p_pedido: pedidoId, p: parsed.data });
+  if (error) return fallo(error.message);
+  revalidatePath("/admin", "layout");
+  redirect(`/admin/pedidos/${pedidoId}`);
+}
+
 export async function despachar(pedidoId: string, _prev: Resultado | null, form: FormData): Promise<Resultado> {
   const empresa = String(form.get("empresa") ?? "").trim();
   const costo = aPesos(form.get("costo"));

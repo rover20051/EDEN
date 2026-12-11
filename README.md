@@ -31,6 +31,13 @@ Para entrar a `/admin`, el mail tiene que estar en **Ajustes → Cuentas** y ten
 - El formulario de contacto de la web guarda la consulta y avisa a las cuentas. Back office → Contactos junta a todos (compras, consultas, cartas, lista de espera) y los descarga en CSV.
 - A las cartas y promociones solo entra quien marca la casilla (portada, contacto o pago).
 
+## Cambiar productos de un pedido entregado (migración 0020)
+
+- En el detalle de un pedido entregado, **Cambiar productos**: otro modelo (color, rayado o liso), más o menos unidades, sacar una línea o agregar otra. Se corre `supabase/migrations/0020_cambiar_productos_pedido.sql` una vez en Supabase → SQL Editor; sin ella el botón da error y nada cambia.
+- El stock se ajusta solo: lo que sale vuelve a estar disponible y lo que entra se descuenta de la tanda más vieja con lugar. Si una pieza que entra no tiene stock, no se guarda nada.
+- Un cambio de modelo es por otro del mismo tipo y conserva el precio cobrado. Una línea nueva entra al precio de hoy. Las piezas de un pack se pueden cambiar de modelo, pero no sacar ni cambiar de cantidad.
+- El total se recalcula (subtotal y Set; el descuento y el envío quedan). Los pagos no se tocan: si el total cambió, el detalle muestra cuánto falta cobrar o hay que devolver. El historial guarda qué había antes, qué quedó, los dos totales y el motivo.
+
 ## Abrir la tienda
 
 La web publicada queda **cerrada** hasta que se cargue `TIENDA_ABIERTA=1` en Vercel: se ve, pero no permite hacer pedidos.
