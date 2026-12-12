@@ -31,6 +31,11 @@ Para entrar a `/admin`, el mail tiene que estar en **Ajustes → Cuentas** y ten
 - El formulario de contacto de la web guarda la consulta y avisa a las cuentas. Back office → Contactos junta a todos (compras, consultas, cartas, lista de espera) y los descarga en CSV.
 - A las cartas y promociones solo entra quien marca la casilla (portada, contacto o pago).
 
+## Nombres de los diseños (migración 0022)
+
+- El back office usa los mismos nombres de diseño que la web: «Salmo 27» (antes Prajim) y «Jardín» (antes Havilah). Se corre `supabase/migrations/0022_nombres_de_disenos.sql` una vez en Supabase → SQL Editor.
+- Los slugs no cambian (`biblia-prajim`, `journal-havilah-verde`…): son las claves del carrito, las fotos y los links.
+
 ## Cambiar productos de un pedido entregado (migración 0020)
 
 - En el detalle de un pedido entregado, **Cambiar productos**: otro modelo (color, rayado o liso), más o menos unidades, sacar una línea o agregar otra. Se corre `supabase/migrations/0020_cambiar_productos_pedido.sql` una vez en Supabase → SQL Editor; sin ella el botón da error y nada cambia.
