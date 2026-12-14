@@ -8,6 +8,7 @@ import { entornoPago, modoDelPedido, otrosMediosDelPedido } from "@/lib/pagos";
 import { supabaseServidor } from "@/lib/supabase/servidor";
 import { Camino } from "./camino";
 import { Copiar } from "./copiar";
+import { Medir } from "../../medir";
 
 export const metadata: Metadata = { title: "Tu pedido · Edén", robots: { index: false } };
 
@@ -116,6 +117,18 @@ export default async function Seguimiento({ params }: PageProps<"/pedido/[token]
   return (
     <div className="mx-auto grid max-w-5xl grid-cols-1 gap-12 lg:grid-cols-[minmax(0,1fr)_20rem]">
       <div className="min-w-0">
+        {p.estado !== "cancelado" && (
+          // Una sola vez por navegador: la compra cuando ya está pagado; si todavía falta pagar, la reserva.
+          <Medir
+            evento={pendiente ? "reservado" : "compra"}
+            unaVez={`${pendiente ? "reservado" : "compra"}-${p.numero}`}
+            datos={{
+              valor: p.total,
+              pedido: p.numero,
+              items: items.map((i) => ({ id: i.nombre, nombre: i.nombre, precio: i.precio, cantidad: i.cantidad })),
+            }}
+          />
+        )}
         <p className="font-maquina text-xs uppercase tracking-[0.14em] text-tenue">Pedido {numeroPedido(p.numero)}</p>
         <h1 className="mt-2 text-4xl font-light md:text-5xl">
           {p.estado === "cancelado" ? "Este pedido se canceló" : `Gracias, ${p.nombre}.`}

@@ -9,6 +9,7 @@ import {
   mailEnCamino,
   mailListaEspera, mailReservaVencida,
   mailPagoConfirmado,
+  mailRecordatorioPago,
   mailPedidoRecibido,
   PEDIDO_EJEMPLO,
   sitio,
@@ -284,6 +285,56 @@ export async function notificarReservasVencidas(): Promise<number> {
       enviados++;
     } catch (e) {
       console.error("[mensajes] reserva vencida", id, e);
+    }
+  }
+  return enviados;
+}
+
+/**
+ * Pedidos web reservados sin pagar: un recordatorio por mail, una sola vez por pedido.
+ * - Transferencia: cuando pasó la mitad del plazo y falta al menos una hora.
+ * - Tarjeta (Mercado Pago o Nave) que quedó sin completar: a los 30 minutos, si falta al menos un cuarto de hora.
+ *   No se manda si el plazo ya se estiró (pago en revisión o cupón de efectivo emitido) ni si ya salió el cupón.
+ * Corre con el cron de reservas, cada hora.
+ */
+export async function recordarPedidosSinPagar(): Promise<number> {
+  const ahora = Date.now();
+  const { data, error } = await supabaseServidor()
+    .from("pedidos")
+    .select("id, medio_pago, created_at, vence_at")
+    .eq("estado", "pendiente_pago")
+    .eq("tipo", "venta")
+    .eq("canal", "web")
+    .in("medio_pago", ["transferencia", "mercadopago", "nave"])
+    .gt("vence_at", new Date(ahora + 15 * 60 * 1000).toISOString())
+    .limit(200);
+  if (error) {
+    console.error("[mensajes] recordarPedidosSinPagar", error.message);
+    return 0;
+  }
+  const textos = await textosDeMail("recordatorio_pago");
+  let enviados = 0;
+  for (const f of data ?? []) {
+    try {
+      const creado = new Date(f.created_at as string).getTime();
+      const vence = new Date(f.vence_at as string).getTime();
+      const plazo = vence - creado;
+      const falta = vence - ahora;
+      const hora = 3600 * 1000;
+      const toca =
+        f.medio_pago === "transferencia"
+          ? ahora - creado >= plazo / 2 && falta >= hora
+          : plazo <= 6 * hora && ahora - creado >= hora / 2 && falta >= hora / 4;
+      if (!toca) continue;
+      if (await yaRegistrado(f.id as string, "recordatorio_pago", "mail")) continue;
+      if (f.medio_pago !== "transferencia" && (await yaRegistrado(f.id as string, "cupon_efectivo", "mail"))) continue;
+      const d = await cargar(f.id as string);
+      if (!d?.p.email || d.p.estado !== "pendiente_pago") continue;
+      const mail = mailRecordatorioPago(d.p, d.c, textos);
+      await mandarMail({ pedidoId: d.p.id, tipo: "recordatorio_pago", para: d.p.email, asunto: mail.asunto, html: mail.html });
+      enviados++;
+    } catch (e) {
+      console.error("[mensajes] recordatorio de pago", f.id, e);
     }
   }
   return enviados;
