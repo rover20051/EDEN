@@ -8,6 +8,26 @@
 <link rel="icon" type="image/png" sizes="192x192" href="/marca/favicon-192.png">
 <link rel="apple-touch-icon" href="/marca/favicon-180.png">
 <meta name="description" content="Edén: volver al jardín, al lugar de origen. Biblias artesanales de cuero, hechas a mano en Argentina.">
+<link rel="canonical" href="https://casaeden.com.ar/">
+<!-- Vista previa al compartir el link (WhatsApp, Instagram, Facebook, X) -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Edén">
+<meta property="og:locale" content="es_AR">
+<meta property="og:url" content="https://casaeden.com.ar/">
+<meta property="og:title" content="Edén · Biblias de cuero hechas a mano en Argentina">
+<meta property="og:description" content="Biblias y journals de cuero, hechos a mano en Argentina. Cada pieza es única.">
+<meta property="og:image" content="https://casaeden.com.ar/img/compartir.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Biblia de cuero Edén con detalle dorado">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Edén · Biblias de cuero hechas a mano en Argentina">
+<meta name="twitter:description" content="Biblias y journals de cuero, hechos a mano en Argentina. Cada pieza es única.">
+<meta name="twitter:image" content="https://casaeden.com.ar/img/compartir.jpg">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Store","name":"Edén","url":"https://casaeden.com.ar/","image":"https://casaeden.com.ar/img/compartir.jpg","description":"Biblias y journals de cuero, hechos a mano en Argentina.","address":{"@type":"PostalAddress","addressCountry":"AR"}}</script>
+<!-- Medición (Google Analytics y píxel de Meta): solo carga si las cuentas están configuradas en Vercel -->
+<script>window.edenMedir=window.edenMedir||function(){(window._edenM=window._edenM||[]).push(arguments)};</script>
+<script src="/medicion.js" async></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=Courier+Prime&family=Caveat:wght@400;500&display=swap" rel="stylesheet">
@@ -1989,7 +2009,7 @@ body:has(.ficha.abierta) .wa-flotante,body:has(.cajon.abierto) .wa-flotante,body
   </div>
 </div>
 
-<div class="barra-cafe" id="barraCafe"><span id="barraTexto">Envíos gratis en Buenos Aires</span></div>
+<div class="barra-cafe" id="barraCafe"><span id="barraTexto">Envíos gratis a CABA</span></div>
 <header class="nav" id="nav">
   <div class="nav-izq">
     <button class="menu-btn" id="abrirMenu" type="button" aria-haspopup="dialog" aria-controls="menu" aria-label="Abrir menú"><span class="hamb" aria-hidden="true"></span></button>
@@ -2019,7 +2039,7 @@ body:has(.ficha.abierta) .wa-flotante,body:has(.cajon.abierto) .wa-flotante,body
     <div class="total set-linea" id="setLinea" hidden><span>Set Biblia + Journal</span><span></span></div>
     <div class="total"><span>Total</span><span id="carritoTotal"></span></div>
     <button class="boton lleno" type="button" id="hacerPedido">Finalizar pedido</button>
-    <p class="cajon-confianza">Hecho a mano en Argentina · Envío gratis en Buenos Aires</p>
+    <p class="cajon-confianza">Hecho a mano en Argentina · Envío gratis a CABA</p>
     <p class="mensaje" id="carritoMsg" aria-live="polite"></p>
     </div>
   </div>
@@ -2449,7 +2469,7 @@ const FICHAS = {
     hechaEn: "A mano, en Argentina",
     interior: "",          // papel, tamaño de letra, cintas, cantos (a confirmar)
     disponibilidad: "",    // stock, preventa o fecha (a confirmar)
-    envio: "Gratis en Buenos Aires. Resto del país: a confirmar",
+    envio: "Gratis a CABA. Resto del país: a confirmar",
     cambios: ""            // política de cambios (a confirmar)
   },
   "ventana": { frase:"Volver al origen es regresar al diseño inicial de Dios, a la esencia con la que fuimos creados; una vida de comunión, de cercanía, de habitar en su presencia.",
@@ -3297,6 +3317,27 @@ function idActual(id){
   if(g && g.variantes && color){ const v = g.variantes.find(x => x.color === color); return v && v.slug ? v.id : null; }
   return null;
 }
+/* Medición: cómo se nombra cada producto o set ante Google Analytics y Meta (si están configurados) */
+const TIPO_MEDIDO = { biblia:"Biblia", journal:"Journal" };
+function itemMedido(l){
+  if(!l) return null;
+  if(l.set) return { id:"pack-" + l.set.slug, nombre:l.set.nombre, precio:l.set.precio };
+  const v = l.p; if(!v || !v.slug) return null;
+  return { id:v.slug, nombre:[TIPO_MEDIDO[v.tipo] || "", v.nombre, v.colorNombre].filter(Boolean).join(" "), precio:v.precio || 0 };
+}
+function medirAgregado(ids){
+  try{
+    const items = ids.map(id => itemMedido(lineaDe(id))).filter(Boolean);
+    if(items.length) window.edenMedir("agregar", { valor:items.reduce((a, i) => a + i.precio, 0), items });
+  }catch(e){}
+}
+function medirFicha(g){
+  try{
+    const v = g && g.variantes ? g.variantes.find(x => x.slug) : g;
+    const it = v && itemMedido({ p:v });
+    if(it) window.edenMedir("ver", { valor:it.precio, items:[it] });
+  }catch(e){}
+}
 /* Una línea del carrito: un producto suelto (variante con slug) o un set ("pack:<slug>") */
 function lineaDe(id){
   if(esPack(id)){ const s = PACK[id.slice(5)]; return s ? { set: s } : null; }
@@ -3452,7 +3493,7 @@ const carritoTienda = (() => {
     const falta = sinLugar(id, 1); if(falta) return falta;
     const it = carrito.find(x => x.id === id);
     if(it) it.cant++; else carrito.push({ id, cant:1 });
-    pintar(); latido();
+    pintar(); latido(); medirAgregado([id]);
     return "";
   }
   /* «Armá tu set»: la Biblia y el journal entran juntos o ninguno (el descuento del Set lo calcula el carrito) */
@@ -3464,7 +3505,7 @@ const carritoTienda = (() => {
       const it = carrito.find(x => x.id === id);
       if(it) it.cant++; else carrito.push({ id, cant:1 });
     }
-    pintar(); latido();
+    pintar(); latido(); medirAgregado(ids);
     return "";
   }
   function cambiar(id, d){
@@ -3881,7 +3922,7 @@ const CONTACTO = { correo:"hola@casaeden.com.ar", whatsapp:"5491150541283" };
           ${precioFicha(p)}
           ${coloresFicha(p)}
           ${compraFicha(p)}
-          <p class="fb-confianza">Hecha a mano en Argentina · Envío gratis en Buenos Aires · <a href="#ayuda">Envíos y cambios</a></p>
+          <p class="fb-confianza">Hecha a mano en Argentina · Envío gratis a CABA · <a href="#ayuda">Envíos y cambios</a></p>
           ${setVisible() ? `<a class="fb-set" href="#grupo-sets" data-categoria="set" data-preset-b="${esc(p.id)}">Sumale el journal y llevate el set por ${fmt(PRECIO_SET)}</a>` : ""}
           <div class="fb-specs">${especs}</div>
         </div>
@@ -3927,13 +3968,13 @@ const CONTACTO = { correo:"hola@casaeden.com.ar", whatsapp:"5491150541283" };
       if((actual && (p.base || p.id) === actual.base && colorFicha === actual.color) || ocupado) return;
       ocupado = true;
       if(!quieto){ cuerpo.classList.add("fb-saliendo"); await espera(380); }
-      pintar(p); ficha.scrollTop = 0; cuerpo.classList.remove("fb-saliendo");
+      pintar(p); ficha.scrollTop = 0; cuerpo.classList.remove("fb-saliendo"); medirFicha(p);
       if(!quieto){ cuerpo.classList.remove("fb-entrando"); void cuerpo.offsetWidth; cuerpo.classList.add("fb-entrando"); }
       $("#fbNombre").focus({ preventScroll:true });
       ocupado = false; return;
     }
     focoAntes = document.activeElement;
-    pintar(p); ficha.scrollTop = 0;
+    pintar(p); ficha.scrollTop = 0; medirFicha(p);
     ficha.classList.add("abierta"); ficha.setAttribute("aria-hidden","false");
     document.body.style.overflow = "hidden";
     if(!quieto){ cuerpo.classList.remove("fb-entrando"); void cuerpo.offsetWidth; cuerpo.classList.add("fb-entrando"); }

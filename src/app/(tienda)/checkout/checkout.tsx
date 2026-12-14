@@ -11,6 +11,7 @@ import { confirmarPedido, validarCupon, type CuponPublico, type DatosCheckout } 
 import { PREFIJO_PACK } from "@/lib/pack";
 import { PAISES, PAIS_POR_DEFECTO, formatoWhatsApp, normalizarWhatsApp } from "@/lib/telefono";
 import { CAMPOS, OBLIGATORIOS, esObligatorio, type CampoObligatorio } from "./validar";
+import { Medir } from "../medir";
 
 type Linea = { slug: string; cantidad: number; foto?: string };
 
@@ -544,6 +545,17 @@ export function Checkout({
 
   return (
     <form key={datosCrudos ? "con-datos" : "sin-datos"} onSubmit={alEnviar} onBlur={revisar} onChange={revisar} noValidate className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_23rem] lg:gap-16">
+      <Medir
+        evento="checkout"
+        datos={{
+          valor: base,
+          items: lineas.map((l) =>
+            l.tipo === "pack"
+              ? { id: `pack-${l.k.slug}`, nombre: l.k.nombre, precio: l.k.precio, cantidad: l.cantidad }
+              : { id: l.p.slug, nombre: l.p.nombre, precio: l.p.precio, cantidad: l.cantidad },
+          ),
+        }}
+      />
       <div className="flex min-w-0 flex-col gap-10">
         <header>
           <Pasos />

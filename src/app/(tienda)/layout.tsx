@@ -1,5 +1,6 @@
 import type { Viewport } from "next";
 import Link from "next/link";
+import Script from "next/script";
 
 // "cover": la página llega hasta los bordes del iPhone y cada parte se corre con env(safe-area-inset-*),
 // así la barra de pagar del celular no queda debajo de la rayita de inicio.
@@ -16,6 +17,8 @@ const lados =
 export default function TiendaLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-screen flex-col text-[1.15rem] leading-relaxed">
+      {/* Google Analytics y píxel de Meta: solo cargan si están configurados en Vercel (ver src/app/medicion.js) */}
+      <Script src="/medicion.js" strategy="afterInteractive" />
       <header className="border-b border-borde pt-[env(safe-area-inset-top)]">
         <div className={`mx-auto flex max-w-6xl items-center justify-between py-4 ${lados}`}>
           <Link href="/" aria-label="Edén, volver al inicio" className="block">

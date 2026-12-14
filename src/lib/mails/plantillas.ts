@@ -45,6 +45,7 @@ export const VARIABLES: Record<Plantilla, string[]> = {
   en_camino: ["nombre", "pedido"],
   lista_espera: ["nombre", "producto"],
   reserva_vencida: ["nombre", "pedido"],
+  recordatorio_pago: ["nombre", "pedido"],
 };
 
 const rellenar = (texto: string, vars: Record<string, string>) => texto.replace(/\{(\w+)\}/g, (todo, k: string) => vars[k] ?? todo);
@@ -65,6 +66,7 @@ export const PLANTILLAS = {
   en_camino: "Tu pedido está en camino",
   lista_espera: "Volvió un producto",
   reserva_vencida: "Venció la reserva (transferencia)",
+  recordatorio_pago: "Recordatorio: tu pedido sigue reservado",
 } as const;
 export type Plantilla = keyof typeof PLANTILLAS;
 
@@ -393,6 +395,52 @@ export function mailReservaVencida(p: PedidoMail, c: ContactoMail, t?: TextosMai
   });
 }
 
+// ───────────── Recordatorio: pedido reservado sin pagar ─────────────
+
+/**
+ * Pedido web reservado que todavía no se pagó (transferencia a mitad de plazo, o tarjeta que quedó sin completar).
+ * Recuerda cuánto falta, el alias si es transferencia y el link para terminar el pago en la página del pedido.
+ */
+export function mailRecordatorioPago(p: PedidoMail, c: ContactoMail, t?: TextosMail): Mail {
+  const nombre = primerNombre(p.nombre);
+  const num = numeroPedido(p.numero);
+  const transferencia = p.medio_pago === "transferencia";
+  const asunto = `Tu pedido ${num} sigue reservado · Edén`;
+  const vence = p.vence_at ? ` hasta el ${fechaHora(p.vence_at)}` : "";
+  const waAyuda = linkWhatsApp(c.whatsapp, `Hola! Quiero terminar el pago del pedido ${num}.`);
+
+  const caja1 = transferencia
+    ? caja(
+        `${rotulo("Para confirmarlo, transferí")}
+     <div style="margin:8px 0 16px;font-family:${SERIF};font-size:38px;line-height:1;color:${COLOR.raiz};">${escapar(ars(p.total))}</div>
+     ${
+       c.alias
+         ? dato("Alias", `<span style="font-family:${MONO};font-size:17px;letter-spacing:1px;color:${COLOR.raiz};">${escapar(c.alias)}</span>`)
+         : dato("Alias", "Escribinos y te pasamos los datos para transferir.")
+     }
+     ${dato("Después", "Mandanos el comprobante respondiendo este mail o por WhatsApp.")}`,
+      )
+    : parrafo(
+        `Si la tarjeta no pasó o se cortó el pago, podés intentarlo de nuevo desde tu pedido. ${
+          waAyuda ? `Si preferís pagar de otra forma, <a href="${escapar(waAyuda)}" target="_blank" style="color:${COLOR.raiz};">escribinos por WhatsApp</a>.` : "Si preferís pagar de otra forma, respondé este mail."
+        }`,
+      );
+
+  const cuerpo = [caja1, espacio(24), boton(linkSeguimiento(p.token), transferencia ? "Ver mi pedido" : "Terminar el pago"), espacio(28), resumen(p), espacio(8)].join("");
+
+  return armar(t, { nombre, pedido: num }, {
+    asunto,
+    preheader: `Te guardamos las piezas${vence}. Terminá el pago para que empecemos a prepararlo.`,
+    ceja: "Pedido reservado",
+    cejaDerecha: num,
+    titulo: `${nombre}, tu pedido te espera.`,
+    bajada: `Te guardamos las piezas${vence}. Después se liberan para otra persona.`,
+    cuerpo,
+    contacto: contactoDe(c, `Hola! Tengo una consulta por el pedido ${num}.`),
+    motivo: "Recibiste este mail porque hiciste un pedido en Edén.",
+  });
+}
+
 // ───────────── Cartas del jardín ─────────────
 
 /** Texto de una carta: párrafos separados por una línea en blanco, y los links quedan clickeables. */
@@ -460,5 +508,7 @@ export function vistaPrevia(plantilla: Plantilla, c: ContactoMail, t?: TextosMai
       return mailListaEspera({ nombre: "Lucía", producto: "Biblia Origen", tipo: "biblia", precio: 75000 }, c, t);
     case "reserva_vencida":
       return mailReservaVencida(p, c, t);
+    case "recordatorio_pago":
+      return mailRecordatorioPago({ ...p, es_regalo: false, medio_pago: "transferencia" }, c, t);
   }
 }
