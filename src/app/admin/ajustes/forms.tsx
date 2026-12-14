@@ -78,7 +78,7 @@ export function FormAjustes({ a, precioSueltos, avisoBarra }: { a: DatosCliente;
             name="aviso_barra"
             defaultValue={avisoBarra}
             maxLength={120}
-            placeholder="Envíos gratis en Buenos Aires"
+            placeholder="Envíos gratis a CABA"
             className={`${campo} font-body-sm text-body-sm text-on-surface`}
           />
           <span className="font-caption-italic text-caption-italic text-body-sm italic text-on-surface-variant">
