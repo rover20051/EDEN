@@ -93,7 +93,11 @@ export async function catalogoParaSeo(): Promise<{ cat: CatalogoPublico | null; 
   try {
     const cat = await catalogoPublico();
     return { cat, grupos: gruposDe(cat) };
-  } catch {
+  } catch (error) {
+    // Al regenerar la página (cada hora), si falla la lectura conviene tirar el error:
+    // así Next deja la última versión buena en vez de guardar una colección vacía.
+    // Solo durante el build se sigue sin catálogo, para que un corte de Supabase no frene el deploy.
+    if (process.env.NEXT_PHASE !== "phase-production-build") throw error;
     return { cat: null, grupos: [] };
   }
 }
