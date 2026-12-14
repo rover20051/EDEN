@@ -4,6 +4,7 @@ import { urlFotoPublica } from "@/lib/fotos";
 import { supabaseServidor } from "@/lib/supabase/servidor";
 import { MAXIMO_POR_PERSONA } from "@/lib/pack";
 import { esHoja } from "@/lib/hojas";
+import { normalizarWhatsApp } from "@/lib/telefono";
 
 export type ProductoPublico = {
   slug: string;
@@ -54,6 +55,8 @@ export type CatalogoPublico = {
   colores: { id: string; nombre: string; hex: string }[];
   productos: ProductoPublico[];
   packs: PackPublico[];
+  /** WhatsApp de Edén (Ajustes → «WhatsApp de Edén»), solo números con código de país (ej. "5491122334455"). null = sin cargar. */
+  whatsapp: string | null;
   /** Envío por provincia (null = a coordinar) y desde qué monto es gratis. */
   envio: { tarifas: Record<string, number>; gratis_desde: number | null };
 };
@@ -148,6 +151,7 @@ export async function catalogoPublico(): Promise<CatalogoPublico> {
   return {
     precio_set: (ajustes?.precio_set as number) ?? 0,
     ...(ajustes && "aviso_barra" in ajustes ? { aviso_barra: (ajustes.aviso_barra as string | null) ?? null } : {}),
+    whatsapp: normalizarWhatsApp(ajustes?.whatsapp_contacto as string | null | undefined)?.slice(1) ?? null,
     colores: (colores.data ?? []) as CatalogoPublico["colores"],
     productos: (productos ?? []).map(({ id, foto_path, descripcion, verbo, ...p }) => ({
       ...p,

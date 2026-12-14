@@ -16,6 +16,8 @@ export const metadata: Metadata = {
 };
 
 function Fila({ g }: { g: Grupo }) {
+  // La línea corta del diseño; si no tiene, el primer párrafo de la frase de su ficha
+  const resumen = g.descripcion || g.frase?.split("\n")[0]?.trim() || null;
   return (
     <li className="border-b border-borde py-5">
       <h3 className="text-2xl">
@@ -23,7 +25,7 @@ function Fila({ g }: { g: Grupo }) {
           {g.nombre}
         </Link>
       </h3>
-      {g.descripcion && <p className="italic text-tenue">{g.descripcion}</p>}
+      {resumen && <p className="italic text-tenue">{resumen}</p>}
       <p>
         {g.precioDesde === g.precioHasta ? ars(g.precioDesde) : `${ars(g.precioDesde)} a ${ars(g.precioHasta)}`} ·{" "}
         {g.disponible ? "Con stock" : "Sin stock por ahora"} · {g.variantes.length} variantes

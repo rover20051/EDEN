@@ -18,6 +18,19 @@ export const FICHA_BIBLIA = {
   medidas: "23 × 15 × 2,3 cm",
 };
 
+/**
+ * Diseño de tapa de cada Biblia, tal como lo muestra su ficha en la portada («Diseño de tapa», FICHAS en public/index.html).
+ * Los diseños que no figuran ahí todavía dicen «Por confirmar» en la ficha, así que acá no llevan nada.
+ */
+export const TAPAS: Record<string, string> = {
+  origen: "Ventana en dorado",
+  anaj: "Flores en dorado",
+  habitacion: "Casita en dorado",
+};
+
+/** Texto de los journals en el catálogo de la portada (public/index.html, el mismo para los cinco diseños). */
+export const TEXTO_JOURNAL = "Para escribir lo que Él te va diciendo en el camino.";
+
 /** "Salmo 27" → "salmo-27", "Habitación" → "habitacion". */
 export function slugDe(texto: string) {
   return texto
@@ -85,7 +98,41 @@ export function gruposDe(cat: CatalogoPublico): Grupo[] {
     g.precioHasta = Math.max(g.precioHasta, p.precio);
     g.disponible ||= disponible;
   }
-  return [...grupos.values()].sort((a, b) => ORDEN_TIPO[a.tipo] - ORDEN_TIPO[b.tipo]);
+  const lista = [...grupos.values()];
+  // Los journals no tienen texto propio en la base: llevan el del diseño que eligieron Mich y Nari para su Biblia
+  // (la frase de la ficha y la línea corta), porque son la misma tapa de la colección.
+  for (const g of lista) {
+    if (g.tipo !== "journal") continue;
+    const biblia = lista.find((b) => b.tipo === "biblia" && slugDe(b.diseno) === slugDe(g.diseno));
+    if (!biblia) continue;
+    g.descripcion ||= biblia.descripcion;
+    g.frase ||= biblia.frase;
+  }
+  return lista.sort((a, b) => ORDEN_TIPO[a.tipo] - ORDEN_TIPO[b.tipo]);
+}
+
+/** Un texto de la base en una sola línea (las frases de las fichas traen párrafos con \n). */
+const enUnaLinea = (t: string | null | undefined) => (t ?? "").replace(/\s*\n+\s*/g, " ").trim();
+
+/** La línea corta y la frase de la ficha del diseño, juntas: los textos de cada diseño, tal como están en la tienda. */
+export function textoDelDiseno(g: Grupo, v?: Variante) {
+  const corta = enUnaLinea(v?.descripcion) || enUnaLinea(g.descripcion);
+  const frase = enUnaLinea(v?.frase) || enUnaLinea(g.frase);
+  return [corta, frase].filter(Boolean).join(" ");
+}
+
+/**
+ * Descripción de un producto para Google (archivo de Merchant Center y datos estructurados) y para /llms.txt:
+ * primero lo que es (los datos que ya muestra la ficha), después el texto del diseño. Nada escrito de nuevo.
+ */
+export function descripcionDe(g: Grupo, v?: Variante) {
+  const tapa = TAPAS[slugDe(g.diseno)];
+  const hoja = v?.hojaNombre ?? null;
+  const ficha =
+    g.tipo === "biblia"
+      ? `Biblia ${g.diseno} de Edén: tapa de ${FICHA_BIBLIA.tapa.toLowerCase()}${tapa ? ` (diseño de tapa: ${tapa.toLowerCase()})` : ""}, hecha a mano en Argentina. ${FICHA_BIBLIA.version}. Medidas: ${FICHA_BIBLIA.medidas}.`
+      : `Journal ${g.diseno} de Edén, de la misma colección que las Biblias.${hoja ? ` Hoja ${hoja === "Rayado" ? "rayada" : "lisa"}.` : ""} ${TEXTO_JOURNAL}`;
+  return [ficha, textoDelDiseno(g, v)].filter(Boolean).join(" ");
 }
 
 /** Catálogo para las páginas públicas. Si la base no responde, las páginas muestran solo los textos fijos. */
@@ -141,7 +188,7 @@ export function productoLd(g: Grupo) {
     productGroupID: g.slug,
     name: g.nombre,
     url,
-    description: [g.descripcion, g.frase].filter(Boolean).join(" ") || `${g.nombre}, de la colección Edén.`,
+    description: descripcionDe(g),
     image: g.fotos.length ? g.fotos : [FOTO_GENERAL],
     brand: { "@type": "Brand", name: "Edén" },
     category: g.tipo === "biblia" ? "Biblias" : "Journals",
