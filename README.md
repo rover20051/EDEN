@@ -103,6 +103,17 @@ Todo lo que depende del dominio sale de variables, así que el cambio es de conf
 | Supabase → Authentication → URL Configuration | Site URL y Redirect URLs con el dominio nuevo |
 | Resend | Verificar el dominio (registros DNS), usar `MAIL_DOMINIO=dominio` y `MAILS_MODO=real`. Cada dirección de `src/lib/mails/remitentes.ts` tiene que existir como casilla |
 
+## Google y asistentes de IA (SEO y GEO)
+
+La portada carga los productos con JavaScript, así que Google y los asistentes de IA no los veían. Estas páginas los muestran en HTML, con los datos de la base (se rehacen cada hora):
+
+- `/coleccion` y `/coleccion/<tipo>-<diseño>` (por ejemplo `/coleccion/biblia-origen`): cada diseño con sus colores, hojas, precio y stock, y datos estructurados de producto (ProductGroup + Offer en ARS) para Google Shopping.
+- `/preguntas-frecuentes`: qué es Edén, quiénes, versión, diseños, precios, envíos, pagos y contacto (FAQPage). Los textos están en `src/lib/seo.ts` → `preguntas()`.
+- `/llms.txt`: resumen en texto para asistentes de IA, con precios y stock al día.
+- `robots.txt` deja pasar a los bots de IA (ChatGPT, Claude, Perplexity, Gemini, Apple) y `sitemap.xml` lista todas estas páginas.
+
+Si cambian envíos o medios de pago, actualizá `preguntas()` en `src/lib/seo.ts` y el texto de envío de `src/app/(tienda)/coleccion/[grupo]/page.tsx`.
+
 ## Reglas que no se rompen
 
 - La plata se guarda en pesos enteros.
