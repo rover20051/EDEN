@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ars } from "@/lib/format";
-import { FICHA_BIBLIA, FOTO_GENERAL, SITIO, catalogoParaSeo, etiquetaVariante, jsonLd, migasLd, organizacion, productoLd } from "@/lib/seo";
+import { ars, linkWhatsApp } from "@/lib/format";
+import { FICHA_BIBLIA, FOTO_GENERAL, SITIO, TAPAS, TEXTO_JOURNAL, catalogoParaSeo, etiquetaVariante, jsonLd, migasLd, organizacion, productoLd, slugDe } from "@/lib/seo";
+import { ConsultarWhatsApp } from "../../consultar-whatsapp";
 
 // Ficha de un diseño (por ejemplo «Biblia Origen») en HTML, con cada color y hoja, su precio y si hay stock.
 // Es la página que Google y los asistentes de IA pueden leer y citar; para comprar, el botón lleva a la tienda.
@@ -37,6 +38,9 @@ export default async function Diseno({ params }: PageProps<"/coleccion/[grupo]">
   if (!g) notFound();
   const url = `${SITIO}/coleccion/${g.slug}`;
   const otros = grupos.filter((x) => x.slug !== g.slug);
+  const tapa = TAPAS[slugDe(g.diseno)];
+  // WhatsApp de Ajustes, con el producto ya nombrado en el mensaje
+  const whatsapp = linkWhatsApp(cat?.whatsapp, `Hola, quiero consultar por ${g.tipo === "biblia" ? "la Biblia" : "el journal"} ${g.diseno}.`);
   const ld = {
     "@graph": [
       organizacion(),
@@ -57,6 +61,7 @@ export default async function Diseno({ params }: PageProps<"/coleccion/[grupo]">
       </nav>
       <h1 className="font-mano text-5xl leading-none text-musgo">{g.nombre}</h1>
       {g.descripcion && <p className="mt-4 text-xl italic">{g.descripcion}</p>}
+      {g.tipo === "journal" && <p className="mt-4 text-xl italic">{TEXTO_JOURNAL}</p>}
       {g.frase && g.frase.split("\n").map((l, i) => <p key={i} className="mt-3 text-tenue">{l}</p>)}
 
       {g.fotos[0] && (
@@ -68,6 +73,12 @@ export default async function Diseno({ params }: PageProps<"/coleccion/[grupo]">
         <dl className="mt-8 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
           <dt className="text-tenue">Tapa</dt>
           <dd>{FICHA_BIBLIA.tapa}</dd>
+          {tapa && (
+            <>
+              <dt className="text-tenue">Diseño de tapa</dt>
+              <dd>{tapa}</dd>
+            </>
+          )}
           <dt className="text-tenue">Hecha</dt>
           <dd>{FICHA_BIBLIA.hecha}</dd>
           <dt className="text-tenue">Versión</dt>
@@ -113,6 +124,13 @@ export default async function Diseno({ params }: PageProps<"/coleccion/[grupo]">
         <Link href="/#tienda" className="underline underline-offset-4">
           Comprar en la tienda
         </Link>
+        {whatsapp && (
+          <ConsultarWhatsApp
+            href={whatsapp}
+            producto={{ id: g.slug, nombre: g.nombre, precio: g.precioDesde }}
+            className="underline underline-offset-4"
+          />
+        )}
         <Link href="/preguntas-frecuentes" className="underline underline-offset-4">
           Preguntas frecuentes
         </Link>

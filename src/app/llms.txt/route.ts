@@ -1,5 +1,5 @@
 import { ars } from "@/lib/format";
-import { EMAIL, FICHA_BIBLIA, INSTAGRAM, SITIO, catalogoParaSeo, etiquetaVariante, preguntas } from "@/lib/seo";
+import { EMAIL, FICHA_BIBLIA, INSTAGRAM, SITIO, catalogoParaSeo, descripcionDe, etiquetaVariante, preguntas } from "@/lib/seo";
 
 // /llms.txt: resumen en texto plano para asistentes de IA (propuesta llmstxt.org). Sale del catálogo de la base,
 // así precios y stock están siempre al día. Se rehace cada hora.
@@ -31,7 +31,8 @@ export async function GET() {
         "",
         `### [${g.nombre}](${SITIO}/coleccion/${g.slug})`,
         "",
-        ...(g.descripcion ? [g.descripcion, ""] : []),
+        descripcionDe(g),
+        "",
         `- Precio: ${g.precioDesde === g.precioHasta ? ars(g.precioDesde) : `${ars(g.precioDesde)} a ${ars(g.precioHasta)}`}`,
         `- Con stock: ${stock.length ? stock.join(", ") : "ninguna variante por ahora"}`,
       );
