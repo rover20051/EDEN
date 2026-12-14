@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AccionesPedido } from "@/components/acciones-pedido";
+import { claseBoton } from "@/components/estilos";
 import { EstadoBadge } from "@/components/ui";
 import { fotoDe } from "@/lib/fotos";
 import { requireAdmin } from "@/lib/auth";
@@ -34,7 +35,13 @@ type Detalle = Omit<PedidoFila, "cliente" | "items" | "pagos"> & {
   pagos: (PedidoFila["pagos"][number] & { bruto: number; comision: number; neto: number; acreditacion_esperada: string | null })[];
 };
 
-type Evento = { id: number; tipo: string; detalle: { a?: Estado; motivo?: string }; actor: string; created_at: string };
+type Evento = {
+  id: number;
+  tipo: string;
+  detalle: { a?: Estado; motivo?: string | null; total_antes?: number; total_despues?: number };
+  actor: string;
+  created_at: string;
+};
 
 const EVENTOS: Record<string, string> = {
   creado: "Pedido creado",
@@ -45,6 +52,7 @@ const EVENTOS: Record<string, string> = {
   pago_rechazado: "Pago con tarjeta rechazado",
   acreditacion_actualizada: "Cambió la fecha de acreditación",
   devolucion: "Devolución registrada",
+  productos_cambiados: "Productos cambiados",
 };
 
 export default async function DetallePedido({ params }: PageProps<"/admin/pedidos/[id]">) {
@@ -82,6 +90,9 @@ export default async function DetallePedido({ params }: PageProps<"/admin/pedido
   const especialPorId = new Map((especiales ?? []).map((e) => [e.id as string, e]));
   p.items = p.items.map((i) => ({ ...i, ...especialPorId.get(i.id) }));
   const pago = p.pagos.find((g) => g.estado === "aprobado");
+  // Si se cambiaron productos después de cobrar, el total puede no coincidir con lo cobrado.
+  const cobrado = p.pagos.filter((g) => g.estado === "aprobado").reduce((s, g) => s + g.bruto, 0);
+  const diferencia = pago ? p.total - cobrado : 0;
   const salida = esSalida(p);
   const { sueltos, packs } = lineasAgrupadas(p.items);
   const costoPiezas = p.items.reduce((s, i) => s + i.cantidad * i.costo_unitario, 0);
@@ -98,6 +109,11 @@ export default async function DetallePedido({ params }: PageProps<"/admin/pedido
     if (e.tipo === "acreditacion_actualizada" && e.detalle.motivo) return e.detalle.motivo;
     if (e.tipo === "vencimiento_extendido" && e.detalle.motivo) return `Reserva extendida: ${e.detalle.motivo}`;
     if (e.tipo === "pago_rechazado" && e.detalle.motivo) return `Pago con tarjeta rechazado: ${e.detalle.motivo}`;
+    if (e.tipo === "productos_cambiados") {
+      const { total_antes: antes, total_despues: despues, motivo } = e.detalle;
+      const totales = !salida && antes != null && despues != null && antes !== despues ? ` · total ${ars(antes)} → ${ars(despues)}` : "";
+      return `Productos cambiados${motivo ? `: ${motivo}` : ""}${totales}`;
+    }
     return EVENTOS[e.tipo] ?? e.tipo;
   };
   const seccion = "rounded-2xl bg-surface-container-low p-3.5 shadow-sm";
@@ -361,6 +377,11 @@ export default async function DetallePedido({ params }: PageProps<"/admin/pedido
                       <span className="font-code-num text-code-num font-bold text-primary">{ars(pago.neto)}</span>
                     </div>
                   )}
+                  {diferencia !== 0 && (
+                    <p className={`rounded-lg px-2 py-1 font-label-sm text-label-sm ${diferencia > 0 ? "bg-secondary-fixed/40 text-secondary" : "bg-tertiary/10 text-tertiary"}`}>
+                      Cambiaron los productos y el total es {ars(p.total)}: {diferencia > 0 ? `falta cobrar ${ars(diferencia)}` : `hay que devolver ${ars(-diferencia)}`}.
+                    </p>
+                  )}
                 </div>
               </div>
               {pago?.acreditacion_esperada && (
@@ -419,7 +440,17 @@ export default async function DetallePedido({ params }: PageProps<"/admin/pedido
               <span className={rotulo}>Acciones</span>
               <span className="ms text-[16px] text-outline">tune</span>
             </div>
-            {["entregado", "cancelado"].includes(p.estado) ? (
+            {p.estado === "entregado" ? (
+              <div className="flex flex-col gap-2">
+                <p className="font-caption-italic text-caption-italic italic text-outline">
+                  Entregado. Si se arrepintió o cambió el modelo, podés cambiar los productos: el stock se ajusta solo.
+                </p>
+                <Link href={`/admin/pedidos/${p.id}/cambiar`} className={`${claseBoton("secundaria")} w-full py-2.5`}>
+                  <span className="ms text-[16px]">swap_horiz</span>
+                  <span>Cambiar productos</span>
+                </Link>
+              </div>
+            ) : p.estado === "cancelado" ? (
               <p className="font-caption-italic text-caption-italic italic text-outline">Este pedido ya está cerrado.</p>
             ) : (
               <AccionesPedido pedido={p} alias={ajustes?.alias_transferencia ?? ""} envioEstimado={ajustes?.envio_estimado ?? 12000} completo />

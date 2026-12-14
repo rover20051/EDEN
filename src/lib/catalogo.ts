@@ -3,6 +3,7 @@ import { categoriasDeProductos, type Categoria, type TipoProducto } from "@/lib/
 import { urlFotoPublica } from "@/lib/fotos";
 import { supabaseServidor } from "@/lib/supabase/servidor";
 import { MAXIMO_POR_PERSONA } from "@/lib/pack";
+import { esHoja } from "@/lib/hojas";
 
 export type ProductoPublico = {
   slug: string;
@@ -13,6 +14,8 @@ export type ProductoPublico = {
   diseno: string;
   /** Color de esta variante (id de `colores`). null: sin colores, o sin la migración 0015. */
   color: string | null;
+  /** Journals: "rayado" o "liso" (cada uno es su propio producto). null: sin hojas, o sin la migración 0019. */
+  hoja: "rayado" | "liso" | null;
   precio: number;
   precio_anterior: number | null;
   etiqueta: string | null;
@@ -104,7 +107,7 @@ const COLUMNAS_BASE = "id, slug, nombre, tipo, diseno, precio, precio_anterior, 
  */
 export async function catalogoPublico(): Promise<CatalogoPublico> {
   const sb = supabaseServidor();
-  const [completo, { data: stock }, { data: ajustes }, packsRes, categorias, fichas, colores, variantes, extras] = await Promise.all([
+  const [completo, { data: stock }, { data: ajustes }, packsRes, categorias, fichas, colores, variantes, extras, hojas] = await Promise.all([
     sb.from("productos").select(`${COLUMNAS_BASE}, descripcion, verbo, foto_path`).order("orden").order("slug"),
     sb.from("v_stock").select("producto_id, disponibles"),
     sb.from("ajustes").select("*").eq("id", 1).single(),
@@ -120,7 +123,10 @@ export async function catalogoPublico(): Promise<CatalogoPublico> {
     sb.from("productos").select("id, color"),
     // Aparte: sin la migración 0016 no hay fotos extra.
     sb.from("productos").select("id, fotos_extra"),
+    // Aparte: sin la migración 0019 no hay hojas (rayado / liso).
+    sb.from("productos").select("id, hoja"),
   ]);
+  const hojaDe = new Map((hojas.error ? [] : (hojas.data ?? [])).map((f) => [f.id as string, esHoja(f.hoja) ? f.hoja : null]));
   const fotosDe = extras.error
     ? null
     : new Map((extras.data ?? []).map((f) => [f.id as string, ((f.fotos_extra as string[] | null) ?? []).map((p) => urlFoto(p)).filter((u): u is string => !!u)]));
@@ -146,6 +152,7 @@ export async function catalogoPublico(): Promise<CatalogoPublico> {
     productos: (productos ?? []).map(({ id, foto_path, descripcion, verbo, ...p }) => ({
       ...p,
       color: colorDe.get(id) ?? null,
+      hoja: hojaDe.get(id) ?? null,
       categoria: categorias.dePorId.get(id) ?? null,
       descripcion: descripcion ?? null,
       verbo: verbo ?? null,
