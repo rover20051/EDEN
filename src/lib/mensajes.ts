@@ -266,7 +266,7 @@ export async function notificarPedidoListo(pedidoId: string): Promise<void> {
     const { p, c } = d;
     if (await yaRegistrado(p.id, "pedido_listo", "mail")) return;
     const mail = mailPedidoListo(p, c, await textosDeMail("pedido_listo"));
-    await mandarMail({ pedidoId: p.id, tipo: "pedido_listo", para: p.email, asunto: mail.asunto, html: mail.html });
+    await mandarMail({ pedidoId: p.id, tipo: "pedido_listo", para: d.p.email, asunto: mail.asunto, html: mail.html });
   } catch (e) {
     console.error("[mensajes] notificarPedidoListo", e);
   }
@@ -280,7 +280,7 @@ export async function notificarEntrega(pedidoId: string): Promise<void> {
     const { p, c } = d;
     if (await yaRegistrado(p.id, "entregado", "mail")) return;
     const mail = mailEntregado(p, c, await textosDeMail("entregado"));
-    await mandarMail({ pedidoId: p.id, tipo: "entregado", para: p.email, asunto: mail.asunto, html: mail.html });
+    await mandarMail({ pedidoId: p.id, tipo: "entregado", para: d.p.email, asunto: mail.asunto, html: mail.html });
   } catch (e) {
     console.error("[mensajes] notificarEntrega", e);
   }
