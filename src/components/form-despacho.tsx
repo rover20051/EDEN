@@ -55,11 +55,11 @@ export function FormDespacho({
           </select>
         </label>
         <label className="flex flex-col gap-0.5">
-          <span className="font-label-sm text-label-sm uppercase text-outline">Código de seguimiento</span>
-          <input name="seguimiento" placeholder="Ej. TN-9872134" className={`${campoDetalle} font-code-num text-code-num`} />
+          <span className="font-label-sm text-label-sm uppercase text-outline">Seguimiento (código o link del viaje)</span>
+          <input name="seguimiento" placeholder="Pegá el link para compartir de Uber" className={`${campoDetalle} font-code-num text-code-num`} />
         </label>
         <label className="flex flex-col gap-0.5">
-          <span className="font-label-sm text-label-sm uppercase text-outline">Costo real del envío</span>
+          <span className="font-label-sm text-label-sm uppercase text-outline">Costo real del envío (no lo ve el cliente)</span>
           <input
             name="costo"
             inputMode="numeric"
@@ -104,7 +104,7 @@ export function FormDespacho({
         <div className="mt-0.5 grid grid-cols-2 gap-1.5">
           <label className="flex flex-col gap-0.5">
             <span className="font-label-sm text-[10px] uppercase text-on-surface-variant">Seguimiento</span>
-            <input name="seguimiento" placeholder="N.º" className={campoChico} />
+            <input name="seguimiento" placeholder="N.º o link" className={campoChico} />
           </label>
           <label className="flex flex-col gap-0.5">
             <span className="font-label-sm text-[10px] uppercase text-on-surface-variant">Costo real</span>

@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { PagoTarjeta } from "@/components/pago-tarjeta/pago-tarjeta";
 import { clavePublicaMP } from "@/lib/mercadopago";
 import { clavePublicaNave } from "@/lib/nave";
-import { ars, fechaHora, linkWhatsApp, numeroPedido } from "@/lib/format";
+import { ars, fechaHora, linkDeSeguimiento, linkWhatsApp, numeroPedido } from "@/lib/format";
 import { entornoPago, modoDelPedido, otrosMediosDelPedido } from "@/lib/pagos";
 import { supabaseServidor } from "@/lib/supabase/servidor";
 import { Camino } from "./camino";
@@ -255,7 +255,14 @@ export default async function Seguimiento({ params }: PageProps<"/pedido/[token]
               ) : paso >= ORDEN.indexOf("despachado") && p.envio ? (
                 <>
                   {p.envio.empresa === "En mano" ? "En mano" : "Por moto"}
-                  {p.envio.seguimiento && (
+                  {linkDeSeguimiento(p.envio.seguimiento) ? (
+                    <>
+                      {" "}·{" "}
+                      <a href={linkDeSeguimiento(p.envio.seguimiento) ?? undefined} target="_blank" rel="noopener noreferrer" className="underline underline-offset-4">
+                        seguí el viaje en vivo
+                      </a>
+                    </>
+                  ) : p.envio.seguimiento && (
                     <>
                       {" "}· seguimiento <span className="font-maquina not-italic [overflow-wrap:anywhere]">{p.envio.seguimiento}</span>
                       <span className="ml-2 inline-block align-middle">

@@ -1,7 +1,7 @@
 // Plantillas de los mails al cliente. Funciones puras: reciben los datos y devuelven { asunto, html }.
 // Las usa src/lib/mensajes.ts para mandar y la página Ajustes → Mails y avisos para la vista previa.
 
-import { ars, fechaHora, linkWhatsApp, numeroPedido } from "@/lib/format";
+import { ars, fechaHora, linkDeSeguimiento, linkWhatsApp, numeroPedido } from "@/lib/format";
 import { formatoWhatsApp, normalizarWhatsApp } from "@/lib/telefono";
 import { type Bloque, leerCarta, nombreMes, primeraLinea, romano, textoHtml, tituloPlano } from "@/lib/carta-formato";
 import { BAJA_RESEND, COLOR, FOTOS, MONO, SANS, SERIF, boton, caja, dato, escapar, espacio, fotoMail, marco, parrafo, rotulo, tituloMano } from "./html";
@@ -316,6 +316,7 @@ export function mailEnCamino(p: PedidoMail, c: ContactoMail, t?: TextosMail): Ma
   const nombre = primerNombre(p.nombre);
   const num = numeroPedido(p.numero);
   const asunto = `Tu pedido ${num} está en camino · Edén`;
+  const linkViaje = linkDeSeguimiento(p.envio?.seguimiento);
   const envio = caja(
     `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
       <tr>
@@ -326,9 +327,11 @@ export function mailEnCamino(p: PedidoMail, c: ContactoMail, t?: TextosMail): Ma
     ${dato("Envío", p.envio?.empresa === "En mano" ? "En mano" : "Por moto")}
     ${dato(
       "Seguimiento",
-      p.envio?.seguimiento
-        ? `<span style="font-family:${MONO};font-size:18px;letter-spacing:2px;color:${COLOR.raiz};">${escapar(p.envio.seguimiento)}</span>`
-        : "Coordinamos la entrega con vos por WhatsApp.",
+      linkViaje
+        ? `<a href="${escapar(linkViaje)}" target="_blank" style="color:${COLOR.raiz};">Seguí el viaje en vivo</a>`
+        : p.envio?.seguimiento
+          ? `<span style="font-family:${MONO};font-size:18px;letter-spacing:2px;color:${COLOR.raiz};">${escapar(p.envio.seguimiento)}</span>`
+          : "Coordinamos la entrega con vos por WhatsApp.",
     )}
     ${p.direccion_envio ? dato("Dirección de entrega", escapar(p.direccion_envio)) : ""}`,
   );
@@ -336,7 +339,11 @@ export function mailEnCamino(p: PedidoMail, c: ContactoMail, t?: TextosMail): Ma
 
   return armar(t, { nombre, pedido: num }, {
       asunto,
-      preheader: p.envio?.seguimiento ? `Salió por moto. Seguimiento: ${p.envio.seguimiento}` : "Tu pedido ya salió por moto hacia vos.",
+      preheader: linkViaje
+        ? "Salió por moto. Podés seguir el viaje en vivo."
+        : p.envio?.seguimiento
+          ? `Salió por moto. Seguimiento: ${p.envio.seguimiento}`
+          : "Tu pedido ya salió por moto hacia vos.",
       ceja: "Pedido despachado",
       cejaDerecha: num,
       titulo: `Tu pedido está en camino, ${nombre}.`,
