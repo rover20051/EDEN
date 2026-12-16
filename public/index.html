@@ -2521,19 +2521,6 @@ const leer = (k,d) => { try{ const v = JSON.parse(localStorage.getItem(k)); retu
 const esc = t => String(t ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
 /* Origen de la visita (utm, anuncios y el sitio que mandó a la persona): lo guarda /medicion.js en «eden-origen» y «eden-visita» */
-  const de = t => (src + " " + sitio).includes(t);
-  const ia = /chatgpt|openai|perplexity|gemini\.google|copilot|claude\.ai/.test(src + " " + sitio);
-  const origen = /paid|cpc|ads|anuncio/.test(med) || q.get("gclid") || q.get("fbclid") && /paid|cpc/.test(med) ? "anuncio"
-    : ["instagram","ig","facebook","fb"].includes(src) || de("instagram.com") || de("facebook.com") ? "instagram"
-    : src === "tiktok" || de("tiktok.com") ? "tiktok"
-    : !ia && (src === "google" || /(^|\.)google\./.test(sitio) || /(^|\.)bing\.com$/.test(sitio)) ? "google" : "";
-  if(origen) localStorage.setItem("eden-origen", origen);
-  if(src || sitio || q.get("gclid") || q.get("fbclid")){
-    const v = { fuente: src || sitio || (q.get("gclid") ? "google" : q.get("fbclid") ? "facebook" : ""), medio: med || (sitio ? "referral" : ""),
-      campana: q.get("utm_campaign") || "", gclid: q.get("gclid") || "", fbclid: q.get("fbclid") || "", sitio, entrada: location.pathname + location.hash, fecha: new Date().toISOString() };
-    localStorage.setItem("eden-visita", JSON.stringify(v));
-  }
-}catch(e){}
 
 /* ====== Tienda conectada al back office ======
    Catálogo vivo (/api/catalogo): productos, colores, precios, stock, fotos, sets y aviso de la barra.
