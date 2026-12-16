@@ -56,6 +56,7 @@ const EVENTOS: Record<string, string> = {
   listo: "Listo para enviar",
   entrega: "Entrega confirmada por la empresa de envío",
   ga4_compra: "Venta contada en Google Analytics",
+  resena: "La clienta dejó una reseña",
 };
 
 const ORIGENES_ENTREGA: Record<string, string> = { uber: "Uber", andreani: "Andreani", correo_argentino: "Correo Argentino" };
