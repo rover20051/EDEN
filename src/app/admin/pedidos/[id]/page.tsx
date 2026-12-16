@@ -7,7 +7,7 @@ import { fotoDe } from "@/lib/fotos";
 import { requireAdmin } from "@/lib/auth";
 import { ars, fecha, fechaHora, linkWhatsApp, numeroPedido } from "@/lib/format";
 import { formatoWhatsApp, normalizarWhatsApp } from "@/lib/telefono";
-import { chipSalida, esSalida, lineasAgrupadas, type PedidoFila } from "@/lib/pedidos";
+import { chipSalida, conListo, esSalida, lineasAgrupadas, type PedidoFila } from "@/lib/pedidos";
 import { CANALES, ESTADOS, MEDIOS, MOTIVOS_SALIDA, ORIGENES, QUIEN_SALIDA, type Estado } from "@/lib/textos";
 
 type Asignacion = { cantidad: number; costo_unitario: number; lote: { numero: number; fecha: string } | null };
@@ -38,7 +38,7 @@ type Detalle = Omit<PedidoFila, "cliente" | "items" | "pagos"> & {
 type Evento = {
   id: number;
   tipo: string;
-  detalle: { a?: Estado; motivo?: string | null; total_antes?: number; total_despues?: number };
+  detalle: { a?: Estado; motivo?: string | null; total_antes?: number; total_despues?: number; origen?: string };
   actor: string;
   created_at: string;
 };
@@ -53,7 +53,11 @@ const EVENTOS: Record<string, string> = {
   acreditacion_actualizada: "Cambió la fecha de acreditación",
   devolucion: "Devolución registrada",
   productos_cambiados: "Productos cambiados",
+  listo: "Listo para enviar",
+  entrega: "Entrega confirmada por la empresa de envío",
 };
+
+const ORIGENES_ENTREGA: Record<string, string> = { uber: "Uber", andreani: "Andreani", correo_argentino: "Correo Argentino" };
 
 export default async function DetallePedido({ params }: PageProps<"/admin/pedidos/[id]">) {
   const { id } = await params;
@@ -86,7 +90,7 @@ export default async function DetallePedido({ params }: PageProps<"/admin/pedido
         .neq("estado", "cancelado")
     : { count: 0 };
   if (!data) notFound();
-  const p = data as unknown as Detalle;
+  const [p] = await conListo(supabase, [data as unknown as Detalle]);
   const especialPorId = new Map((especiales ?? []).map((e) => [e.id as string, e]));
   p.items = p.items.map((i) => ({ ...i, ...especialPorId.get(i.id) }));
   const pago = p.pagos.find((g) => g.estado === "aprobado");
@@ -109,6 +113,7 @@ export default async function DetallePedido({ params }: PageProps<"/admin/pedido
     if (e.tipo === "acreditacion_actualizada" && e.detalle.motivo) return e.detalle.motivo;
     if (e.tipo === "vencimiento_extendido" && e.detalle.motivo) return `Reserva extendida: ${e.detalle.motivo}`;
     if (e.tipo === "pago_rechazado" && e.detalle.motivo) return `Pago con tarjeta rechazado: ${e.detalle.motivo}`;
+    if (e.tipo === "entrega" && e.detalle.origen) return `Entrega confirmada por ${ORIGENES_ENTREGA[e.detalle.origen] ?? e.detalle.origen}`;
     if (e.tipo === "productos_cambiados") {
       const { total_antes: antes, total_despues: despues, motivo } = e.detalle;
       const totales = !salida && antes != null && despues != null && antes !== despues ? ` · total ${ars(antes)} → ${ars(despues)}` : "";
