@@ -8,6 +8,8 @@ import sharp from "sharp";
 const ANCHO = 900;
 const CALIDAD = 76;
 const UN_ANIO = 31536000;
+// La dirección del almacenamiento es pública (la portada ya la usa); queda de respaldo para las vistas previas sin variables.
+const SUPABASE = process.env.NEXT_PUBLIC_SUPABASE_URL || "https://fcosmcixumhqhbnsukva.supabase.co";
 const RUTA_VALIDA = /^[a-z0-9][a-z0-9/_.-]*\.(jpe?g|png|webp)$/i;
 
 export async function GET(_req: Request, { params }: { params: Promise<{ path: string[] }> }) {
@@ -15,7 +17,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ path: s
   const ruta = path.join("/");
   if (!RUTA_VALIDA.test(ruta) || ruta.includes("..") || ruta.includes("//")) return new Response("No existe", { status: 404 });
 
-  const origen = await fetch(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/productos/${ruta}`, { cache: "no-store" });
+  const origen = await fetch(`${SUPABASE}/storage/v1/object/public/productos/${ruta}`, { cache: "no-store" });
   if (!origen.ok) return new Response("No existe", { status: origen.status === 404 || origen.status === 400 ? 404 : 502, headers: { "Cache-Control": "public, s-maxage=60" } });
   const original = Buffer.from(await origen.arrayBuffer());
 
