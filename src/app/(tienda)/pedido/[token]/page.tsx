@@ -5,6 +5,7 @@ import { clavePublicaMP } from "@/lib/mercadopago";
 import { clavePublicaNave } from "@/lib/nave";
 import { ars, fechaHora, linkDeSeguimiento, linkWhatsApp, numeroPedido } from "@/lib/format";
 import { entornoPago, modoDelPedido, otrosMediosDelPedido } from "@/lib/pagos";
+import { compraPorServidor } from "@/lib/medicion-servidor";
 import { supabaseServidor } from "@/lib/supabase/servidor";
 import { Camino } from "./camino";
 import { Copiar } from "./copiar";
@@ -117,8 +118,9 @@ export default async function Seguimiento({ params }: PageProps<"/pedido/[token]
   return (
     <div className="mx-auto grid max-w-5xl grid-cols-1 gap-12 lg:grid-cols-[minmax(0,1fr)_20rem]">
       <div className="min-w-0">
-        {p.estado !== "cancelado" && (
+        {p.estado !== "cancelado" && (pendiente || !compraPorServidor()) && (
           // Una sola vez por navegador: la compra cuando ya está pagado; si todavía falta pagar, la reserva.
+          // Con GA_API_SECRET la compra la manda el servidor al confirmarse el pago (src/lib/medicion-servidor.ts), así no se cuenta dos veces.
           <Medir
             evento={pendiente ? "reservado" : "compra"}
             unaVez={`${pendiente ? "reservado" : "compra"}-${p.numero}`}

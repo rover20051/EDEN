@@ -363,6 +363,11 @@ export function mailEntregado(p: PedidoMail, c: ContactoMail, t?: TextosMail): M
   const num = numeroPedido(p.numero);
   const asunto = `Tu pedido ${num} llegó · Edén`;
   const wa = linkWhatsApp(c.whatsapp, `Hola! Tengo un problema con la entrega del pedido ${num}.`);
+  // Pedido de reseña (va al final, después de los cuidados): lleva a la página privada del pedido.
+  const pideResena = `${espacio(24)}${caja(
+    `${rotulo("Tu opinión", COLOR.musgo)}<div style="margin-top:6px;font-family:${SERIF};font-style:italic;font-size:18px;line-height:1.45;color:${COLOR.tinta};">¿Nos contás qué te pareció? Son dos líneas y, si querés, una foto. Nos ayuda mucho a que más personas conozcan Edén.</div>
+    <div style="margin-top:14px;font-family:${SANS};font-size:15px;"><a href="${escapar(`${linkSeguimiento(p.token)}/resena`)}" target="_blank" style="color:${COLOR.musgo};font-weight:bold;">Dejar mi reseña &rarr;</a></div>`,
+  )}`;
   const llego = caja(
     `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
       <tr>
@@ -385,7 +390,7 @@ export function mailEntregado(p: PedidoMail, c: ContactoMail, t?: TextosMail): M
     cejaDerecha: num,
     titulo: `¡Llegó tu pedido, ${nombre}!`,
     bajada: p.es_regalo ? "Tu regalo ya llegó a destino. Gracias por elegir Edén." : "Ya está en tus manos. Gracias por elegir Edén, esperamos que lo disfrutes.",
-    cuerpo,
+    cuerpo: cuerpo + pideResena,
     automatico: true,
     contacto: contactoDe(c, `Hola! Tengo una consulta por el pedido ${num}.`),
     motivo: "Recibiste este mail porque hiciste una compra en Edén.",

@@ -85,7 +85,27 @@ export type PedidoACobrar = {
   nombre: string;
   email: string | null;
   productos: string[];
+  /** Para el antifraude de Mercado Pago: cuantos más datos del comprador, más pagos aprueba. */
+  telefono?: string | null;
+  direccion?: string | null;
+  clienteDesde?: string | null;
 };
+
+/** Datos del comprador y del envío para additional_info (los recomienda Mercado Pago para aprobar más pagos). */
+function datosAntifraude(p: PedidoACobrar, nombre: string, apellido: string) {
+  const telefono = (p.telefono ?? "").replace(/\D/g, "").slice(-15);
+  const direccion = (p.direccion ?? "").trim().slice(0, 250);
+  return {
+    payer: {
+      first_name: nombre,
+      last_name: apellido || undefined,
+      ...(telefono ? { phone: { number: telefono } } : {}),
+      ...(direccion ? { address: { street_name: direccion } } : {}),
+      ...(p.clienteDesde ? { registration_date: fechaMP(new Date(p.clienteDesde)) } : {}),
+    },
+    ...(direccion ? { shipments: { receiver_address: { street_name: direccion } } } : {}),
+  };
+}
 
 /** Adónde avisa Mercado Pago de cada pago; los de prueba, a su propia dirección (se leen con las credenciales de prueba). */
 const notificaciones = (e: EntornoMP) => {
@@ -143,7 +163,7 @@ export async function crearPago(e: EntornoMP, p: PedidoACobrar, t: DatosTarjetaM
       notification_url: notificaciones(e),
       additional_info: {
         items: [{ id: numeroPedido(p.numero), title: `Edén · Pedido ${numeroPedido(p.numero)}`, description: p.productos.join(", ").slice(0, 250), category_id: "others", quantity: 1, unit_price: p.total }],
-        payer: { first_name: nombre, last_name: apellido.join(" ") || undefined },
+        ...datosAntifraude(p, nombre, apellido.join(" ")),
       },
       metadata: { pedido: numeroPedido(p.numero) },
     },

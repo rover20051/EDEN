@@ -72,6 +72,32 @@ const ORIGENES: [string, string][] = [
   ["otro", "Otro"],
 ];
 
+/**
+ * De dónde vino la visita (lo guarda la portada en «eden-visita») y el id de Google Analytics de este navegador
+ * (cookies _ga y _ga_XXXX), para que la venta llegue a Analytics con su origen cuando se confirma el pago.
+ * Nada personal: ni mail ni nombre.
+ */
+function medicionDelNavegador(): DatosCheckout["medicion"] {
+  const m: Record<string, string> = {};
+  try {
+    const visita = JSON.parse(localStorage.getItem("eden-visita") ?? "null") as Record<string, unknown> | null;
+    if (visita && typeof visita === "object")
+      for (const k of ["fuente", "medio", "campana", "gclid", "fbclid", "sitio", "entrada", "fecha"])
+        if (typeof visita[k] === "string" && visita[k]) m[k] = String(visita[k]).slice(0, 200);
+  } catch {}
+  try {
+    const cookies = Object.fromEntries(document.cookie.split("; ").map((c) => [c.slice(0, c.indexOf("=")), c.slice(c.indexOf("=") + 1)]));
+    // _ga = GA1.1.<número>.<fecha>: el id del navegador son las dos últimas partes.
+    const ga = /^GA\d\.\d\.(\d+\.\d+)$/.exec(cookies._ga ?? "");
+    if (ga) m.ga_cliente = ga[1];
+    // _ga_<flujo> = GS1.1.<sesión>.… o GS2.1.s<sesión>$…
+    const flujo = Object.keys(cookies).find((k) => k.startsWith("_ga_"));
+    const ses = flujo ? /^GS\d\.\d\.s?(\d+)/.exec(cookies[flujo]) : null;
+    if (ses) m.ga_sesion = ses[1];
+  } catch {}
+  return Object.keys(m).length ? m : undefined;
+}
+
 /** Origen que dejó la web si la visita vino de un link con ?utm_source=… */
 function origenGuardado() {
   try {
@@ -442,6 +468,7 @@ export function Checkout({
       novedades: texto("novedades") === "on",
       items: lineas.map((l) => ({ slug: l.slug, cantidad: l.cantidad })),
       web: texto("web"),
+      medicion: medicionDelNavegador(),
     };
     setError(null);
     guardarDatos(form, provincia);
