@@ -1,6 +1,7 @@
 import "server-only";
 import { ars, numeroPedido } from "@/lib/format";
 import { avisoYaSalio, mandarAviso, mandarMail, yaRegistrado } from "@/lib/mails/envio";
+import { medirCompraServidor } from "@/lib/medicion-servidor";
 import { textosDeMail } from "@/lib/mails/textos";
 import { escapar } from "@/lib/mails/html";
 import { fotoDe, urlFotoPublica } from "@/lib/fotos";
@@ -242,6 +243,8 @@ export async function notificarPagoConfirmado(pedidoId: string): Promise<void> {
   } catch (e) {
     console.error("[mensajes] notificarPagoConfirmado", e);
   }
+  // La venta en Google Analytics, con el origen de la visita que trajo el pedido (si hay GA_API_SECRET en Vercel).
+  await medirCompraServidor(pedidoId);
 }
 
 /** Pedido despachado: mail "va en camino" con el seguimiento. */

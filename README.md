@@ -114,6 +114,16 @@ La portada carga los productos con JavaScript, así que Google y los asistentes 
 
 Si cambian envíos o medios de pago, actualizá `preguntas()` en `src/lib/seo.ts` y el texto de envío de `src/app/(tienda)/coleccion/[grupo]/page.tsx`.
 
+## Medir de dónde vienen las ventas (migración 0024)
+
+1. Correr `supabase/migrations/0024_medicion_pedidos.sql` en Supabase (agrega `pedidos.medicion`). La web funciona igual antes de correrla.
+2. En Google Analytics: Administrar → Flujos de datos → «Edén web» → Secretos de API del Measurement Protocol → Crear. Copiar el valor.
+3. En Vercel (Production): variable `GA_API_SECRET` con ese valor, y Redeploy.
+
+Con eso, cada pago confirmado (transferencia marcada en el back office, Mercado Pago o Nave) llega a Analytics como compra, con el origen de la visita que trajo el pedido (Instagram, Google, ChatGPT, un link con `utm_source`…). En el historial del pedido queda «Venta contada en Google Analytics». Sin `GA_API_SECRET`, la compra solo se cuenta si el cliente vuelve a abrir el link de su pedido ya pagado, como hasta ahora.
+
+Para que Instagram se vea separado por publicación, usar links con utm, por ejemplo `https://casaeden.com.ar/?utm_source=instagram&utm_medium=social&utm_campaign=bio`.
+
 ## Reglas que no se rompen
 
 - La plata se guarda en pesos enteros.
