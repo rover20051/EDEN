@@ -141,7 +141,7 @@ export async function pedidoACobrar(token: string, medio: "mercadopago" | "nave"
   const sb = supabaseServidor();
   const { data: p } = await sb
     .from("pedidos")
-    .select("id, numero, total, estado, medio_pago, vence_at, token_publico, cliente:clientes(nombre, email), items:pedido_items(cantidad, producto:productos(nombre))")
+    .select("id, numero, total, estado, medio_pago, vence_at, token_publico, direccion_envio, cliente:clientes(nombre, email, whatsapp, created_at), items:pedido_items(cantidad, producto:productos(nombre))")
     .eq("token_publico", token)
     .maybeSingle();
   if (!p) return { ok: false, error: "No encontramos el pedido." };
@@ -150,7 +150,7 @@ export async function pedidoACobrar(token: string, medio: "mercadopago" | "nave"
   if (p.vence_at && new Date(p.vence_at as string) < new Date()) {
     return { ok: false, error: "Pasó el tiempo para pagar y liberamos las piezas. Armá el pedido de nuevo desde la tienda." };
   }
-  const cliente = (Array.isArray(p.cliente) ? p.cliente[0] : p.cliente) as { nombre: string; email: string | null } | null;
+  const cliente = (Array.isArray(p.cliente) ? p.cliente[0] : p.cliente) as { nombre: string; email: string | null; whatsapp: string | null; created_at: string | null } | null;
   const items = (p.items ?? []) as unknown as { cantidad: number; producto: { nombre: string } | null }[];
   return {
     ok: true,
@@ -163,6 +163,9 @@ export async function pedidoACobrar(token: string, medio: "mercadopago" | "nave"
       nombre: cliente?.nombre ?? "Cliente",
       email: cliente?.email ?? null,
       productos: items.map((i) => `${i.cantidad > 1 ? `${i.cantidad} × ` : ""}${i.producto?.nombre ?? "Pieza"}`),
+      telefono: cliente?.whatsapp ?? null,
+      direccion: (p.direccion_envio as string | null) ?? null,
+      clienteDesde: cliente?.created_at ?? null,
     },
   };
 }
