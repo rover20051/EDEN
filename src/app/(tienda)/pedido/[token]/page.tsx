@@ -105,11 +105,11 @@ export default async function Seguimiento({ params }: PageProps<"/pedido/[token]
             ? "Pasó el tiempo para pagar, así que las piezas se van a liberar. Si querés, armá el pedido de nuevo o escribinos."
             : "Tu pedido está reservado. Completá el pago y empezamos a prepararlo."
           : p.estado === "en_preparacion"
-            ? "Lo estamos preparando a mano. Te escribimos por WhatsApp cuando salga."
+            ? "Lo estamos preparando a mano. Te escribimos por WhatsApp para coordinar el envío por moto."
             : p.estado === "despachado"
               ? p.envio?.seguimiento
-                ? "Tu pedido ya está en camino. Más abajo tenés el número de seguimiento."
-                : "Tu pedido ya está en camino."
+                ? "Tu pedido ya está en camino por moto. Más abajo tenés el seguimiento."
+                : "Tu pedido ya está en camino por moto."
               : p.estado === "entregado"
                 ? "Tu pedido llegó. Gracias por elegir Edén."
                 : "Guardá este link: acá vas a ver cada paso de tu pedido.";
@@ -254,7 +254,7 @@ export default async function Seguimiento({ params }: PageProps<"/pedido/[token]
                 "Lo armamos a mano, con tiempo."
               ) : paso >= ORDEN.indexOf("despachado") && p.envio ? (
                 <>
-                  {p.envio.empresa}
+                  {p.envio.empresa === "En mano" ? "En mano" : "Por moto"}
                   {p.envio.seguimiento && (
                     <>
                       {" "}· seguimiento <span className="font-maquina not-italic [overflow-wrap:anywhere]">{p.envio.seguimiento}</span>
@@ -327,7 +327,7 @@ export default async function Seguimiento({ params }: PageProps<"/pedido/[token]
               </div>
             )}
             <div className="flex justify-between text-tenue">
-              <dt>Envío</dt>
+              <dt>Envío por moto</dt>
               <dd className={p.envio_cobrado ? "tabular-nums" : envioGratis ? "text-musgo" : "italic"}>
                 {p.envio_cobrado ? ars(p.envio_cobrado) : envioGratis ? "Gratis" : "a coordinar"}
               </dd>

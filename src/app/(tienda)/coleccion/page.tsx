@@ -10,7 +10,7 @@ export const revalidate = 3600;
 export const metadata: Metadata = {
   title: "Biblias de cuero y journals · Colección Edén",
   description:
-    "Biblias de cuero hechas a mano en Argentina (NVI, en español) y journals de la misma colección. Diseños Origen, Anaj, Habitación, Salmo 27 y Jardín. Envío gratis a CABA y envíos a todo el país.",
+    "Biblias de cuero hechas a mano en Argentina (NVI, en español) y journals de la misma colección. Diseños Origen, Anaj, Habitación, Salmo 27 y Jardín. Por ahora enviamos únicamente por moto, gratis a CABA.",
   alternates: { canonical: `${SITIO}/coleccion` },
   openGraph: { url: `${SITIO}/coleccion`, siteName: "Edén", locale: "es_AR", type: "website", images: [`${SITIO}/img/compartir.jpg`] },
 };
@@ -62,7 +62,7 @@ export default async function Coleccion() {
       </nav>
       <h1 className="font-mano text-5xl leading-none text-musgo">Colección Edén</h1>
       <p className="mt-4">
-        Biblias de cuero hechas a mano en Argentina y journals de la misma colección. Envío gratis a CABA y envíos a todo el país.
+        Biblias de cuero hechas a mano en Argentina y journals de la misma colección. Por ahora enviamos únicamente por moto, gratis a CABA.
       </p>
 
       <section className="mt-10">

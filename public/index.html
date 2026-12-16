@@ -7,7 +7,7 @@
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" type="image/png" sizes="192x192" href="/marca/favicon-192.png">
 <link rel="apple-touch-icon" href="/marca/favicon-180.png">
-<meta name="description" content="Edén: Biblias de cuero hechas a mano en Argentina, NVI en español, y journals de la misma colección. Envío gratis a CABA y envíos a todo el país.">
+<meta name="description" content="Edén: Biblias de cuero hechas a mano en Argentina, NVI en español, y journals de la misma colección. Por ahora enviamos únicamente por moto, gratis a CABA.">
 <link rel="canonical" href="https://casaeden.com.ar/">
 <link rel="alternate" type="text/plain" href="/llms.txt" title="Edén para asistentes de IA">
 <!-- Vista previa al compartir el link (WhatsApp, Instagram, Facebook, X) -->
@@ -2014,7 +2014,7 @@ body:has(.ficha.abierta) .wa-flotante,body:has(.cajon.abierto) .wa-flotante,body
   </div>
 </div>
 
-<div class="barra-cafe" id="barraCafe"><span id="barraTexto">Envíos gratis a CABA</span></div>
+<div class="barra-cafe" id="barraCafe"><span id="barraTexto">Envíos solo por moto · Gratis a CABA</span></div>
 <header class="nav" id="nav">
   <div class="nav-izq">
     <button class="menu-btn" id="abrirMenu" type="button" aria-haspopup="dialog" aria-controls="menu" aria-label="Abrir menú"><span class="hamb" aria-hidden="true"></span></button>
@@ -2044,7 +2044,7 @@ body:has(.ficha.abierta) .wa-flotante,body:has(.cajon.abierto) .wa-flotante,body
     <div class="total set-linea" id="setLinea" hidden><span>Set Biblia + Journal</span><span></span></div>
     <div class="total"><span>Total</span><span id="carritoTotal"></span></div>
     <button class="boton lleno" type="button" id="hacerPedido">Finalizar pedido</button>
-    <p class="cajon-confianza">Hecho a mano en Argentina · Envío gratis a CABA</p>
+    <p class="cajon-confianza">Hecho a mano en Argentina · Envío por moto, gratis a CABA</p>
     <p class="mensaje" id="carritoMsg" aria-live="polite"></p>
     </div>
   </div>
@@ -2474,7 +2474,7 @@ const FICHAS = {
     hechaEn: "A mano, en Argentina",
     interior: "",          // papel, tamaño de letra, cintas, cantos (a confirmar)
     disponibilidad: "",    // stock, preventa o fecha (a confirmar)
-    envio: "Gratis a CABA. Resto del país: a confirmar",
+    envio: "Por ahora, únicamente por moto. Gratis a CABA. El día y el horario los coordinamos por WhatsApp.",
     cambios: ""            // política de cambios (a confirmar)
   },
   "ventana": { frase:"Volver al origen es regresar al diseño inicial de Dios, a la esencia con la que fuimos creados; una vida de comunión, de cercanía, de habitar en su presencia.",
@@ -3951,7 +3951,7 @@ const CONTACTO = { correo:"hola@casaeden.com.ar", whatsapp:"5491150541283" };
           ${precioFicha(p)}
           ${coloresFicha(p)}
           ${compraFicha(p)}
-          <p class="fb-confianza">Hecha a mano en Argentina · Envío gratis a CABA · <a href="#ayuda">Envíos y cambios</a></p>
+          <p class="fb-confianza">Hecha a mano en Argentina · Envío por moto, gratis a CABA · <a href="#ayuda">Envíos y cambios</a></p>
           ${setVisible() ? `<a class="fb-set" href="#grupo-sets" data-categoria="set" data-preset-b="${esc(p.id)}">Sumale el journal y llevate el set por ${fmt(PRECIO_SET)}</a>` : ""}
           <div class="fb-specs">${especs}</div>
         </div>

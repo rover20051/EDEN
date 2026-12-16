@@ -286,8 +286,8 @@ export function preguntas(cat: CatalogoPublico | null, grupos: Grupo[]): { p: st
     });
   lista.push(
     {
-      p: "¿Hacen envíos a todo el país?",
-      r: "Sí, Edén envía a toda la Argentina. El envío es gratis a la Ciudad Autónoma de Buenos Aires (CABA). Para el resto del país, el costo del envío se coordina por WhatsApp antes de despachar el pedido.",
+      p: "¿Cómo hacen los envíos?",
+      r: "Por ahora, Edén envía únicamente por moto. El envío es gratis a la Ciudad Autónoma de Buenos Aires (CABA). El día y el horario de entrega se coordinan por WhatsApp antes de despachar el pedido.",
     },
     { p: "¿Cómo se paga?", r: "Con tarjeta o por transferencia bancaria. El medio de pago se elige al finalizar el pedido en casaeden.com.ar." },
     {

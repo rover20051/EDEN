@@ -515,7 +515,7 @@ export function Checkout({
         )}
         <div className="flex justify-between gap-4 text-tenue">
           <dt>
-            Envío
+            Envío por moto
             {provincia && <span className="block text-[0.9rem] italic">a {provincia}</span>}
           </dt>
           <dd className={`shrink-0 tabular-nums ${envio === 0 ? "text-musgo" : envio === undefined || envio === null ? "italic" : ""}`}>
@@ -708,12 +708,12 @@ export function Checkout({
           </div>
           <p className="mt-4 text-base italic text-tenue">
             {!provincia
-              ? "Enviamos a todo el país. Elegí tu provincia y te mostramos el costo del envío."
+              ? "Por ahora enviamos únicamente por moto. El día y el horario de entrega los coordinamos por WhatsApp."
               : envio === null
-                ? "El envío a tu provincia lo coordinamos por WhatsApp antes de despacharlo."
+                ? "El envío es por moto: lo coordinamos por WhatsApp antes de despacharlo."
                 : envio === 0
-                  ? "Tu envío es gratis. Te escribimos por WhatsApp cuando salga."
-                  : `El envío a ${provincia} cuesta ${ars(envio)}. Te escribimos por WhatsApp cuando salga.`}
+                  ? "Tu envío por moto es gratis. Te escribimos por WhatsApp para coordinar la entrega."
+                  : `El envío por moto a ${provincia} cuesta ${ars(envio)}. Te escribimos por WhatsApp para coordinar la entrega.`}
           </p>
         </Capitulo>
 

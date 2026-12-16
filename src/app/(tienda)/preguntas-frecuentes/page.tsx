@@ -9,7 +9,7 @@ export const revalidate = 3600;
 export const metadata: Metadata = {
   title: "Preguntas frecuentes · Edén, Biblias de cuero hechas a mano",
   description:
-    "Qué es Edén, quiénes lo hacen, cómo son las Biblias de cuero NVI, diseños, precios, envíos a todo el país (gratis a CABA), medios de pago y contacto.",
+    "Qué es Edén, quiénes lo hacen, cómo son las Biblias de cuero NVI, diseños, precios, envíos por moto (gratis a CABA), medios de pago y contacto.",
   alternates: { canonical: `${SITIO}/preguntas-frecuentes` },
   openGraph: { url: `${SITIO}/preguntas-frecuentes`, siteName: "Edén", locale: "es_AR", type: "website", images: [`${SITIO}/img/compartir.jpg`] },
 };
