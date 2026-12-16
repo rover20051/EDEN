@@ -1,6 +1,6 @@
 import "server-only";
 import { categoriasDeProductos, type Categoria, type TipoProducto } from "@/lib/categorias";
-import { urlFotoPublica } from "@/lib/fotos";
+import { urlFotoPublica, urlFotoTienda } from "@/lib/fotos";
 import { supabaseServidor } from "@/lib/supabase/servidor";
 import { MAXIMO_POR_PERSONA } from "@/lib/pack";
 import { esHoja } from "@/lib/hojas";
@@ -63,7 +63,7 @@ export type CatalogoPublico = {
 
 export { PREFIJO_PACK } from "@/lib/pack";
 
-/** URL pública de una foto del bucket "productos". */
+/** URL pública de una foto del bucket "productos" (las fotos extra de la galería: la portada solo acepta esas). */
 export const urlFoto = (path: string | null) => urlFotoPublica(path);
 
 type FilaProducto = {
@@ -160,7 +160,7 @@ export async function catalogoPublico(): Promise<CatalogoPublico> {
       categoria: categorias.dePorId.get(id) ?? null,
       descripcion: descripcion ?? null,
       verbo: verbo ?? null,
-      foto_url: urlFoto(foto_path ?? null),
+      foto_url: urlFotoTienda(foto_path ?? null),
       ...(fotosDe ? { fotos: fotosDe.get(id) ?? [] } : {}),
       ...(textosFicha ? (textosFicha.get(id) ?? { frase: null, medidas: null }) : {}),
       stock: Math.min(MAXIMO_POR_PERSONA, disp.get(id) ?? 0),
@@ -176,7 +176,7 @@ export async function catalogoPublico(): Promise<CatalogoPublico> {
         precio_anterior: k.precio_anterior,
         etiqueta: k.etiqueta,
         activo: k.activo && todosActivos && items.length > 0,
-        foto_url: urlFoto(foto_path),
+        foto_url: urlFotoTienda(foto_path),
         stock: Math.min(MAXIMO_POR_PERSONA, stockDePack(items, disp)),
         items: items.map((i) => ({ slug: porId.get(i.producto_id)?.slug as string, cantidad: i.cantidad })),
       };
