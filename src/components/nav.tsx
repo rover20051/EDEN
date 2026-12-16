@@ -14,7 +14,7 @@ export const ITEMS_NAV = [
 ];
 
 /** La barra lateral suma Cupones, Cartas y Contactos (la de celular tiene lugar para 6: esas quedan en el buscador ⌘K). */
-const ITEMS_BARRA = [...ITEMS_NAV.slice(0, 3), { href: "/admin/cupones", label: "Cupones", icono: "confirmation_number" }, { href: "/admin/cartas", label: "Cartas", icono: "drafts" }, { href: "/admin/contactos", label: "Contactos", icono: "contacts" }, ...ITEMS_NAV.slice(3)];
+const ITEMS_BARRA = [...ITEMS_NAV.slice(0, 3), { href: "/admin/cupones", label: "Cupones", icono: "confirmation_number" }, { href: "/admin/cartas", label: "Cartas", icono: "drafts" }, { href: "/admin/contactos", label: "Contactos", icono: "contacts" }, { href: "/admin/resenas", label: "Reseñas", icono: "reviews" }, ...ITEMS_NAV.slice(3)];
 
 /** Barra lateral colapsable (compu) y barra inferior (celular). */
 export function Nav({ nombre }: { nombre: string }) {

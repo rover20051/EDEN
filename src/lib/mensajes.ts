@@ -1,6 +1,7 @@
 import "server-only";
 import { ars, numeroPedido } from "@/lib/format";
 import { avisoYaSalio, mandarAviso, mandarMail, yaRegistrado } from "@/lib/mails/envio";
+import { medirCompraServidor } from "@/lib/medicion-servidor";
 import { textosDeMail } from "@/lib/mails/textos";
 import { escapar } from "@/lib/mails/html";
 import { fotoDe, urlFotoPublica } from "@/lib/fotos";
@@ -242,6 +243,8 @@ export async function notificarPagoConfirmado(pedidoId: string): Promise<void> {
   } catch (e) {
     console.error("[mensajes] notificarPagoConfirmado", e);
   }
+  // La venta en Google Analytics, con el origen de la visita que trajo el pedido (si hay GA_API_SECRET en Vercel).
+  await medirCompraServidor(pedidoId);
 }
 
 /** Pedido despachado: mail "va en camino" con el seguimiento. */
@@ -320,11 +323,15 @@ export async function notificarReservasVencidas(): Promise<number> {
   return enviados;
 }
 
+/** Horas: una reserva con tarjeta más larga que esto es porque se estiró (pago en revisión o cupón), y ya no lleva recordatorio. */
+const PLAZO_TARJETA_MAXIMO = 30;
+
 /**
  * Pedidos web reservados sin pagar: un recordatorio por mail, una sola vez por pedido.
  * - Transferencia: cuando pasó la mitad del plazo y falta al menos una hora.
  * - Tarjeta (Mercado Pago o Nave) que quedó sin completar: a los 30 minutos, si falta al menos un cuarto de hora.
- *   No se manda si el plazo ya se estiró (pago en revisión o cupón de efectivo emitido) ni si ya salió el cupón.
+ *   La reserva con tarjeta dura ajustes.horas_vencimiento_nave (24 h desde el 16/12/2026; antes 2 h).
+ *   No se manda si el plazo ya se estiró (pago en revisión, 72 h, o cupón de efectivo, 96 h) ni si ya salió el cupón.
  * Corre con el cron de reservas, cada hora.
  */
 export async function recordarPedidosSinPagar(): Promise<number> {
@@ -354,7 +361,7 @@ export async function recordarPedidosSinPagar(): Promise<number> {
       const toca =
         f.medio_pago === "transferencia"
           ? ahora - creado >= plazo / 2 && falta >= hora
-          : plazo <= 6 * hora && ahora - creado >= hora / 2 && falta >= hora / 4;
+          : plazo <= PLAZO_TARJETA_MAXIMO * hora && ahora - creado >= hora / 2 && falta >= hora / 4;
       if (!toca) continue;
       if (await yaRegistrado(f.id as string, "recordatorio_pago", "mail")) continue;
       if (f.medio_pago !== "transferencia" && (await yaRegistrado(f.id as string, "cupon_efectivo", "mail"))) continue;

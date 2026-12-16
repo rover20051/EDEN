@@ -184,7 +184,7 @@ export async function cambiarMedioPago(token: string, destino: "tarjeta" | "efec
   if (medio === "mercadopago" && mpConfigurado(e)) await anularCuponesDelPedido(e, id);
 
   const { data: aj } = await sb.from("ajustes").select("horas_vencimiento_nave").eq("id", 1).single();
-  const horas = (aj?.horas_vencimiento_nave as number | undefined) ?? 2;
+  const horas = (aj?.horas_vencimiento_nave as number | undefined) ?? 24;
   const tope = ahora.getTime() + horas * 3600_000;
   const vence = new Date(Math.min(new Date(actual.vence_at as string).getTime(), tope)).toISOString();
   const nuevo = d.data === "efectivo" ? "mercadopago" : "nave";

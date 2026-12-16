@@ -59,7 +59,7 @@ La pasarela de la tarjeta se elige en **Ajustes → Pasarela de tarjeta** (`ajus
   - `MP_ACCESS_TOKEN` (solo servidor) y `MP_PUBLIC_KEY`: las de producción. Con ellas cobran todos los clientes.
   - `MP_TEST_ACCESS_TOKEN` y `MP_TEST_PUBLIC_KEY`: las de prueba (`TEST-…`). Solo se usan con el link de prueba de la tienda: nada se cobra, aparece la ayuda con las tarjetas de prueba y los clientes nunca las ven. Sus avisos llegan a `/api/mercadopago/prueba`.
   - Si un par está mal puesto (de prueba en las reales o al revés), se toma como no configurado y la tarjeta queda en "Muy pronto". Con el link de prueba nunca se usan las reales: sin las de prueba, aparece el formulario simulado.
-- El pedido reserva las piezas `horas_vencimiento_nave` horas (2 por defecto) hasta que elige cómo pagar. Si Mercado Pago deja un pago con tarjeta en revisión, la reserva se estira 72 h.
+- El pedido reserva las piezas `horas_vencimiento_nave` horas (24 desde el 16/12/2026; antes 2) hasta que elige cómo pagar. Si Mercado Pago deja un pago con tarjeta en revisión, la reserva se estira 72 h.
 - Efectivo: el cupón vence a los 3 días (lo que recomienda Mercado Pago) y la reserva dura un día más, porque el pago tarda hasta 2 horas hábiles en acreditarse. El cupón queda a la vista en la página del pedido (también al recargarla) y le llega por mail (plantilla "Tu cupón para pagar en efectivo"). Si elige pagar con tarjeta o pasa a transferencia, el cupón se anula en Mercado Pago. Un cupón pagado tarde se avisa como cobro de un pedido cancelado.
 - Los pagos en marcha se buscan en Mercado Pago por pedido (`external_reference`), así la página del pedido no vuelve a mostrar el formulario si hay un cupón sin pagar o un pago en revisión.
 - Les llega un aviso a las socias si un pago se aprueba para un pedido ya cancelado, si el monto no coincide, o si el pago se devuelve, se reclama o se desconoce.
@@ -113,6 +113,16 @@ La portada carga los productos con JavaScript, así que Google y los asistentes 
 - `robots.txt` deja pasar a los bots de IA (ChatGPT, Claude, Perplexity, Gemini, Apple) y `sitemap.xml` lista todas estas páginas.
 
 Si cambian envíos o medios de pago, actualizá `preguntas()` en `src/lib/seo.ts` y el texto de envío de `src/app/(tienda)/coleccion/[grupo]/page.tsx`.
+
+## Medir de dónde vienen las ventas (migración 0024)
+
+1. Correr `supabase/migrations/0024_medicion_pedidos.sql` en Supabase (agrega `pedidos.medicion`). La web funciona igual antes de correrla.
+2. En Google Analytics: Administrar → Flujos de datos → «Edén web» → Secretos de API del Measurement Protocol → Crear. Copiar el valor.
+3. En Vercel (Production): variable `GA_API_SECRET` con ese valor, y Redeploy.
+
+Con eso, cada pago confirmado (transferencia marcada en el back office, Mercado Pago o Nave) llega a Analytics como compra, con el origen de la visita que trajo el pedido (Instagram, Google, ChatGPT, un link con `utm_source`…). En el historial del pedido queda «Venta contada en Google Analytics». Sin `GA_API_SECRET`, la compra solo se cuenta si el cliente vuelve a abrir el link de su pedido ya pagado, como hasta ahora.
+
+Para que Instagram se vea separado por publicación, usar links con utm, por ejemplo `https://casaeden.com.ar/?utm_source=instagram&utm_medium=social&utm_campaign=bio`.
 
 ## Reglas que no se rompen
 
