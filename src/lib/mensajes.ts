@@ -7,6 +7,8 @@ import { fotoDe, urlFotoPublica } from "@/lib/fotos";
 import {
   mailCuponEfectivo,
   mailEnCamino,
+  mailEntregado,
+  mailPedidoListo,
   mailListaEspera, mailReservaVencida,
   mailPagoConfirmado,
   mailRecordatorioPago,
@@ -253,6 +255,34 @@ export async function notificarDespacho(pedidoId: string): Promise<void> {
     await mandarMail({ pedidoId: p.id, tipo: "en_camino", para: d.p.email, asunto: mail.asunto, html: mail.html });
   } catch (e) {
     console.error("[mensajes] notificarDespacho", e);
+  }
+}
+
+/** Pedido preparado y listo para salir (se marca en el panel antes de despachar): mail al cliente, una sola vez. */
+export async function notificarPedidoListo(pedidoId: string): Promise<void> {
+  try {
+    const d = await cargar(pedidoId);
+    if (!d || d.p.tipo === "salida" || !d.p.email) return;
+    const { p, c } = d;
+    if (await yaRegistrado(p.id, "pedido_listo", "mail")) return;
+    const mail = mailPedidoListo(p, c, await textosDeMail("pedido_listo"));
+    await mandarMail({ pedidoId: p.id, tipo: "pedido_listo", para: p.email, asunto: mail.asunto, html: mail.html });
+  } catch (e) {
+    console.error("[mensajes] notificarPedidoListo", e);
+  }
+}
+
+/** Pedido entregado (desde el panel o desde la empresa de envío): mail "llegó tu pedido", una sola vez. */
+export async function notificarEntrega(pedidoId: string): Promise<void> {
+  try {
+    const d = await cargar(pedidoId);
+    if (!d || d.p.tipo === "salida" || !d.p.email || d.p.estado !== "entregado") return;
+    const { p, c } = d;
+    if (await yaRegistrado(p.id, "entregado", "mail")) return;
+    const mail = mailEntregado(p, c, await textosDeMail("entregado"));
+    await mandarMail({ pedidoId: p.id, tipo: "entregado", para: p.email, asunto: mail.asunto, html: mail.html });
+  } catch (e) {
+    console.error("[mensajes] notificarEntrega", e);
   }
 }
 

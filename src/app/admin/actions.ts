@@ -10,7 +10,8 @@ import { MAX_FOTO_BYTES, MIME_FOTO, tipoRealFoto } from "@/lib/fotos";
 import { aPesos } from "@/lib/format";
 import { ERROR_WHATSAPP, normalizarWhatsApp } from "@/lib/telefono";
 import { credencialesListas } from "@/lib/pagos";
-import { avisarListaEspera, notificarDespacho, notificarPagoConfirmado, notificarPedidoNuevo } from "@/lib/mensajes";
+import { registrarEntrega } from "@/lib/entregas";
+import { avisarListaEspera, notificarDespacho, notificarPagoConfirmado, notificarPedidoListo, notificarPedidoNuevo } from "@/lib/mensajes";
 import { createClient } from "@/lib/supabase/server";
 
 export type Resultado = { ok: true; mensaje?: string } | { ok: false; error: string };
@@ -107,8 +108,23 @@ export async function pasarAPreparacion(pedidoId: string) {
   return rpc("pasar_a_preparacion", { p_pedido: pedidoId });
 }
 
-export async function marcarEntregado(pedidoId: string) {
-  return rpc("marcar_entregado", { p_pedido: pedidoId });
+/** Preparado y empaquetado, antes de despachar: mail al cliente «Tu pedido está listo para salir» (una sola vez). */
+export async function marcarListo(pedidoId: string): Promise<Resultado> {
+  const { supabase } = await requireAdmin();
+  const { data, error } = await supabase.rpc("marcar_listo", { p_pedido: pedidoId });
+  if (error) return fallo(error.code === "PGRST202" ? "Falta correr en Supabase la migración 0021 (listo y entregado)" : error.message);
+  if (data) after(() => notificarPedidoListo(pedidoId));
+  revalidatePath("/admin", "layout");
+  return ok("Quedó listo para enviar");
+}
+
+/** Lo mismo que hará el aviso de Uber, Andreani o Correo Argentino: ver src/lib/entregas.ts. */
+export async function marcarEntregado(pedidoId: string): Promise<Resultado> {
+  const { supabase } = await requireAdmin();
+  const r = await registrarEntrega(pedidoId, "panel", { cliente: supabase });
+  if (!r.ok) return fallo(r.error);
+  revalidatePath("/admin", "layout");
+  return ok();
 }
 
 export async function cancelarPedido(pedidoId: string) {

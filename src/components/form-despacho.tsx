@@ -8,6 +8,7 @@ import { claseBoton } from "@/components/estilos";
 const EMPRESAS = [
   { valor: "Correo Argentino", corto: "Correo Arg." },
   { valor: "Andreani", corto: "Andreani" },
+  { valor: "Uber", corto: "Uber" },
   { valor: "En mano", corto: "En mano" },
 ];
 
@@ -82,7 +83,7 @@ export function FormDespacho({
         <span className="font-label-sm text-[11px] uppercase tracking-wider text-outline">Despachar</span>
         <div className="flex flex-col gap-0.5">
           <span className="font-label-sm text-[10px] uppercase text-on-surface-variant">Empresa</span>
-          <div className="grid grid-cols-3 gap-1 rounded-full bg-surface-container-high p-0.5">
+          <div className="grid grid-cols-4 gap-1 rounded-full bg-surface-container-high p-0.5">
             {EMPRESAS.map((e) => (
               <button
                 key={e.valor}
