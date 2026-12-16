@@ -132,7 +132,7 @@ export async function catalogoPublico(): Promise<CatalogoPublico> {
   const hojaDe = new Map((hojas.error ? [] : (hojas.data ?? [])).map((f) => [f.id as string, esHoja(f.hoja) ? f.hoja : null]));
   const fotosDe = extras.error
     ? null
-    : new Map((extras.data ?? []).map((f) => [f.id as string, ((f.fotos_extra as string[] | null) ?? []).map((p) => urlFoto(p)).filter((u): u is string => !!u)]));
+    : new Map((extras.data ?? []).map((f) => [f.id as string, ((f.fotos_extra as string[] | null) ?? []).map((p) => urlFotoTienda(p)).filter((u): u is string => !!u)]));
   const colorDe = new Map((variantes.data ?? []).map((f) => [f.id as string, (f.color as string | null) ?? null]));
   const textosFicha = fichas.error
     ? null

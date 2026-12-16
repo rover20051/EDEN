@@ -2612,7 +2612,7 @@ function fotoMich(m, c){
   return mc === COLORES_MICH[0].id ? m.imagen || null : ((FOTOS_COLOR[m.id] || {})[mc] || null);
 }
 /* Fotos extra cargadas en el back office (solo URLs del bucket de la tienda); null si no hay */
-const fotosBack = x => { const l = Array.isArray(x.fotos) ? x.fotos.filter(u => typeof u === "string" && /^https:\/\/[\w.-]+\.supabase\.co\/storage\/v1\/object\/public\/productos\//.test(u)) : []; return l.length ? l : null; };
+const fotosBack = x => { const l = Array.isArray(x.fotos) ? x.fotos.filter(u => typeof u === "string" && (/^https:\/\/[\w.-]+\.supabase\.co\/storage\/v1\/object\/public\/productos\//.test(u) || /^\/img\/bo\/productos\/[\w.-]+$/.test(u))) : []; return l.length ? l : null; };
 const galeriaMich = (m, c) => { const mc = m && colorMich(c); return mc ? [...((GALERIA_COLOR[m.id] || {})[mc] || [])] : []; };
 function ponerProductos(grupos){
   EDEN.productos.splice(0, EDEN.productos.length, ...grupos);

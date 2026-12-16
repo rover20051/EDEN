@@ -2,11 +2,12 @@ import sharp from "sharp";
 
 /**
  * Fotos del back office servidas desde la memoria de Vercel (y no directo desde Supabase).
- * Cada foto se baja de Supabase una sola vez por región, se achica a un tamaño de pantalla y queda guardada un año:
+ * Cada foto se baja de Supabase una sola vez por región, se guarda más liviana y queda en la memoria de Vercel un año:
  * las rutas nunca se reusan (cada subida lleva la hora en el nombre), así que no hace falta invalidar nada.
  */
-const ANCHO = 900;
-const CALIDAD = 76;
+// Tope de 2000 px y calidad alta: a la vista queda igual a la original (también en la foto ampliada), pero pesa la mitad o menos.
+const ANCHO = 2000;
+const CALIDAD = 86;
 const UN_ANIO = 31536000;
 // La dirección del almacenamiento es pública (la portada ya la usa); queda de respaldo para las vistas previas sin variables.
 const SUPABASE = process.env.NEXT_PUBLIC_SUPABASE_URL || "https://fcosmcixumhqhbnsukva.supabase.co";

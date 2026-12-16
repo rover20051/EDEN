@@ -88,16 +88,18 @@ export function gruposDe(cat: CatalogoPublico): Grupo[] {
     const disponible = p.stock > 0;
     // Google y el JSON-LD piden la dirección completa de la foto (la tienda usa /img/bo/…)
     const foto_url = p.foto_url ? urlCompleta(p.foto_url, SITIO) : null;
+    const fotos = (p.fotos ?? []).map((f) => urlCompleta(f, SITIO));
     g.variantes.push({
       ...p,
       foto_url,
+      fotos,
       colorNombre: p.color ? (colorNombre.get(p.color) ?? null) : null,
       hojaNombre: p.hoja === "rayado" ? "Rayado" : p.hoja === "liso" ? "Liso" : null,
       disponible,
     });
     g.descripcion ||= p.descripcion?.trim() || null;
     g.frase ||= p.frase?.trim() || null;
-    for (const f of [foto_url, ...(p.fotos ?? [])]) if (f && !g.fotos.includes(f)) g.fotos.push(f);
+    for (const f of [foto_url, ...fotos]) if (f && !g.fotos.includes(f)) g.fotos.push(f);
     g.precioDesde = Math.min(g.precioDesde, p.precio);
     g.precioHasta = Math.max(g.precioHasta, p.precio);
     g.disponible ||= disponible;
