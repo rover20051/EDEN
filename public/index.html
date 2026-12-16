@@ -2520,11 +2520,19 @@ const guardar = (k,v) => { try{ localStorage.setItem(k,JSON.stringify(v)) }catch
 const leer = (k,d) => { try{ const v = JSON.parse(localStorage.getItem(k)); return v ?? d }catch(e){ return d } };
 const esc = t => String(t ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
-/* Origen de la visita (links con ?utm_source=instagram, anuncios, etc.) para medir de dónde vienen las ventas */
-try{
-  const q = new URLSearchParams(location.search), src = (q.get("utm_source") || "").toLowerCase(), med = (q.get("utm_medium") || "").toLowerCase();
-  const origen = /paid|cpc|ads|anuncio/.test(med) ? "anuncio" : ["instagram","ig","facebook","fb"].includes(src) ? "instagram" : src === "tiktok" ? "tiktok" : src === "google" ? "google" : "";
+/* Origen de la visita (utm, anuncios y el sitio que mandó a la persona): lo guarda /medicion.js en «eden-origen» y «eden-visita» */
+  const de = t => (src + " " + sitio).includes(t);
+  const ia = /chatgpt|openai|perplexity|gemini\.google|copilot|claude\.ai/.test(src + " " + sitio);
+  const origen = /paid|cpc|ads|anuncio/.test(med) || q.get("gclid") || q.get("fbclid") && /paid|cpc/.test(med) ? "anuncio"
+    : ["instagram","ig","facebook","fb"].includes(src) || de("instagram.com") || de("facebook.com") ? "instagram"
+    : src === "tiktok" || de("tiktok.com") ? "tiktok"
+    : !ia && (src === "google" || /(^|\.)google\./.test(sitio) || /(^|\.)bing\.com$/.test(sitio)) ? "google" : "";
   if(origen) localStorage.setItem("eden-origen", origen);
+  if(src || sitio || q.get("gclid") || q.get("fbclid")){
+    const v = { fuente: src || sitio || (q.get("gclid") ? "google" : q.get("fbclid") ? "facebook" : ""), medio: med || (sitio ? "referral" : ""),
+      campana: q.get("utm_campaign") || "", gclid: q.get("gclid") || "", fbclid: q.get("fbclid") || "", sitio, entrada: location.pathname + location.hash, fecha: new Date().toISOString() };
+    localStorage.setItem("eden-visita", JSON.stringify(v));
+  }
 }catch(e){}
 
 /* ====== Tienda conectada al back office ======
@@ -3314,6 +3322,7 @@ document.addEventListener("submit", async e => {
     const d = await r.json().catch(() => ({}));
     if(!r.ok) throw new Error(d.error || "");
     guardar("eden-espera", [...new Set([...leer("eden-espera", []), p.slug])]);
+    try{ const it = itemMedido({ p }); window.edenMedir("lista_espera", { valor:it ? it.precio : 0, items:it ? [it] : [] }); }catch(err){}
     const ok = document.createElement("p"); ok.className = "espera-ok"; ok.setAttribute("role","status"); ok.textContent = "Listo, te avisamos por mail apenas vuelva.";
     f.replaceWith(ok);
   }catch(err){ msg.textContent = err.message || "No pudimos anotarte. Probá de nuevo en un rato."; btn.disabled = false; }
@@ -4091,6 +4100,7 @@ const CONTACTO = { correo:"hola@casaeden.com.ar", whatsapp:"5491150541283" };
     const b = $("#u-enviar"); b.disabled = true; msg.textContent = "Enviando…";
     try {
       await enviar(valor);
+      try{ window.edenMedir("suscripcion"); }catch(err){}
       msg.textContent = "";
       $("#u-dir").textContent = valor;
       form.classList.add("saliendo");
