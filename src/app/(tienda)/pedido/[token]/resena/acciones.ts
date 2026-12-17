@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { MAX_FOTO_BYTES, MIME_FOTO, tipoRealFoto } from "@/lib/fotos";
+import { TOKEN_EJEMPLO } from "@/lib/mails/plantillas";
 import { supabaseServidor } from "@/lib/supabase/servidor";
 
 const esquema = z.object({
@@ -27,6 +28,8 @@ export async function guardarResena(form: FormData) {
   const volver = (q: string) => redirect(`/pedido/${encodeURIComponent(token)}/resena?${q}`);
   if (!datos.success) volver("error=datos");
   const d = datos.data!;
+  // Mail de prueba: se ve igual que la real pero no se guarda nada
+  if (d.token === TOKEN_EJEMPLO) volver("prueba=1");
 
   const sb = supabaseServidor();
   const { data: pedido } = await sb.from("pedidos").select("id, estado, tipo").eq("token_publico", d.token).maybeSingle();
