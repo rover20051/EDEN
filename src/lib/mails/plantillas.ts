@@ -427,10 +427,13 @@ export function mailListaEspera(d: ListaEsperaMail, c: ContactoMail, t?: TextosM
 
 // ───────────── Datos de ejemplo para la vista previa ─────────────
 
+/** Código del pedido de ejemplo: el link de reseña de los mails de prueba abre una vista de prueba que no guarda nada. */
+export const TOKEN_EJEMPLO = "00000000-0000-0000-0000-000000000000";
+
 export const PEDIDO_EJEMPLO: PedidoMail = {
   numero: 12,
   nombre: "Lucía Gómez",
-  token: "00000000-0000-0000-0000-000000000000",
+  token: TOKEN_EJEMPLO,
   medio_pago: "transferencia",
   items: [
     { nombre: "Biblia Origen", cantidad: 1, precio: 75000, pack: null, foto: "/img/09d80b665785.jpg" },
