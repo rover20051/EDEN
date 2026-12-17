@@ -91,11 +91,31 @@ export const textoHtml = (t: string, estiloLink = "") =>
     .replace(/https?:\/\/[^\s<]+/g, (u) => `<a href="${u}"${estiloLink ? ` style="${estiloLink}"` : ""} target="_blank" rel="noopener">${u}</a>`)
     .replace(/\n/g, "<br>");
 
+/** Foto de la Carta I y su epígrafe: la que lleva toda carta que no tiene una propia. */
+export const FOTO_CARTA = "/img/d6e92693bc58.jpg";
+export const EPIGRAFE_CARTA = "Jardín, Edén\nColección I · De regreso al jardín";
+
+/** ¿El error de la base es porque todavía no se corrió la migración 0026 (faltan foto_path o epigrafe)? */
+export const faltaColumnaFoto = (e: { code?: string; message?: string } | null | undefined) =>
+  Boolean(e && (e.code === "42703" || e.code === "PGRST204") && /foto_path|epigrafe/.test(e.message ?? ""));
+
+/**
+ * Foto de una carta (subida desde Back office → Cartas, en el bucket "productos") y su epígrafe.
+ * Sin foto propia va la de la Carta I; sin epígrafe propio, la de la Carta I lleva el suyo y una foto propia ninguno.
+ * `src` es una ruta del sitio: las subidas pasan por /img/bo (achicadas y en la memoria de Vercel).
+ */
+export function fotoDeCarta(c: { foto_path?: string | null; epigrafe?: string | null }): { src: string; epigrafe: string } {
+  const propio = (c.epigrafe ?? "").replace(/\r\n?/g, "\n").trim();
+  if (c.foto_path) return { src: `/img/bo/${c.foto_path}`, epigrafe: propio };
+  return { src: FOTO_CARTA, epigrafe: propio || EPIGRAFE_CARTA };
+}
+
 /**
  * La hoja de la carta para la web, con las mismas clases que la Carta I escrita a mano en public/index.html
  * (encabezado, foto con epígrafe, partes con su versículo al costado y la firma).
  */
-export function hojaWeb(c: { numero: number; mes: string; titulo: string; cuerpo: string }): string {
+export function hojaWeb(c: { numero: number; mes: string; titulo: string; cuerpo: string; foto_path?: string | null; epigrafe?: string | null }): string {
+  const f = fotoDeCarta(c);
   let izquierda = false;
   const partes = leerCarta(c.cuerpo)
     .map((parte) => {
@@ -116,7 +136,7 @@ export function hojaWeb(c: { numero: number; mes: string; titulo: string; cuerpo
     .join("");
   return `<div class="lectura-hoja">
   <header class="lectura-cab"><div class="lectura-meta"><span>Carta ${romano(c.numero)}</span><span>${escaparHtml(nombreMes(c.mes))}</span></div><h2 tabindex="-1">${tituloHtml(c.titulo)}</h2></header>
-  <figure class="lectura-foto" aria-hidden="true"><img data-foto-fija src="/img/d6e92693bc58.jpg" alt="" loading="lazy"><figcaption>Jardín, Edén<br>Colección I · De regreso al jardín</figcaption></figure>
+  <figure class="lectura-foto" aria-hidden="true"><img data-foto-fija src="${escaparHtml(f.src)}" alt="" loading="lazy">${f.epigrafe ? `<figcaption>${escaparHtml(f.epigrafe).replace(/\n/g, "<br>")}</figcaption>` : ""}</figure>
   ${partes}
   <footer class="lectura-firma"><span class="mono" aria-hidden="true"></span><p>De regreso al jardín.<br>Al lugar de origen.</p></footer>
 </div>`;

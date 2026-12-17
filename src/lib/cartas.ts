@@ -1,5 +1,6 @@
 import "server-only";
-import { mailCarta } from "@/lib/mails/plantillas";
+import { faltaColumnaFoto } from "@/lib/carta-formato";
+import { type DatosCarta, mailCarta } from "@/lib/mails/plantillas";
 import { remitenteDe } from "@/lib/mails/remitentes";
 import { supabaseServidor } from "@/lib/supabase/servidor";
 
@@ -121,7 +122,12 @@ export async function traerBajas(): Promise<number> {
 export async function enviarBroadcast(cartaId: string): Promise<{ ok: true; destinatarios: number } | { ok: false; error: string }> {
   if (!cartasConfiguradas()) return { ok: false, error: "Faltan las claves de Resend para las cartas" };
   const sb = supabaseServidor();
-  const { data: carta } = await sb.from("cartas").update({ estado: "enviando" }).eq("id", cartaId).eq("estado", "borrador").select("asunto, titulo, cuerpo, mes, numero").maybeSingle();
+  // Con la foto y el epígrafe de la carta; si la base todavía no tiene esas columnas, la consulta falla entera (no cambia
+  // nada) y se repite sin ellas.
+  const marcar = (cols: string) => sb.from("cartas").update({ estado: "enviando" }).eq("id", cartaId).eq("estado", "borrador").select(cols).maybeSingle();
+  const primero = await marcar("asunto, titulo, cuerpo, mes, numero, foto_path, epigrafe");
+  const { data: dCarta } = faltaColumnaFoto(primero.error) ? await marcar("asunto, titulo, cuerpo, mes, numero") : primero;
+  const carta = dCarta as unknown as DatosCarta | null;
   if (!carta) return { ok: false, error: "Esta carta ya se envió o se está enviando" };
   const volver = async (error: string) => {
     await sb.from("cartas").update({ estado: "borrador" }).eq("id", cartaId);

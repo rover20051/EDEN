@@ -3,8 +3,8 @@
 
 import { ars, fechaHora, linkDeSeguimiento, linkWhatsApp, numeroPedido } from "@/lib/format";
 import { formatoWhatsApp, normalizarWhatsApp } from "@/lib/telefono";
-import { type Bloque, leerCarta, nombreMes, primeraLinea, romano, textoHtml, tituloPlano } from "@/lib/carta-formato";
-import { BAJA_RESEND, COLOR, FOTOS, MONO, SANS, SERIF, boton, caja, dato, escapar, espacio, fotoMail, marco, parrafo, rotulo, tituloMano } from "./html";
+import { type Bloque, fotoDeCarta, leerCarta, nombreMes, primeraLinea, romano, textoHtml, tituloPlano } from "@/lib/carta-formato";
+import { BAJA_RESEND, COLOR, MANO, MONO, SANS, SERIF, boton, caja, dato, escapar, espacio, marco, parrafo, rotulo, tituloMano } from "./html";
 
 /** `foto`: foto principal del producto (la del back office). Si viene, se ve chiquita al lado del nombre. */
 export type ItemMail = { nombre: string; cantidad: number; precio: number; pack: string | null; foto?: string | null };
@@ -535,51 +535,70 @@ export function mailRecordatorioPago(p: PedidoMail, c: ContactoMail, t?: TextosM
 
 // ───────────── Cartas del jardín ─────────────
 
-/** Texto de una carta: párrafos separados por una línea en blanco, y los links quedan clickeables. */
+/** Datos de una carta para el mail. `foto_path` y `epigrafe` salen de Back office → Cartas (si no hay, la foto de la Carta I). */
+export type DatosCarta = {
+  asunto: string;
+  titulo: string;
+  cuerpo: string;
+  numero?: number | null;
+  mes?: string | null;
+  foto_path?: string | null;
+  epigrafe?: string | null;
+};
 
-/** `baja`: el link lo reemplaza Resend al enviar; en las pruebas se pasa otro. */
 /**
- * Carta del jardín completa por mail, con la estética de la carta de la web (pedido de Mich): fondo crema, el sobre
- * rosa, el texto sobre papel con sus versículos y frases resaltadas, el título a mano y la firma.
- * `baja`: en los envíos a todos lo completa Resend; a quien se suscribe durante el mes, nuestro link firmado.
+ * El texto de la carta como en la web (propuesta de Mich): máquina de escribir centrada, la primera letra grande en
+ * dorado, las frases resaltadas a mano en verde y los versículos en una notita de papel, apenas girada.
+ * Se escribe igual que siempre en el back office (ver src/lib/carta-formato.ts).
  */
-export function mailCarta(
-  d: { asunto: string; titulo: string; cuerpo: string; numero?: number | null; mes?: string | null },
-  baja: string = BAJA_RESEND,
-): Mail {
+function textoCarta(cuerpo: string) {
   const link = `color:${COLOR.tinta};`;
-  const sobre = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td align="center" style="padding:0 0 24px;">
-    ${d.mes ? `<div style="margin:-6px 0 18px;font-family:${SANS};font-size:12px;letter-spacing:2px;text-transform:uppercase;color:${COLOR.suave};">${escapar(nombreMes(d.mes))}</div>` : ""}
-    <img src="${escapar(fotoMail(FOTOS.sobre))}" width="240" alt="" style="display:block;width:240px;max-width:75%;height:auto;border:0;">
-  </td></tr></table>`;
-  const bloque = (b: Bloque) =>
-    b.tipo === "parrafo"
-      ? parrafo(textoHtml(b.texto, link), "font-size:15px;")
-      : b.tipo === "resalte"
-        ? `<p style="margin:22px 0;font-family:${SERIF};font-style:italic;font-size:22px;line-height:1.4;text-align:center;color:${COLOR.musgo};">${textoHtml(b.texto, link)}</p>`
-        : `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 22px;"><tr><td style="padding:16px 18px;background:${COLOR.nota};border-left:3px solid #C9AE6E;">
-            <div style="font-family:${SERIF};font-style:italic;font-size:18px;line-height:1.5;color:${COLOR.tinta};">${textoHtml(b.texto, link)}</div>
-            ${b.cita ? `<div style="margin-top:8px;font-family:${SANS};font-size:11px;letter-spacing:2px;text-transform:uppercase;color:${COLOR.oro};">${escapar(b.cita)}</div>` : ""}
-          </td></tr></table>`;
-  const separador = `<div style="margin:6px 0 22px;text-align:center;font-family:${SERIF};font-size:18px;letter-spacing:10px;color:#C9AE6E;">&middot;&middot;&middot;</div>`;
-  const texto = leerCarta(d.cuerpo)
+  let primero = true;
+  let notas = 0;
+  const bloque = (b: Bloque) => {
+    if (b.tipo === "resalte")
+      return `<p style="margin:26px 0;font-family:${MANO};font-size:28px;line-height:1.2;color:${COLOR.musgo};text-align:center;">${textoHtml(b.texto, link)}</p>`;
+    if (b.tipo === "verso") {
+      const giro = notas++ % 2 ? "-1.5deg" : "1.5deg";
+      return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center" style="margin:28px auto;width:260px;max-width:80%;transform:rotate(${giro});"><tr><td bgcolor="#FFFFFF" style="background:#FFFFFF;padding:20px 22px 22px;text-align:left;box-shadow:0 1px 0 rgba(44,34,28,.06),0 18px 28px -18px rgba(44,34,28,.45);">
+  <div style="font-family:${SANS};font-size:13px;line-height:1.7;color:#3b322c;">${textoHtml(b.texto, link)}</div>
+  ${b.cita ? `<div style="margin-top:12px;font-family:${SANS};font-size:13px;line-height:1.7;color:#3b322c;">${escapar(b.cita)}</div>` : ""}
+</td></tr></table>`;
+    }
+    let html = textoHtml(b.texto, link);
+    if (primero) {
+      primero = false;
+      // Letra capital dorada de dos renglones (como ::first-letter de la carta de la web). Si empieza con un link, va sin capital.
+      if (!html.startsWith("<") && !html.startsWith("&")) html = `<span style="float:left;font-family:${SERIF};font-size:64px;line-height:52px;font-weight:300;color:#B28F3C;padding:4px 8px 0 0;">${html.charAt(0)}</span>${html.slice(1)}`;
+    }
+    return `<p style="margin:0 0 18px;font-family:${SANS};font-size:14px;line-height:1.75;color:#3b2f28;text-align:center;">${html}</p>`;
+  };
+  // Entre una parte y otra, una rayita dorada (como el adorno de la web).
+  const separador = `<div style="width:64px;height:1px;background:#C9AE6E;margin:30px auto;line-height:1px;font-size:1px;">&nbsp;</div>`;
+  return leerCarta(cuerpo)
     .map((parte) => parte.map(bloque).join(""))
     .join(separador);
-  const papel = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${COLOR.papel}" style="background:${COLOR.papel};border:1px dashed #C9AE6E;border-radius:4px;">
-    <tr><td class="caja" style="padding:28px 26px 14px;">${texto}</td></tr>
-  </table>`;
+}
+
+/**
+ * Carta del jardín completa por mail, igual a la carta abierta en la web (propuesta de Mich): «Carta I» y el mes arriba,
+ * el título a mano, la foto con su epígrafe, el texto y la firma «De regreso al jardín. Al lugar de origen.».
+ * `baja`: en los envíos a todos lo completa Resend; a quien se suscribe durante el mes, nuestro link firmado.
+ */
+export function mailCarta(d: DatosCarta, baja: string = BAJA_RESEND): Mail {
   const titulo = tituloPlano(d.titulo);
+  const f = fotoDeCarta(d);
   const html = marco({
     asunto: d.asunto,
     preheader: primeraLinea(d.cuerpo),
-    ceja: "Cartas del jardín",
-    cejaDerecha: d.numero ? `Carta ${romano(d.numero)}` : undefined,
+    ceja: d.numero ? `Carta ${romano(d.numero)}` : "Cartas del jardín",
+    cejaDerecha: d.mes ? nombreMes(d.mes) : undefined,
     titulo,
-    foto: false,
-    fondoCrema: true,
-    cuerpo: sobre + papel,
+    foto: { src: f.src, epigrafe: f.epigrafe, ancho: 260 },
+    cuerpo: textoCarta(d.cuerpo),
     contacto: { email: "", whatsapp: "", whatsappHref: null },
     baja,
+    firma: "carta",
     motivo: "Recibís esta carta porque te suscribiste en casaeden.com.ar.",
   });
   return { asunto: d.asunto, html, titulo, bajada: "" };

@@ -26,6 +26,8 @@ export const FOTOS = {
   /** Sobre rosa de las Cartas del jardín (el mismo de la web, en una sola imagen). */
   sobre: "/img/sobre-carta.jpg",
 } as const;
+/** Epígrafe de la foto de la Carta I (el mismo de la web). */
+export const EPIGRAFE_CARTA = "Jardín, Edén\nColección I · De regreso al jardín";
 /** URL absoluta de una foto de public/ (los mails necesitan la dirección completa). */
 export const fotoMail = (ruta: string) => foto(ruta);
 /** Link de baja que completa Resend en los envíos a todos (broadcasts). */
@@ -109,8 +111,11 @@ type Marco = {
   arrepentimiento?: string;
   /** Por qué le llega este mail (pie). */
   motivo: string;
-  /** Foto de la carta con su epígrafe debajo del título. Por defecto sí. */
-  foto?: boolean;
+  /** Foto debajo del título con su epígrafe. Por defecto, la de la Carta I. `false`: sin foto.
+   *  `src`: ruta del sitio ("/img/…") o dirección completa; `epigrafe`: los saltos de línea se respetan. */
+  foto?: false | { src: string; epigrafe?: string | null; ancho?: number };
+  /** «carta»: cierra como la carta de la web (la marquita de Edén y «De regreso al jardín. Al lugar de origen.»). */
+  firma?: "carta";
   /** Fondo crema liso en vez de la foto del jardín (las cartas, como en la web). */
   fondoCrema?: boolean;
 };
@@ -171,14 +176,17 @@ export function marco(m: Marco) {
     <tr><td align="center" class="px" style="padding:22px 36px 0;text-align:center;">
       <h1 class="titulo" style="margin:0;font-family:${MANO};font-weight:500;font-size:52px;line-height:1;color:${COLOR.musgo};">${escapar(m.titulo)}</h1>
     </td></tr>
-    ${
-      m.foto === false
-        ? ""
-        : `<tr><td align="center" class="px" style="padding:24px 36px 0;">
-      <img src="${escapar(foto(FOTOS.carta))}" width="220" alt="" style="display:block;width:220px;max-width:70%;height:auto;border:0;">
-      <div style="margin-top:12px;font-family:${SANS};font-size:12px;line-height:1.6;color:${COLOR.musgo};">Jardín, Edén<br>Colección I · De regreso al jardín</div>
-    </td></tr>`
-    }
+    ${(() => {
+      if (m.foto === false) return "";
+      const f = m.foto ?? { src: FOTOS.carta, epigrafe: EPIGRAFE_CARTA, ancho: 220 };
+      const src = /^https?:\/\//i.test(f.src) ? f.src : foto(f.src);
+      const ancho = f.ancho ?? 220;
+      const epigrafe = (f.epigrafe ?? "").trim();
+      return `<tr><td align="center" class="px" style="padding:24px 36px 0;">
+      <img src="${urlSegura(src)}" width="${ancho}" alt="" style="display:block;width:${ancho}px;max-width:80%;height:auto;border:0;">
+      ${epigrafe ? `<div style="margin-top:12px;font-family:${SANS};font-size:12px;line-height:1.6;color:${COLOR.musgo};text-align:center;">${escapar(epigrafe).replace(/\n/g, "<br>")}</div>` : ""}
+    </td></tr>`;
+    })()}
     ${
       capital
         ? `<tr><td class="px" style="padding:26px 40px 0;text-align:center;">
@@ -190,8 +198,13 @@ export function marco(m: Marco) {
       ${m.cuerpo}
     </td></tr>
     <tr><td align="center" class="px" style="padding:26px 36px 32px;text-align:center;">
-      <div style="font-family:${MANO};font-size:30px;line-height:1;color:${COLOR.musgo};">De regreso al Jardín.</div>
-      <div style="margin-top:6px;font-family:${SERIF};font-size:22px;letter-spacing:8px;color:${COLOR.raiz};">EDÉN</div>
+      ${
+        m.firma === "carta"
+          ? `<img src="${escapar(foto("/marca/mono.png"))}" width="30" alt="" style="display:block;width:30px;height:auto;margin:10px auto 16px;opacity:.85;border:0;">
+      <div style="font-family:${MANO};font-size:28px;line-height:1.15;color:${COLOR.musgo};">De regreso al jardín.<br>Al lugar de origen.</div>`
+          : `<div style="font-family:${MANO};font-size:30px;line-height:1;color:${COLOR.musgo};">De regreso al Jardín.</div>
+      <div style="margin-top:6px;font-family:${SERIF};font-size:22px;letter-spacing:8px;color:${COLOR.raiz};">EDÉN</div>`
+      }
       <div style="width:44px;height:1px;background:#C9AE6E;margin:18px auto;line-height:1px;font-size:1px;">&nbsp;</div>
       ${m.automatico ? `<div style="margin-bottom:10px;font-family:${SANS};font-size:12px;line-height:1.7;color:${COLOR.tinta};">Este es un mail automático, no hace falta responderlo.${contacto ? " Si necesitás algo, escribinos a:" : ""}</div>` : ""}
       ${contacto ? `<div style="font-family:${SANS};font-size:12px;line-height:1.7;color:${COLOR.tinta};">${contacto}</div>` : ""}
