@@ -101,7 +101,8 @@ export async function cartaAlSuscribirse(email: string): Promise<void> {
     const sb = supabaseServidor();
     const { data: s } = await sb.from("suscriptores").select("baja_at").eq("email", email).maybeSingle();
     if (!s || s.baja_at) return;
-    const { data } = await conFotoSiHay((cols) => sb.from("cartas").select(cols).eq("mes", mesArgentina()).eq("programada", true).eq("estado", "enviada").maybeSingle(), COLUMNAS_BASE);
+    const { data: fila } = await conFotoSiHay((cols) => sb.from("cartas").select(cols).eq("mes", mesArgentina()).eq("programada", true).eq("estado", "enviada").maybeSingle(), COLUMNAS_BASE);
+    const data = fila as unknown as CartaMes | null;
     if (!data) return;
     const desde = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
     const { count } = await sb.from("carta_envios").select("email", { count: "exact", head: true }).eq("via", "suscripcion").gte("created_at", desde);
@@ -110,7 +111,7 @@ export async function cartaAlSuscribirse(email: string): Promise<void> {
       await sb.from("carta_envios").upsert({ carta_id: data.id, email, via: "suscripcion", estado: "error", intentos: 0, error: "Tope diario: sale en las próximas horas" }, { onConflict: "carta_id,email", ignoreDuplicates: true });
       return;
     }
-    await mandarA(data as unknown as CartaMes, email);
+    await mandarA(data, email);
   } catch (e) {
     console.error("[carta del mes] cartaAlSuscribirse", e);
   }
