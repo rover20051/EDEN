@@ -38,6 +38,23 @@ Para entrar a `/admin`, el mail tiene que estar en **Ajustes → Cuentas** y ten
 - Un cambio de modelo es por otro del mismo tipo y conserva el precio cobrado. Una línea nueva entra al precio de hoy. Las piezas de un pack se pueden cambiar de modelo, pero no sacar ni cambiar de cantidad.
 - El total se recalcula (subtotal y Set; el descuento y el envío quedan). Los pagos no se tocan: si el total cambió, el detalle muestra cuánto falta cobrar o hay que devolver. El historial guarda qué había antes, qué quedó, los dos totales y el motivo.
 
+## Envíos por empresa en el checkout (migración 0021)
+
+- Quien compra completa provincia y código postal y elige entre las empresas activas (Correo Argentino, Andreani, OCA, Vía Cargo), a domicilio o a sucursal, con el precio a su C. P. El envío elegido se suma al total que paga. Se corre `supabase/migrations/0021_envios_por_empresa.sql` una vez en Supabase → SQL Editor; sin ella el checkout sigue con la tabla general por provincia, como antes.
+- Back office → Ajustes → Envíos: activar cada empresa, su tabla por provincia, el C. P. de origen y el peso y las medidas de cada pieza embalada.
+- Cada empresa cotiza en vivo cuando están sus credenciales en Vercel (solo servidor, nunca en el código). Sin credenciales, o si la empresa tarda más de 6 segundos o falla, se usa su tabla por provincia. Si ninguna empresa llega a esa provincia, la tabla general; y si tampoco, se coordina por WhatsApp.
+- Al confirmar, el servidor vuelve a cotizar: si el precio cambió, avisa y no crea el pedido. El "envío gratis desde" deja sin cargo la opción más barata.
+- El pedido guarda la empresa y el servicio elegidos (se ven en el detalle del pedido).
+
+| Empresa | Variables en Vercel | De dónde salen |
+|---|---|---|
+| Correo Argentino | `CORREO_ARGENTINO_USUARIO`, `CORREO_ARGENTINO_CLAVE`, `CORREO_ARGENTINO_CUSTOMER_ID` (o `CORREO_ARGENTINO_EMAIL` y `CORREO_ARGENTINO_PASSWORD` de la cuenta MiCorreo); `CORREO_ARGENTINO_PRUEBA=1` para el ambiente de prueba | Pedir el acceso a la API de MiCorreo a Correo Argentino |
+| Andreani | `ANDREANI_CLIENTE`, `ANDREANI_CONTRATO_DOMICILIO`, `ANDREANI_CONTRATO_SUCURSAL` (opcional), `ANDREANI_USUARIO` y `ANDREANI_CLAVE` (opcionales); `ANDREANI_PRUEBA=1` para prueba | Ejecutivo de cuenta de Andreani |
+| OCA | `OCA_CUIT`, `OCA_OPERATIVA_DOMICILIO`, `OCA_OPERATIVA_SUCURSAL` (opcional) | Cuenta de OCA e-Pak |
+| Vía Cargo | — (sin API pública: tabla por provincia) | Tarifario de Vía Cargo |
+
+Para sumar otra empresa: agregarla en `src/lib/envios/empresas.ts` y, si tiene API, su función en `src/lib/envios/apis.ts`. Ninguna cotización en vivo se probó todavía con credenciales reales: probarlas primero en el ambiente de prueba donde exista (`CORREO_ARGENTINO_PRUEBA=1`, `ANDREANI_PRUEBA=1`).
+
 ## Abrir la tienda
 
 La web publicada queda **cerrada** hasta que se cargue `TIENDA_ABIERTA=1` en Vercel: se ve, pero no permite hacer pedidos.
