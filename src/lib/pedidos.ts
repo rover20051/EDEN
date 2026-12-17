@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { etiquetaSalida, type Estado, type MotivoSalida, type QuienSalida } from "@/lib/textos";
-import { ars, numeroPedido } from "@/lib/format";
+import { ars, linkDeSeguimiento, numeroPedido } from "@/lib/format";
 
 export type PedidoFila = {
   id: string;
@@ -103,7 +103,7 @@ export function mensajeWhatsApp(p: PedidoFila, alias: string) {
   if (esSalida(p)) {
     // Una salida no se cobra: nada de montos ni "recibimos el pago".
     if (p.estado === "despachado")
-      return `¡Hola ${nombre}! Tu regalo de Edén ya está en camino${p.envio ? ` por ${p.envio.empresa}${p.envio.seguimiento ? `, seguimiento ${p.envio.seguimiento}` : ""}` : ""}. ¡Avisanos cuando te llegue! 🤎`;
+      return `¡Hola ${nombre}! Tu regalo de Edén ya está en camino${p.envio ? ` por ${p.envio.empresa === "Moto" ? "moto" : p.envio.empresa}${linkDeSeguimiento(p.envio.seguimiento) ? `. Seguí el viaje en vivo acá: ${linkDeSeguimiento(p.envio.seguimiento)}` : p.envio.seguimiento ? `, seguimiento ${p.envio.seguimiento}` : ""}` : ""}. ¡Avisanos cuando te llegue! 🤎`;
     return `¡Hola ${nombre}! Te escribimos de Edén: te estamos preparando un regalo hecho a mano (${resumenItems(p)}). ¿Nos confirmás la dirección de envío? 🤎`;
   }
   switch (p.estado) {
@@ -115,7 +115,7 @@ export function mensajeWhatsApp(p: PedidoFila, alias: string) {
     case "en_preparacion":
       return `¡Hola ${nombre}! Recibimos el pago de tu pedido ${num}. Ya lo estamos preparando a mano. 🤎`;
     case "despachado":
-      return `¡Hola ${nombre}! Tu pedido ${num} ya está en camino${p.envio ? ` por ${p.envio.empresa}${p.envio.seguimiento ? `, seguimiento ${p.envio.seguimiento}` : ""}` : ""}. ¿Te llegó bien?`;
+      return `¡Hola ${nombre}! Tu pedido ${num} ya está en camino${p.envio ? ` por ${p.envio.empresa === "Moto" ? "moto" : p.envio.empresa}${linkDeSeguimiento(p.envio.seguimiento) ? `. Seguí el viaje en vivo acá: ${linkDeSeguimiento(p.envio.seguimiento)}` : p.envio.seguimiento ? `, seguimiento ${p.envio.seguimiento}` : ""}` : ""}. ¿Te llegó bien?`;
     default:
       return `¡Hola ${nombre}! Te escribimos de Edén por tu pedido ${num}.`;
   }

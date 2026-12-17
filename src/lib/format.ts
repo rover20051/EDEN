@@ -50,3 +50,9 @@ export function aPesos(v: FormDataEntryValue | null): number | null {
 
 /** Fecha de hoy en Argentina (UTC-3) como "AAAA-MM-DD", para inputs de fecha. */
 export const hoyAR = () => new Date(Date.now() - 3 * 3600 * 1000).toISOString().slice(0, 10);
+
+/** El seguimiento puede ser un número o el link del viaje (por ejemplo, el link para compartir de Uber). Solo https. */
+export function linkDeSeguimiento(s: string | null | undefined): string | null {
+  const t = s?.trim() ?? "";
+  return /^https:\/\/\S+$/i.test(t) ? t : null;
+}

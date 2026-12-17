@@ -5,11 +5,13 @@ import { despachar } from "@/app/admin/actions";
 import { Mensaje } from "@/components/accion";
 import { claseBoton } from "@/components/estilos";
 
+// Por ahora los envíos salen solo por moto: es la primera opción y la que viene elegida.
 const EMPRESAS = [
-  { valor: "Correo Argentino", corto: "Correo Arg." },
-  { valor: "Andreani", corto: "Andreani" },
+  { valor: "Moto", corto: "Moto" },
   { valor: "Uber", corto: "Uber" },
   { valor: "En mano", corto: "En mano" },
+  { valor: "Andreani", corto: "Andreani" },
+  { valor: "Correo Argentino", corto: "Correo" },
 ];
 
 const campoChico =
@@ -53,11 +55,11 @@ export function FormDespacho({
           </select>
         </label>
         <label className="flex flex-col gap-0.5">
-          <span className="font-label-sm text-label-sm uppercase text-outline">Código de seguimiento</span>
-          <input name="seguimiento" placeholder="Ej. TN-9872134" className={`${campoDetalle} font-code-num text-code-num`} />
+          <span className="font-label-sm text-label-sm uppercase text-outline">Seguimiento (código o link del viaje)</span>
+          <input name="seguimiento" placeholder="Pegá el link para compartir de Uber" className={`${campoDetalle} font-code-num text-code-num`} />
         </label>
         <label className="flex flex-col gap-0.5">
-          <span className="font-label-sm text-label-sm uppercase text-outline">Costo real del envío</span>
+          <span className="font-label-sm text-label-sm uppercase text-outline">Costo real del envío (no lo ve el cliente)</span>
           <input
             name="costo"
             inputMode="numeric"
@@ -83,7 +85,7 @@ export function FormDespacho({
         <span className="font-label-sm text-[11px] uppercase tracking-wider text-outline">Despachar</span>
         <div className="flex flex-col gap-0.5">
           <span className="font-label-sm text-[10px] uppercase text-on-surface-variant">Empresa</span>
-          <div className="grid grid-cols-4 gap-1 rounded-full bg-surface-container-high p-0.5">
+          <div className="grid grid-cols-5 gap-1 rounded-full bg-surface-container-high p-0.5">
             {EMPRESAS.map((e) => (
               <button
                 key={e.valor}
@@ -102,7 +104,7 @@ export function FormDespacho({
         <div className="mt-0.5 grid grid-cols-2 gap-1.5">
           <label className="flex flex-col gap-0.5">
             <span className="font-label-sm text-[10px] uppercase text-on-surface-variant">Seguimiento</span>
-            <input name="seguimiento" placeholder="N.º" className={campoChico} />
+            <input name="seguimiento" placeholder="N.º o link" className={campoChico} />
           </label>
           <label className="flex flex-col gap-0.5">
             <span className="font-label-sm text-[10px] uppercase text-on-surface-variant">Costo real</span>

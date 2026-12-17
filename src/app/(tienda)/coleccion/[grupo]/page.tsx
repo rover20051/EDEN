@@ -22,7 +22,7 @@ export async function generateMetadata({ params }: PageProps<"/coleccion/[grupo]
     g.tipo === "biblia"
       ? `Biblia de cuero ${g.diseno}, hecha a mano en Argentina. NVI en español, ${FICHA_BIBLIA.medidas}.`
       : `Journal ${g.diseno} de la colección Edén, con hoja rayada o lisa.`;
-  const description = `${que} ${ars(g.precioDesde)}. Envío gratis a CABA y envíos a todo el país.`;
+  const description = `${que} ${ars(g.precioDesde)}. Envío solo por moto, gratis a CABA.`;
   const url = `${SITIO}/coleccion/${g.slug}`;
   return {
     title: `${g.nombre}${g.tipo === "biblia" ? " · Biblia de cuero NVI" : ""} · Edén`,
@@ -114,7 +114,7 @@ export default async function Diseno({ params }: PageProps<"/coleccion/[grupo]">
       <section className="mt-10 text-base">
         <h2 className="font-maquina text-sm uppercase tracking-[0.25em] text-oro">Envío y pago</h2>
         <p className="mt-3">
-          Envío gratis a CABA. Enviamos a todo el país: el costo del envío al resto de las provincias lo coordinamos por WhatsApp antes de despachar.
+          Por ahora enviamos únicamente por moto, y el envío es gratis a CABA. El día y el horario de entrega los coordinamos por WhatsApp antes de despachar.
           Se paga con tarjeta o por transferencia bancaria.
           {cat?.precio_set ? ` Con «Armá tu set», una Biblia y un journal juntos cuestan ${ars(cat.precio_set)}.` : ""}
         </p>

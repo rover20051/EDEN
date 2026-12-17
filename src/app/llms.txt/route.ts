@@ -10,7 +10,7 @@ export async function GET() {
   const l: string[] = [
     "# Edén",
     "",
-    "> Edén (casaeden.com.ar) es una tienda online argentina de Biblias de cuero hechas a mano, en la Nueva Versión Internacional (NVI) en español, y journals de la misma colección. Envío gratis a CABA y envíos a todo el país.",
+    "> Edén (casaeden.com.ar) es una tienda online argentina de Biblias de cuero hechas a mano, en la Nueva Versión Internacional (NVI) en español, y journals de la misma colección. Por ahora enviamos únicamente por moto, gratis a CABA.",
     "",
     `- Biblias: tapa de ${FICHA_BIBLIA.tapa.toLowerCase()}; hechas a mano en Argentina; ${FICHA_BIBLIA.version}; ${FICHA_BIBLIA.medidas}.`,
     "- Hecho por Mich y Nari (una vive en Argentina y la otra en Estados Unidos).",
