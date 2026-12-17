@@ -2528,6 +2528,25 @@ const FICHAS = {
 };
 /* ============================================ */
 
+/* ====== Fichas de los Journals: editar aquí ======
+   COMUN: datos que comparten los cinco Journals; cada uno puede tener los suyos con su "id" del catálogo
+   (journal-1 Origen, journal-2 Anaj, journal-3 Habitación, journal-4 Salmo 27, journal-5 Jardín), ej. "journal-2": { tapa:"Flores en dorado" }.
+   · Los campos vacíos ("") NO se muestran en la ficha: se completan cuando Mich pase los datos.
+   · Medidas y frase también se pueden cargar en el back office (Productos → Editar) y ganan sobre estas.
+   · Sin frase en el back office, la ficha muestra la línea de los Journals y el texto del diseño (el de su Biblia).
+   · Las hojas (rayado / liso), los colores, el precio, el stock y las fotos salen del back office. */
+const FICHAS_JOURNAL = {
+  COMUN: {
+    tapa: "",          // diseño de la tapa
+    materiales: "",    // tapa y encuadernación
+    paginas: "",       // cantidad de hojas, ej. "160 hojas"
+    papel: "",         // tipo y gramaje del papel
+    medidas: "",       // ej. ["21 cm de largo", "14 cm de ancho", "1,5 cm de grosor"]
+    hechaEn: ""        // ej. "A mano, en Argentina"
+  }
+};
+/* ============================================ */
+
 
 const $ = s => document.querySelector(s);
 const PROD = Object.fromEntries(EDEN.productos.map(p=>[p.id,p]));
@@ -2779,7 +2798,7 @@ function abrirPuerta(inmediato){
   try{ sessionStorage.setItem("eden-entro","1") }catch(e){}
 }
 let yaEntro = false; try{ yaEntro = sessionStorage.getItem("eden-entro")==="1" }catch(e){}
-if(yaEntro || /^#(biblia\/|carrito$|carta-\d+$)/.test(location.hash)) abrirPuerta(true); else { document.body.classList.add("cerrado"); $("#entrar").focus(); }
+if(yaEntro || /^#(biblia\/|journal\/|carrito$|carta-\d+$)/.test(location.hash)) abrirPuerta(true); else { document.body.classList.add("cerrado"); $("#entrar").focus(); }
 $("#entrar").addEventListener("click",()=>abrirPuerta(false));
 
 /* Nav */
@@ -2866,10 +2885,10 @@ function piezaInterior(p){
     return `<img class="${v === ini ? "ve" : ""}" src="${luego ? FOTO_VACIA : src}"${luego ? ` data-src="${src}"` : ""} alt="${v === ini ? esc(altDe(v)) : ""}" data-tono-img="${esc(v.id)}" loading="lazy">`; }).join("");
   const ciclo = `<span class="ciclo">${imgs}<span class="distintivo"${CATALOGO && ini.etiqueta ? "" : " hidden"}>${esc(CATALOGO ? ini.etiqueta : "")}</span>${cartelQuedan(textoQuedan(ini))}</span>`;
   const tonos = tonosTarjeta(g, ini) + hojasTarjeta(ini);
-  // Las Biblias abren su ficha al tocar la foto o el nombre
-  const enlace = g.tipo === "biblia" ? `#biblia/${esc(slugDe(g))}` : "";
+  // Las Biblias y los Journals abren su ficha al tocar la foto o el nombre (#biblia/<slug>, #journal/<slug>)
+  const enlace = g.tipo === "biblia" || g.tipo === "journal" ? `#${g.tipo}/${esc(slugDe(g))}` : "";
   return (enlace
-    ? `<a class="pieza-ficha foto-enlace" href="${enlace}" data-ficha="${esc(ini.id)}" tabindex="-1" aria-hidden="true">${ciclo}</a><p class="verbo"><a class="pieza-ficha" href="${enlace}" data-ficha="${esc(ini.id)}" aria-label="Ver la ficha de la Biblia ${nom}">${nom}</a></p>`
+    ? `<a class="pieza-ficha foto-enlace" href="${enlace}" data-ficha="${esc(ini.id)}" tabindex="-1" aria-hidden="true">${ciclo}</a><p class="verbo"><a class="pieza-ficha" href="${enlace}" data-ficha="${esc(ini.id)}" aria-label="Ver la ficha ${g.tipo === "journal" ? "del Journal" : "de la Biblia"} ${nom}">${nom}</a></p>`
     : `${ciclo}<p class="verbo">${nom}</p>`) + tonos + `
     <div class="pie" data-v="${esc(ini.id)}">${pieDe(ini)}</div>`;
 }
@@ -2995,10 +3014,10 @@ const textosFicha = p => ({
 });
 const precioFicha = p => conPrecio(p) ? `<p class="fb-precio">${precioHTML(p)}</p>${quedanHTML(p.stock)}` : `<p class="fb-precio pend">Precio por confirmar</p>`;
 function coloresFicha(p){
-  const vs = variantesDe(p); if(vs.length < 2 && !p.color) return "";
+  const vs = mismaHoja(variantesDe(p), p); if(vs.length < 2 && !p.color) return "";
   return `<div class="fb-colores">
             <p class="fb-color-etq">Color: <b>${esc(nombreTono(p))}</b></p>
-            <div class="fb-tonos" role="radiogroup" aria-label="Elegí el color de tu Biblia">${vs.map(v => { const sin = CATALOGO && agotado(v);
+            <div class="fb-tonos" role="radiogroup" aria-label="Elegí el color de tu ${p.tipo === "journal" ? "Journal" : "Biblia"}">${vs.map(v => { const sin = CATALOGO && agotado(v);
               return `<button type="button" class="tono tono-grande${sin ? " sin-stock" : ""}" role="radio" data-fb-color="${esc(v.color)}" data-slug="${esc(v.slug || "")}" aria-checked="${v === p}" style="--c:${hexDe(v)}" aria-label="${esc(nombreTono(v))}${sin ? ", agotado" : ""}" title="${esc(nombreTono(v))}${sin ? " · agotado" : ""}"></button>`; }).join("")}</div>
           </div>`;
 }
@@ -3008,6 +3027,16 @@ function compraFicha(p){
   if(VENTA === "cerrada") return `<div class="fb-compra">${MUY_PRONTO}</div>` + waHTML(p);
   const etq = esc(nombreLargo(p));
   return `<div class="fb-compra"><button class="boton lleno agregar" type="button" id="fbAgregar" data-agregar="${esc(p.id)}" data-slug="${esc(p.slug)}" data-texto="Agregar al carrito" aria-label="Agregar ${etq} al carrito">Agregar al carrito</button></div>` + waHTML(p);
+}
+/* Hojas del journal en la ficha (rayado / liso): mismos botones que en la tarjeta */
+function hojasFicha(p){
+  const hs = hojasDe(p); if(hs.length < 2) return "";
+  const ok = h => !CATALOGO || variantesDe(p).some(x => hojaDe(x) === h && !agotado(x));
+  return `<div class="fb-colores fb-hojas">
+            <p class="fb-color-etq">Hojas: <b>${esc(hojaNombre(p))}</b></p>
+            <div class="hojas" role="radiogroup" aria-label="Elegí las hojas de tu Journal">${hs.map(h =>
+              `<button type="button" class="hoja-op${ok(h) ? "" : " sin-stock"}" role="radio" data-fb-hoja="${h}" aria-checked="${hojaDe(p) === h}"${ok(h) ? "" : ` aria-label="${HOJAS[h]}, agotado"`}>${HOJAS[h]}</button>`).join("")}</div>
+          </div>`;
 }
 /* «Sumale el journal…» solo si «Armá tu set» está a la venta */
 const setVisible = () => CATALOGO && PRECIO_SET > 0 && !$("#setArmador").hidden;
@@ -3916,17 +3945,31 @@ const CONTACTO = { correo:"hola@casaeden.com.ar", whatsapp:"5491150541283" };
   });
 })();
 
-/* ====== Ficha individual de cada Biblia ======
+/* ====== Ficha individual de cada Biblia y de cada Journal ======
    Una sola plantilla que se completa con los datos de cada modelo.
-   Cada ficha tiene su propio enlace para compartir: …#biblia/origen, …#biblia/anaj, etc. */
+   Cada ficha tiene su propio enlace para compartir: …#biblia/origen, …#biblia/anaj, …#journal/origen, etc. */
 (() => {
   const ficha = $("#ficha"), cuerpo = $("#fichaCuerpo"), visorF = $("#visorFicha"), vImg = $("#visorFichaImg");
   const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[c]));
-  const datos = p => ({ ...FICHAS.COMUN, ...(FICHAS[p.base || p.id] || {}) });
-  let colorFicha = "";
+  const esJournal = p => !!p && p.tipo === "journal";
+  const datos = p => esJournal(p) ? { ...FICHAS_JOURNAL.COMUN, ...(FICHAS_JOURNAL[p.base || p.id] || {}) } : { ...FICHAS.COMUN, ...(FICHAS[p.base || p.id] || {}) };
+  // Color y hojas que se están viendo (las Biblias no tienen hojas: queda "")
+  let colorFicha = "", hojaFicha = "";
   const ESPECS = [
     ["Pieza", [["modelo","Modelo"],["version","Versión"],["tapa","Diseño de tapa"],["materiales","Materiales"],["medidas","Medidas"],["hechaEn","Hecha"]]]
   ];
+  const ESPECS_JOURNAL = [
+    ["Pieza", [["modelo","Modelo"],["hojas","Hojas"],["tapa","Diseño de tapa"],["materiales","Materiales"],["paginas","Cantidad de hojas"],["papel","Papel"],["medidas","Medidas"],["hechaEn","Hecho"]]]
+  ];
+  const vacio = v => v === "" || v == null || (Array.isArray(v) && !v.length);
+  // La variante a mostrar: el color y las hojas elegidos; si ese diseño no los tiene, el color; si no, la de la tarjeta
+  const elegida = g => variantesDe(g).find(v => (v.color || "") === colorFicha && hojaDe(v) === hojaFicha) || varDe(g, colorFicha);
+  // Journal sin frase en el back office: la línea de los Journals y el texto de su diseño (el de la Biblia del mismo nombre)
+  function fraseJournal(p){
+    const g = grupoDe(p) || p, b = visibles("biblia").find(x => normal(x.nombre) === normal(p.nombre));
+    const conFrase = b && variantesDe(b).find(v => v.catFrase), deBiblia = conFrase ? conFrase.catFrase : b ? (FICHAS[b.id] || {}).frase : "";
+    return [g.descripcion, deBiblia].filter(Boolean).join("\n");
+  }
   const valor = (v, u) => Array.isArray(v) ? v.map(esc).join("<br>") : (v === "" || v == null) ? `<span class="fb-pend">Por confirmar</span>`
     : esc(v) + (u && /^[\d.,\s]+$/.test(String(v)) ? " " + u : "");
   function fotosDe(p){
@@ -3934,8 +3977,8 @@ const CONTACTO = { correo:"hola@casaeden.com.ar", whatsapp:"5491150541283" };
     const lista = [p.imagen, ...(p.galeria || []), ...(!p.galeriaPropia && esPrincipal(p.color) ? [...(datos(p).galeria || []), ...((EDEN.galerias || {})[p.base] || [])] : [])];
     return lista.map((f,k) => {
       if(!f) return null;
-      if(typeof f === "object" && f.enPagina){ const im = document.querySelector(f.enPagina); return im ? { src:im.currentSrc || im.src, alt:im.alt || `Biblia ${p.nombre}` } : null; }
-      return { src:f, alt:`Biblia ${p.nombre}` + (k ? `, foto ${k + 1}` : "") };
+      if(typeof f === "object" && f.enPagina){ const im = document.querySelector(f.enPagina); return im ? { src:im.currentSrc || im.src, alt:im.alt || `${palabraDe(p.tipo)} ${p.nombre}` } : null; }
+      return { src:f, alt:`${palabraDe(p.tipo)} ${p.nombre}` + (k ? `, foto ${k + 1}` : "") };
     }).filter((f, k, t) => f && t.findIndex(g => g && new URL(g.src, location.href).href === new URL(f.src, location.href).href) === k);
   }
   const sinFoto = txt => `<span class="sin-foto"><span class="mono" aria-hidden="true"></span><span>${txt}</span></span>`;
@@ -3946,31 +3989,37 @@ const CONTACTO = { correo:"hola@casaeden.com.ar", whatsapp:"5491150541283" };
   // Barra fija: visible solo cuando el botón principal ya quedó arriba, fuera de la pantalla
   const revisarFija = () => { const btn = $("#fbAgregar"), fija = $("#fbFija"); if(!btn) return; const r = btn.getBoundingClientRect(), barra = ficha.querySelector(".ficha-barra").getBoundingClientRect(); fija.hidden = !(r.bottom < barra.bottom || (matchMedia("(max-width:860px)").matches && r.top > ficha.clientHeight - 72)); };
   ficha.addEventListener("scroll", revisarFija, { passive:true });
-  // «Sumale el journal»: cierra la ficha y abre Sembrá tu jardín con esta Biblia elegida
+  // «Sumale el journal» (o «Sumale la Biblia»): cierra la ficha y abre Sembrá tu jardín con esta pieza elegida
   document.addEventListener("click", e => {
-    const l = e.target.closest("[data-preset-b]"); if(!l) return;
-    const v = PROD[l.dataset.presetB]; if(!v) return; cerrar(false);
-    setTimeout(() => { const op = document.querySelector(`#setArmador [data-set-b="${v.base || v.id}"]`); if(op) op.click();
-      const oc = document.querySelector(`#setArmador [data-set-bc="${CSS.escape(v.id)}"]`); if(oc) oc.click(); }, 80);
+    const l = e.target.closest("[data-preset-b], [data-preset-j]"); if(!l) return;
+    const t = l.dataset.presetB ? "b" : "j", v = PROD[l.dataset.presetB || l.dataset.presetJ]; if(!v) return; cerrar(false);
+    setTimeout(() => { const op = document.querySelector(`#setArmador [data-set-${t}="${v.base || v.id}"]`); if(op) op.click();
+      const oc = document.querySelector(`#setArmador [data-set-${t}c="${CSS.escape(v.id)}"]`); if(oc) oc.click(); }, 80);
   });
 
   function pintar(p){
-    p = varDe(p, colorFicha);
-    const d = { modelo:p.nombre, ...datos(p), ...textosFicha(p) };
+    p = elegida(p); hojaFicha = hojaDe(p);
+    const jr = esJournal(p), palabra = palabraDe(p.tipo);
+    const delBack = textosFicha(p);
+    // Journals: lo que el back office todavía no tiene no borra lo que se cargue en FICHAS_JOURNAL
+    if(jr) for(const k of ["frase", "medidas"]) if(vacio(delBack[k])) delete delBack[k];
+    const d = { modelo:p.nombre, ...datos(p), ...delBack };
+    if(jr){ if(!d.frase) d.frase = fraseJournal(p); d.hojas = hojaDe(p) === "liso" ? "Lisas" : hojaDe(p) === "rayado" ? "Rayadas" : ""; }
     fotos = fotosDe(p); i = 0;
     const galeria = fotos.length ? `
       <figure class="fb-foto">
-        <button type="button" class="fb-ampliar" aria-label="Ampliar foto de la Biblia ${esc(p.nombre)}"><img id="fbImg" src="${fotos[0].src}" alt="${esc(fotos[0].alt)}"></button>
+        <button type="button" class="fb-ampliar" aria-label="Ampliar foto ${jr ? "del Journal" : "de la Biblia"} ${esc(p.nombre)}"><img id="fbImg" src="${fotos[0].src}" alt="${esc(fotos[0].alt)}"></button>
         ${fotos.length > 1 ? `<div class="fb-flechas"><button type="button" class="flecha-btn" data-fb-paso="-1" aria-label="Foto anterior">←</button><span class="fb-cuenta" id="fbCuenta" aria-live="polite">1 / ${fotos.length}</span><button type="button" class="flecha-btn" data-fb-paso="1" aria-label="Foto siguiente">→</button></div>` : ""}
       </figure>
       ${fotos.length > 1 ? `<div class="fb-miniaturas">${fotos.map((f,k) => `<button type="button" class="fb-mini${k ? "" : " activa"}" data-fb-foto="${k}" aria-label="Ver foto ${k + 1} de ${fotos.length}"${k ? "" : ` aria-current="true"`}><img src="${f.src}" alt="" loading="lazy"></button>`).join("")}</div>` : ""}`
       : `<div class="fb-foto">${sinFoto(`Las fotografías de ${esc(p.nombre)} llegan muy pronto`)}</div>`;
-    const especs = ESPECS.map(([titulo, filas]) => `
+    // En los Journals, lo que todavía no se sabe no se muestra (en las Biblias sigue «Por confirmar»)
+    const especs = (jr ? ESPECS_JOURNAL : ESPECS).map(([titulo, filas]) => `
       <h3 class="fb-grupo">${titulo}</h3>
-      <dl>${filas.map(([k, etq, u]) => `<div><dt>${etq}</dt><dd>${valor(d[k], u)}</dd></div>`).join("")}</dl>`).join("");
-    const otras = visibles("biblia").filter(x => x.id !== p.base).map(o => {
-      const f = fotosDe(varDe(o, colorFicha))[0];
-      return `<a class="fb-otra" href="#biblia/${slugDe(o)}" data-fb-ir="${o.id}" aria-label="Ver la Biblia ${esc(o.nombre)}">
+      <dl>${filas.filter(([k]) => !jr || !vacio(d[k])).map(([k, etq, u]) => `<div><dt>${etq}</dt><dd>${valor(d[k], u)}</dd></div>`).join("")}</dl>`).join("");
+    const otras = visibles(p.tipo).filter(x => x.id !== p.base).map(o => {
+      const f = fotosDe(elegida(o))[0];
+      return `<a class="fb-otra" href="#${p.tipo}/${slugDe(o)}" data-fb-ir="${o.id}" aria-label="Ver ${jr ? "el Journal" : "la Biblia"} ${esc(o.nombre)}">
         <span class="fb-otra-foto">${f ? `<img src="${f.src}" alt="" loading="lazy">` : sinFoto("Fotos muy pronto")}</span>
         <span class="fb-otra-nombre">${esc(o.nombre)}</span>
       </a>`; }).join("");
@@ -3978,14 +4027,16 @@ const CONTACTO = { correo:"hola@casaeden.com.ar", whatsapp:"5491150541283" };
       <div class="fb-principal">
         <div class="fb-galeria">${galeria}</div>
         <div class="fb-info">
-          <p class="fb-etq">Biblia · NVI · Colección I</p>
+          <p class="fb-etq">${jr ? "Journal · Colección I" : "Biblia · NVI · Colección I"}</p>
           <h2 id="fbNombre" tabindex="-1">${esc(p.nombre)}</h2>
           ${d.frase ? `<div class="fb-frase">${String(d.frase).split("\n").map(t => `<p>${esc(t)}</p>`).join("")}</div>` : ""}
           ${precioFicha(p)}
           ${coloresFicha(p)}
+          ${jr ? hojasFicha(p) : ""}
           ${compraFicha(p)}
           <p class="fb-confianza">Envío por moto, gratis a CABA · <a href="#ayuda">Envíos y cambios</a></p>
-          ${setVisible() ? `<a class="fb-set" href="#grupo-sets" data-categoria="set" data-preset-b="${esc(p.id)}">Sumale el journal y llevate el set por ${fmt(PRECIO_SET)}</a>` : ""}
+          ${setVisible() ? (jr ? `<a class="fb-set" href="#grupo-sets" data-categoria="set" data-preset-j="${esc(p.id)}">Sumale la Biblia y llevate el set por ${fmt(PRECIO_SET)}</a>`
+            : `<a class="fb-set" href="#grupo-sets" data-categoria="set" data-preset-b="${esc(p.id)}">Sumale el journal y llevate el set por ${fmt(PRECIO_SET)}</a>`) : ""}
           <div class="fb-specs">${especs}</div>
         </div>
       </div>
@@ -3994,11 +4045,11 @@ const CONTACTO = { correo:"hola@casaeden.com.ar", whatsapp:"5491150541283" };
         <div class="fb-otras">${otras}</div>
       </section>
       <div class="fb-pie"><span class="mono" aria-hidden="true"></span><button class="boton" type="button" data-fb-volver>Volver a la colección</button></div>`;
-    document.title = `Biblia ${p.nombre} · Edén`;
+    document.title = `${palabra} ${p.nombre} · Edén`;
     actual = p;
     // Barra de compra fija: aparece cuando el botón principal sale de la pantalla
-    $("#fbFijaNombre").textContent = p.colorNombre ? `${p.nombre} · ${p.colorNombre}` : p.nombre; $("#fbFijaPrecio").textContent = conPrecio(p) ? fmt(p.precio) : "";
-    $("#fbFijaBtn").dataset.agregar = p.id; $("#fbFijaBtn").setAttribute("aria-label", `Agregar Biblia ${p.nombre}, color ${p.colorNombre}, al carrito`);
+    $("#fbFijaNombre").textContent = [p.nombre, p.colorNombre, hojaNombre(p)].filter(Boolean).join(" · "); $("#fbFijaPrecio").textContent = conPrecio(p) ? fmt(p.precio) : "";
+    $("#fbFijaBtn").dataset.agregar = p.id; $("#fbFijaBtn").setAttribute("aria-label", `Agregar ${nombreLargo(p)} al carrito`);
     $("#fbFija").hidden = true; requestAnimationFrame(revisarFija);
   }
 
@@ -4027,7 +4078,7 @@ const CONTACTO = { correo:"hola@casaeden.com.ar", whatsapp:"5491150541283" };
   /* Abrir, cambiar y cerrar */
   async function abrir(p){
     if(ficha.classList.contains("abierta")){
-      if((actual && (p.base || p.id) === actual.base && colorFicha === actual.color) || ocupado) return;
+      if((actual && (p.base || p.id) === actual.base && colorFicha === actual.color && hojaFicha === hojaDe(actual)) || ocupado) return;
       ocupado = true;
       if(!quieto){ cuerpo.classList.add("fb-saliendo"); await espera(380); }
       pintar(p); ficha.scrollTop = 0; cuerpo.classList.remove("fb-saliendo"); medirFicha(p);
@@ -4047,21 +4098,22 @@ const CONTACTO = { correo:"hola@casaeden.com.ar", whatsapp:"5491150541283" };
     if(visorF.open) visorF.close();
     ficha.classList.remove("abierta"); ficha.setAttribute("aria-hidden","true");
     const antes = actual; document.body.style.overflow = ""; document.title = TITULO; actual = null;
-    if(/^#biblia\//.test(location.hash) && !(window.edenCerrarFicha && edenCerrarFicha())){ try{ history.replaceState(history.state, "", "#grupo-biblias"); }catch(e){} }
+    const grupoCol = esJournal(antes) ? "#grupo-journals" : "#grupo-biblias";
+    if(/^#(biblia|journal)\//.test(location.hash) && !(window.edenCerrarFicha && edenCerrarFicha())){ try{ history.replaceState(history.state, "", grupoCol); }catch(e){} }
     if(desdeTarjeta){
       // Vuelve exactamente a donde estaba (también después de que el historial termine de acomodarse)
       const y = yAntes, volverAlLugar = () => scrollTo({ top:y, behavior:"instant" });
       volverAlLugar(); requestAnimationFrame(volverAlLugar); setTimeout(volverAlLugar, 60);
       if(focoAntes && document.contains(focoAntes) && focoAntes !== document.body) focoAntes.focus({ preventScroll:true });
     } else if(irColeccion){
-      $("#grupo-biblias").scrollIntoView({ behavior:"instant", block:"start" });
+      $(grupoCol).scrollIntoView({ behavior:"instant", block:"start" });
       const enlace = antes && document.querySelector(`#p-${antes.base || antes.id} .verbo a`); if(enlace) enlace.focus({ preventScroll:true });
     } else if(focoAntes && document.contains(focoAntes)) focoAntes.focus({ preventScroll:true });
   }
   const TITULO = document.title;
-  const deHash = () => { const m = location.hash.match(/^#biblia\/([\w-]+)/); return m ? visibles("biblia").find(b => slugDe(b) === m[1].toLowerCase()) : null; };
+  const deHash = () => { const m = location.hash.match(/^#(biblia|journal)\/([\w-]+)/); return m ? visibles(m[1]).find(b => slugDe(b) === m[2].toLowerCase()) : null; };
   const ir = p => {
-    const h = "#biblia/" + slugDe(p);
+    const h = "#" + p.tipo + "/" + slugDe(p);
     if(location.hash === h) abrir(p);
     else if(ficha.classList.contains("abierta")) location.replace(h);
     else location.hash = h;
@@ -4070,13 +4122,18 @@ const CONTACTO = { correo:"hola@casaeden.com.ar", whatsapp:"5491150541283" };
   /* Clics: colección, otros modelos, galería y volver */
   document.addEventListener("click", e => {
     const a = e.target.closest("[data-ficha], [data-fb-ir]");
-    if(a){ e.preventDefault(); const p = PROD[a.dataset.ficha || a.dataset.fbIr]; if(p){ if(a.dataset.ficha){ colorFicha = p.color || ""; if(!ficha.classList.contains("abierta")){ tocoTarjeta = true; yAntes = scrollY; } } ir(PROD[p.base || p.id]); } return; }
+    if(a){ e.preventDefault(); const p = PROD[a.dataset.ficha || a.dataset.fbIr]; if(p){ if(a.dataset.ficha){ colorFicha = p.color || ""; hojaFicha = hojaDe(p); if(!ficha.classList.contains("abierta")){ tocoTarjeta = true; yAntes = scrollY; } } ir(PROD[p.base || p.id]); } return; }
     if(e.target.closest("[data-fb-volver]")){ cerrar(true); return; }
   });
   cuerpo.addEventListener("click", e => {
     const tc = e.target.closest("[data-fb-color]");
     if(tc){ if(tc.dataset.fbColor === colorFicha) return; colorFicha = tc.dataset.fbColor; const st = ficha.scrollTop; pintar(actual); ficha.scrollTop = st;
       const nb = cuerpo.querySelector(`[data-fb-color="${colorFicha}"]`); if(nb) nb.focus({ preventScroll:true }); return; }
+    // Hojas del journal: el mismo color si lo hay (y con stock si se puede)
+    const th = e.target.closest("[data-fb-hoja]");
+    if(th){ const h = th.dataset.fbHoja; if(!actual || h === hojaFicha) return; const v = conHoja(actual, h, x => !agotado(x)); if(!v) return;
+      hojaFicha = hojaDe(v); colorFicha = v.color || ""; const st = ficha.scrollTop; pintar(actual); ficha.scrollTop = st;
+      const nh = cuerpo.querySelector(`[data-fb-hoja="${hojaFicha}"]`); if(nh) nh.focus({ preventScroll:true }); return; }
     const m = e.target.closest("[data-fb-foto]"); if(m){ ver(+m.dataset.fbFoto); return; }
     const s = e.target.closest("[data-fb-paso]"); if(s){ ver(i + +s.dataset.fbPaso); return; }
     if(e.target.closest(".fb-ampliar")){ verGrande(i); visorF.showModal ? visorF.showModal() : visorF.setAttribute("open",""); }
@@ -4202,7 +4259,7 @@ const CONTACTO = { correo:"hola@casaeden.com.ar", whatsapp:"5491150541283" };
   addEventListener("popstate", () => {
     if(ignorar > 0){ ignorar--; suelta(); return; }
     // Una ficha recién abierta (#biblia/…) también dispara popstate, sin estado: no es «atrás»
-    if(!("edenCapas" in estado()) && /^#biblia\//.test(location.hash)) return;
+    if(!("edenCapas" in estado()) && /^#(biblia|journal)\//.test(location.hash)) return;
     const s = pilaDe(estado()), sobran = pila.filter(id => !s.includes(id)).reverse();
     if(sobran.length){
       porAtras = true;
@@ -4232,7 +4289,7 @@ const CONTACTO = { correo:"hola@casaeden.com.ar", whatsapp:"5491150541283" };
     else if(e.target.closest("[data-ficha]")){ propiaFicha = true; quieta(); }
   }, true);
   addEventListener("hashchange", () => {
-    if(/^#biblia\//.test(location.hash) && !("edenCapas" in estado())){ try{ history.replaceState({ ...estado(), edenCapas: pila.slice(), edenFicha: propiaFicha }, ""); }catch(e){} }
+    if(/^#(biblia|journal)\//.test(location.hash) && !("edenCapas" in estado())){ try{ history.replaceState({ ...estado(), edenCapas: pila.slice(), edenFicha: propiaFicha }, ""); }catch(e){} }
     propiaFicha = true;
   });
   /* La ficha lo usa al cerrarse con «Volver»: si la abrió la tienda, vuelve esa entrada (si no, deja #grupo-biblias como siempre).
