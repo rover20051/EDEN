@@ -378,7 +378,7 @@ export function mailEntregado(p: PedidoMail, c: ContactoMail, t?: TextosMail): M
     ${dato("Envío", p.envio?.empresa === "En mano" ? "En mano" : "Por moto")}
     ${p.direccion_envio ? dato("Dirección de entrega", escapar(p.direccion_envio)) : ""}
     <div style="font-family:${SANS};font-size:14px;line-height:1.6;color:${COLOR.tinta};"><b style="color:${COLOR.raiz};">¿No te llegó o algo no está bien?</b> ${
-      wa ? `Respondé este mail o <a href="${escapar(wa)}" target="_blank" style="color:${COLOR.raiz};">escribinos por WhatsApp</a>` : "Respondé este mail"
+      wa ? `<a href="${escapar(wa)}" target="_blank" style="color:${COLOR.raiz};">Escribinos por WhatsApp</a>` : "Escribinos"
     } y lo resolvemos.</div>`,
   );
   const cuerpo = [llego, espacio(24), boton(linkSeguimiento(p.token), "Ver mi pedido"), espacio(28), resumen(p, false), espacio(24), cuidados(), espacio(8)].join("");
