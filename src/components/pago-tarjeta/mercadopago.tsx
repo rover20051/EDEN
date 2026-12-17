@@ -61,7 +61,23 @@ let claveIniciada = "";
 function iniciar(clave: string) {
   if (claveIniciada === clave) return;
   initMercadoPago(clave, { locale: "es-AR" });
+  cargarSeguridadMP();
   claveIniciada = clave;
+}
+
+/**
+ * Script de seguridad de Mercado Pago: identifica el dispositivo y deja el id en window.MP_DEVICE_SESSION_ID, que viaja
+ * con el cobro en el encabezado X-meli-session-id. Sin ese id el antifraude de Mercado Pago rechaza más pagos
+ * (cc_rejected_high_risk). Se carga una sola vez, al mostrar los campos de pago.
+ */
+function cargarSeguridadMP() {
+  if (typeof document === "undefined" || document.getElementById("mp-seguridad")) return;
+  const s = document.createElement("script");
+  s.id = "mp-seguridad";
+  s.src = "https://www.mercadopago.com/v2/security.js";
+  s.async = true;
+  s.setAttribute("view", "checkout");
+  document.head.appendChild(s);
 }
 
 type Fase =

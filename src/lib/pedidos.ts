@@ -1,5 +1,6 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { etiquetaSalida, type Estado, type MotivoSalida, type QuienSalida } from "@/lib/textos";
-import { ars, numeroPedido } from "@/lib/format";
+import { ars, linkDeSeguimiento, numeroPedido } from "@/lib/format";
 
 export type PedidoFila = {
   id: string;
@@ -23,6 +24,8 @@ export type PedidoFila = {
   pagado_at: string | null;
   despachado_at: string | null;
   entregado_at: string | null;
+  /** Preparado y empaquetado, listo para despachar (migración 0021). Lo completa conListo. */
+  listo_at?: string | null;
   cliente: { nombre: string; whatsapp: string | null; email: string | null };
   items: { cantidad: number; pack_id: string | null; producto: { nombre: string }; pack: { nombre: string } | null }[];
   pagos: { estado: string; medio: string; comprobante_path: string | null }[];
@@ -37,6 +40,19 @@ export const SELECT_PEDIDO = `
   pagos(estado, medio, comprobante_path),
   envio:envios(empresa, seguimiento, costo_real)
 `;
+
+/**
+ * Agrega a los pedidos en preparación cuándo quedaron listos para enviar. Aparte y tolerante: si la base todavía no
+ * tiene la columna (migración 0021), los pedidos se ven igual, sin la marca.
+ */
+export async function conListo<T extends { id: string; estado: string; listo_at?: string | null }>(sb: SupabaseClient, pedidos: T[]): Promise<T[]> {
+  const ids = pedidos.filter((p) => p.estado === "en_preparacion").map((p) => p.id);
+  if (!ids.length) return pedidos;
+  const { data, error } = await sb.from("pedidos").select("id, listo_at").in("id", ids);
+  if (error || !data) return pedidos;
+  const listo = new Map(data.map((f) => [f.id as string, (f.listo_at as string | null) ?? null]));
+  return pedidos.map((p) => (listo.has(p.id) ? { ...p, listo_at: listo.get(p.id) } : p));
+}
 
 type ItemResumen = { cantidad: number; pack_id?: string | null; producto: { nombre: string }; pack?: { nombre: string } | null };
 
@@ -87,7 +103,7 @@ export function mensajeWhatsApp(p: PedidoFila, alias: string) {
   if (esSalida(p)) {
     // Una salida no se cobra: nada de montos ni "recibimos el pago".
     if (p.estado === "despachado")
-      return `¡Hola ${nombre}! Tu regalo de Edén ya está en camino${p.envio ? ` por ${p.envio.empresa}${p.envio.seguimiento ? `, seguimiento ${p.envio.seguimiento}` : ""}` : ""}. ¡Avisanos cuando te llegue! 🤎`;
+      return `¡Hola ${nombre}! Tu regalo de Edén ya está en camino${p.envio ? ` por ${p.envio.empresa === "Moto" ? "moto" : p.envio.empresa}${linkDeSeguimiento(p.envio.seguimiento) ? `. Seguí el viaje en vivo acá: ${linkDeSeguimiento(p.envio.seguimiento)}` : p.envio.seguimiento ? `, seguimiento ${p.envio.seguimiento}` : ""}` : ""}. ¡Avisanos cuando te llegue! 🤎`;
     return `¡Hola ${nombre}! Te escribimos de Edén: te estamos preparando un regalo hecho a mano (${resumenItems(p)}). ¿Nos confirmás la dirección de envío? 🤎`;
   }
   switch (p.estado) {
@@ -99,7 +115,7 @@ export function mensajeWhatsApp(p: PedidoFila, alias: string) {
     case "en_preparacion":
       return `¡Hola ${nombre}! Recibimos el pago de tu pedido ${num}. Ya lo estamos preparando a mano. 🤎`;
     case "despachado":
-      return `¡Hola ${nombre}! Tu pedido ${num} ya está en camino${p.envio ? ` por ${p.envio.empresa}${p.envio.seguimiento ? `, seguimiento ${p.envio.seguimiento}` : ""}` : ""}. ¿Te llegó bien?`;
+      return `¡Hola ${nombre}! Tu pedido ${num} ya está en camino${p.envio ? ` por ${p.envio.empresa === "Moto" ? "moto" : p.envio.empresa}${linkDeSeguimiento(p.envio.seguimiento) ? `. Seguí el viaje en vivo acá: ${linkDeSeguimiento(p.envio.seguimiento)}` : p.envio.seguimiento ? `, seguimiento ${p.envio.seguimiento}` : ""}` : ""}. ¿Te llegó bien?`;
     default:
       return `¡Hola ${nombre}! Te escribimos de Edén por tu pedido ${num}.`;
   }

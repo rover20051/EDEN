@@ -11,6 +11,7 @@ import { confirmarPedido, validarCupon, type CuponPublico, type DatosCheckout } 
 import { PREFIJO_PACK } from "@/lib/pack";
 import { PAISES, PAIS_POR_DEFECTO, formatoWhatsApp, normalizarWhatsApp } from "@/lib/telefono";
 import { CAMPOS, OBLIGATORIOS, esObligatorio, type CampoObligatorio } from "./validar";
+import { Medir } from "../medir";
 
 type Linea = { slug: string; cantidad: number; foto?: string };
 
@@ -70,6 +71,32 @@ const ORIGENES: [string, string][] = [
   ["google", "Google"],
   ["otro", "Otro"],
 ];
+
+/**
+ * De dónde vino la visita (lo guarda la portada en «eden-visita») y el id de Google Analytics de este navegador
+ * (cookies _ga y _ga_XXXX), para que la venta llegue a Analytics con su origen cuando se confirma el pago.
+ * Nada personal: ni mail ni nombre.
+ */
+function medicionDelNavegador(): DatosCheckout["medicion"] {
+  const m: Record<string, string> = {};
+  try {
+    const visita = JSON.parse(localStorage.getItem("eden-visita") ?? "null") as Record<string, unknown> | null;
+    if (visita && typeof visita === "object")
+      for (const k of ["fuente", "medio", "campana", "gclid", "fbclid", "sitio", "entrada", "fecha"])
+        if (typeof visita[k] === "string" && visita[k]) m[k] = String(visita[k]).slice(0, 200);
+  } catch {}
+  try {
+    const cookies = Object.fromEntries(document.cookie.split("; ").map((c) => [c.slice(0, c.indexOf("=")), c.slice(c.indexOf("=") + 1)]));
+    // _ga = GA1.1.<número>.<fecha>: el id del navegador son las dos últimas partes.
+    const ga = /^GA\d\.\d\.(\d+\.\d+)$/.exec(cookies._ga ?? "");
+    if (ga) m.ga_cliente = ga[1];
+    // _ga_<flujo> = GS1.1.<sesión>.… o GS2.1.s<sesión>$…
+    const flujo = Object.keys(cookies).find((k) => k.startsWith("_ga_"));
+    const ses = flujo ? /^GS\d\.\d\.s?(\d+)/.exec(cookies[flujo]) : null;
+    if (ses) m.ga_sesion = ses[1];
+  } catch {}
+  return Object.keys(m).length ? m : undefined;
+}
 
 /** Origen que dejó la web si la visita vino de un link con ?utm_source=… */
 function origenGuardado() {
@@ -441,6 +468,7 @@ export function Checkout({
       novedades: texto("novedades") === "on",
       items: lineas.map((l) => ({ slug: l.slug, cantidad: l.cantidad })),
       web: texto("web"),
+      medicion: medicionDelNavegador(),
     };
     setError(null);
     guardarDatos(form, provincia);
@@ -514,7 +542,7 @@ export function Checkout({
         )}
         <div className="flex justify-between gap-4 text-tenue">
           <dt>
-            Envío
+            Envío por moto
             {provincia && <span className="block text-[0.9rem] italic">a {provincia}</span>}
           </dt>
           <dd className={`shrink-0 tabular-nums ${envio === 0 ? "text-musgo" : envio === undefined || envio === null ? "italic" : ""}`}>
@@ -544,6 +572,17 @@ export function Checkout({
 
   return (
     <form key={datosCrudos ? "con-datos" : "sin-datos"} onSubmit={alEnviar} onBlur={revisar} onChange={revisar} noValidate className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_23rem] lg:gap-16">
+      <Medir
+        evento="checkout"
+        datos={{
+          valor: base,
+          items: lineas.map((l) =>
+            l.tipo === "pack"
+              ? { id: `pack-${l.k.slug}`, nombre: l.k.nombre, precio: l.k.precio, cantidad: l.cantidad }
+              : { id: l.p.slug, nombre: l.p.nombre, precio: l.p.precio, cantidad: l.cantidad },
+          ),
+        }}
+      />
       <div className="flex min-w-0 flex-col gap-10">
         <header>
           <Pasos />
@@ -696,12 +735,12 @@ export function Checkout({
           </div>
           <p className="mt-4 text-base italic text-tenue">
             {!provincia
-              ? "Enviamos a todo el país. Elegí tu provincia y te mostramos el costo del envío."
+              ? "Por ahora enviamos únicamente por moto. El día y el horario de entrega los coordinamos por WhatsApp."
               : envio === null
-                ? "El envío a tu provincia lo coordinamos por WhatsApp antes de despacharlo."
+                ? "El envío es por moto: lo coordinamos por WhatsApp antes de despacharlo."
                 : envio === 0
-                  ? "Tu envío es gratis. Te escribimos por WhatsApp cuando salga."
-                  : `El envío a ${provincia} cuesta ${ars(envio)}. Te escribimos por WhatsApp cuando salga.`}
+                  ? "Tu envío por moto es gratis. Te escribimos por WhatsApp para coordinar la entrega."
+                  : `El envío por moto a ${provincia} cuesta ${ars(envio)}. Te escribimos por WhatsApp para coordinar la entrega.`}
           </p>
         </Capitulo>
 

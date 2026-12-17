@@ -1,7 +1,7 @@
 // Plantillas de los mails al cliente. Funciones puras: reciben los datos y devuelven { asunto, html }.
 // Las usa src/lib/mensajes.ts para mandar y la página Ajustes → Mails y avisos para la vista previa.
 
-import { ars, fechaHora, linkWhatsApp, numeroPedido } from "@/lib/format";
+import { ars, fechaHora, linkDeSeguimiento, linkWhatsApp, numeroPedido } from "@/lib/format";
 import { formatoWhatsApp, normalizarWhatsApp } from "@/lib/telefono";
 import { type Bloque, leerCarta, nombreMes, primeraLinea, romano, textoHtml, tituloPlano } from "@/lib/carta-formato";
 import { BAJA_RESEND, COLOR, FOTOS, MONO, SANS, SERIF, boton, caja, dato, escapar, espacio, fotoMail, marco, parrafo, rotulo, tituloMano } from "./html";
@@ -42,9 +42,12 @@ export const VARIABLES: Record<Plantilla, string[]> = {
   pedido_recibido: ["nombre", "pedido"],
   cupon_efectivo: ["nombre", "pedido"],
   pago_confirmado: ["nombre", "pedido"],
+  pedido_listo: ["nombre", "pedido"],
   en_camino: ["nombre", "pedido"],
+  entregado: ["nombre", "pedido"],
   lista_espera: ["nombre", "producto"],
   reserva_vencida: ["nombre", "pedido"],
+  recordatorio_pago: ["nombre", "pedido"],
 };
 
 const rellenar = (texto: string, vars: Record<string, string>) => texto.replace(/\{(\w+)\}/g, (todo, k: string) => vars[k] ?? todo);
@@ -62,9 +65,12 @@ export const PLANTILLAS = {
   pedido_recibido: "Recibimos tu pedido (transferencia)",
   cupon_efectivo: "Tu cupón para pagar en efectivo",
   pago_confirmado: "Confirmamos tu pago",
+  pedido_listo: "Tu pedido está listo para salir",
   en_camino: "Tu pedido está en camino",
+  entregado: "Tu pedido llegó",
   lista_espera: "Volvió un producto",
   reserva_vencida: "Venció la reserva (transferencia)",
+  recordatorio_pago: "Recordatorio: tu pedido sigue reservado",
 } as const;
 export type Plantilla = keyof typeof PLANTILLAS;
 
@@ -112,7 +118,7 @@ function resumen(p: PedidoMail, conPrecios = true) {
         linea("Subtotal", escapar(ars(p.subtotal))),
         p.descuento_set > 0 ? linea("Set Biblia + Journal (Promo)", `&minus;${escapar(ars(p.descuento_set))}`, COLOR.vino) : "",
         p.descuento > 0 ? linea(p.cupon ? `Cupón ${escapar(p.cupon)}` : "Descuento", `&minus;${escapar(ars(p.descuento))}`, COLOR.vino) : "",
-        linea("Envío", p.envio_cobrado ? escapar(ars(p.envio_cobrado)) : p.envio_gratis ? "Sin cargo" : "A coordinar"),
+        linea("Envío por moto", p.envio_cobrado ? escapar(ars(p.envio_cobrado)) : p.envio_gratis ? "Sin cargo" : "A coordinar"),
         `<tr><td style="padding:14px 0 0;font-family:${SERIF};font-size:24px;color:${COLOR.raiz};border-top:1px solid ${COLOR.linea};">Total</td><td align="right" style="padding:14px 0 0;font-family:${SERIF};font-size:24px;font-weight:600;color:${COLOR.raiz};border-top:1px solid ${COLOR.linea};white-space:nowrap;">${escapar(ars(p.total))}</td></tr>`,
       ].join("")
     : "";
@@ -236,7 +242,7 @@ export function mailPagoConfirmado(p: PedidoMail, c: ContactoMail, t?: TextosMai
       `${rotulo("Qué sigue")}
        <div style="margin-top:8px;font-family:${SANS};font-size:15px;line-height:1.6;color:${COLOR.tinta};">
          <b style="color:${COLOR.raiz};">1.</b> Preparamos tu pedido a mano, pieza por pieza.<br>
-         <b style="color:${COLOR.raiz};">2.</b> Cuando salga, te mandamos la empresa de envío y el número de seguimiento.<br>
+         <b style="color:${COLOR.raiz};">2.</b> Te lo llevamos por moto: te escribimos por WhatsApp para coordinar el día y el horario.<br>
          <b style="color:${COLOR.raiz};">3.</b> Mientras tanto, podés ver en qué etapa está desde tu link.
        </div>`,
     ),
@@ -264,12 +270,53 @@ export function mailPagoConfirmado(p: PedidoMail, c: ContactoMail, t?: TextosMai
     });
 }
 
+// ───────────── Listo para salir ─────────────
+
+const cuidados = () =>
+  caja(
+    `${rotulo("Cuidados del cuero", COLOR.musgo)}<div style="margin-top:6px;font-family:${SERIF};font-style:italic;font-size:18px;line-height:1.45;color:${COLOR.tinta};">Guardala lejos del sol directo y la humedad. Con el uso, el cuero va tomando su propio carácter.</div>`,
+    "#F1E7DA",
+  );
+
+/** Se marcó en el panel que el pedido quedó preparado y empaquetado, antes de despacharlo. */
+export function mailPedidoListo(p: PedidoMail, c: ContactoMail, t?: TextosMail): Mail {
+  const nombre = primerNombre(p.nombre);
+  const num = numeroPedido(p.numero);
+  const asunto = `Tu pedido ${num} está listo para salir · Edén`;
+  const sigue = caja(
+    `${rotulo("Qué sigue")}
+     <div style="margin-top:8px;font-family:${SANS};font-size:15px;line-height:1.6;color:${COLOR.tinta};">
+       <b style="color:${COLOR.raiz};">1.</b> Te escribimos por WhatsApp para coordinar el día y el horario de entrega.<br>
+       <b style="color:${COLOR.raiz};">2.</b> Te lo llevamos por moto a tu dirección.<br>
+       <b style="color:${COLOR.raiz};">3.</b> Cuando llegue, te avisamos también por acá.
+     </div>
+     ${p.direccion_envio ? `<div style="margin-top:14px;">${dato("Lo mandamos a", escapar(p.direccion_envio))}<div style="font-family:${SANS};font-size:13px;line-height:1.5;color:${COLOR.suave};">Si algo cambió, escribinos antes de que salga.</div></div>` : ""}`,
+  );
+  const cuerpo = [sigue, espacio(24), boton(linkSeguimiento(p.token), "Seguir mi pedido"), espacio(28), regalo(p), resumen(p, false), espacio(8)].join("");
+
+  return armar(t, { nombre, pedido: num }, {
+    asunto,
+    preheader: "Lo terminamos de preparar a mano y ya está empaquetado para salir.",
+    ceja: "Pedido listo",
+    cejaDerecha: num,
+    titulo: `Tu pedido está listo, ${nombre}.`,
+    bajada: p.es_regalo
+      ? "Terminamos de preparar tu regalo a mano y ya está empaquetado para salir."
+      : "Lo terminamos de preparar a mano y ya está empaquetado para salir.",
+    cuerpo,
+    automatico: true,
+    contacto: contactoDe(c, `Hola! Tengo una consulta por el envío del pedido ${num}.`),
+    motivo: "Recibiste este mail porque hiciste una compra en Edén.",
+  });
+}
+
 // ───────────── En camino ─────────────
 
 export function mailEnCamino(p: PedidoMail, c: ContactoMail, t?: TextosMail): Mail {
   const nombre = primerNombre(p.nombre);
   const num = numeroPedido(p.numero);
   const asunto = `Tu pedido ${num} está en camino · Edén`;
+  const linkViaje = linkDeSeguimiento(p.envio?.seguimiento);
   const envio = caja(
     `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
       <tr>
@@ -277,33 +324,77 @@ export function mailEnCamino(p: PedidoMail, c: ContactoMail, t?: TextosMail): Ma
         <td align="right" style="padding-bottom:14px;"><span style="display:inline-block;padding:3px 10px;border-radius:999px;background:${COLOR.hierba};color:${COLOR.nota};font-family:${SANS};font-size:10px;letter-spacing:2px;text-transform:uppercase;">En tránsito</span></td>
       </tr>
     </table>
-    ${dato("Empresa de envío", escapar(p.envio?.empresa ?? "—"))}
+    ${dato("Envío", p.envio?.empresa === "En mano" ? "En mano" : "Por moto")}
     ${dato(
-      "Número de seguimiento",
-      p.envio?.seguimiento
-        ? `<span style="font-family:${MONO};font-size:18px;letter-spacing:2px;color:${COLOR.raiz};">${escapar(p.envio.seguimiento)}</span>`
-        : "Te lo pasamos por WhatsApp apenas lo tengamos.",
+      "Seguimiento",
+      linkViaje
+        ? `<a href="${escapar(linkViaje)}" target="_blank" style="color:${COLOR.raiz};">Seguí el viaje en vivo</a>`
+        : p.envio?.seguimiento
+          ? `<span style="font-family:${MONO};font-size:18px;letter-spacing:2px;color:${COLOR.raiz};">${escapar(p.envio.seguimiento)}</span>`
+          : "Coordinamos la entrega con vos por WhatsApp.",
     )}
     ${p.direccion_envio ? dato("Dirección de entrega", escapar(p.direccion_envio)) : ""}`,
   );
-  const cuidados = caja(
-    `${rotulo("Cuidados del cuero", COLOR.musgo)}<div style="margin-top:6px;font-family:${SERIF};font-style:italic;font-size:18px;line-height:1.45;color:${COLOR.tinta};">Guardala lejos del sol directo y la humedad. Con el uso, el cuero va tomando su propio carácter.</div>`,
-    "#F1E7DA",
-  );
-  const cuerpo = [envio, espacio(24), boton(linkSeguimiento(p.token), "Seguir mi pedido"), espacio(28), resumen(p, false), espacio(24), cuidados, espacio(8)].join("");
+  const cuerpo = [envio, espacio(24), boton(linkSeguimiento(p.token), "Seguir mi pedido"), espacio(28), resumen(p, false), espacio(24), cuidados(), espacio(8)].join("");
 
   return armar(t, { nombre, pedido: num }, {
       asunto,
-      preheader: p.envio?.seguimiento ? `Salió por ${p.envio.empresa}. Seguimiento: ${p.envio.seguimiento}` : "Tu pedido ya salió hacia vos.",
+      preheader: linkViaje
+        ? "Salió por moto. Podés seguir el viaje en vivo."
+        : p.envio?.seguimiento
+          ? `Salió por moto. Seguimiento: ${p.envio.seguimiento}`
+          : "Tu pedido ya salió por moto hacia vos.",
       ceja: "Pedido despachado",
       cejaDerecha: num,
       titulo: `Tu pedido está en camino, ${nombre}.`,
-      bajada: "Lo preparamos a mano y ya salió hacia vos. Con este número podés seguirlo hasta que llegue.",
+      bajada: "Lo preparamos a mano y ya salió por moto hacia vos. La entrega la coordinamos por WhatsApp.",
       cuerpo,
       automatico: true,
       contacto: contactoDe(c, `Hola! Tengo una consulta por el envío del pedido ${num}.`),
       motivo: "Recibiste este mail porque hiciste una compra en Edén.",
     });
+}
+
+// ───────────── Entregado ─────────────
+
+/** El pedido se marcó entregado (en el panel o, más adelante, con el aviso de Uber, Andreani o Correo Argentino). */
+export function mailEntregado(p: PedidoMail, c: ContactoMail, t?: TextosMail): Mail {
+  const nombre = primerNombre(p.nombre);
+  const num = numeroPedido(p.numero);
+  const asunto = `Tu pedido ${num} llegó · Edén`;
+  const wa = linkWhatsApp(c.whatsapp, `Hola! Tengo un problema con la entrega del pedido ${num}.`);
+  // Pedido de reseña (va al final, después de los cuidados): lleva a la página privada del pedido.
+  const pideResena = `${espacio(24)}${caja(
+    `${rotulo("Tu opinión", COLOR.musgo)}<div style="margin-top:6px;font-family:${SERIF};font-style:italic;font-size:18px;line-height:1.45;color:${COLOR.tinta};">¿Nos contás qué te pareció? Son dos líneas y, si querés, una foto. Nos ayuda mucho a que más personas conozcan Edén.</div>
+    <div style="margin-top:14px;font-family:${SANS};font-size:15px;"><a href="${escapar(`${linkSeguimiento(p.token)}/resena`)}" target="_blank" style="color:${COLOR.musgo};font-weight:bold;">Dejar mi reseña &rarr;</a></div>`,
+  )}`;
+  const llego = caja(
+    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+      <tr>
+        <td style="padding-bottom:14px;">${rotulo(`Pedido ${num}`, COLOR.suave)}</td>
+        <td align="right" style="padding-bottom:14px;"><span style="display:inline-block;padding:3px 10px;border-radius:999px;background:${COLOR.hierba};color:${COLOR.nota};font-family:${SANS};font-size:10px;letter-spacing:2px;text-transform:uppercase;">Entregado</span></td>
+      </tr>
+    </table>
+    ${dato("Envío", p.envio?.empresa === "En mano" ? "En mano" : "Por moto")}
+    ${p.direccion_envio ? dato("Dirección de entrega", escapar(p.direccion_envio)) : ""}
+    <div style="font-family:${SANS};font-size:14px;line-height:1.6;color:${COLOR.tinta};"><b style="color:${COLOR.raiz};">¿No te llegó o algo no está bien?</b> ${
+      wa ? `<a href="${escapar(wa)}" target="_blank" style="color:${COLOR.raiz};">Escribinos por WhatsApp</a>` : "Escribinos"
+    } y lo resolvemos.</div>`,
+  );
+  const cuerpo = [llego, espacio(24), boton(linkSeguimiento(p.token), "Ver mi pedido"), espacio(28), resumen(p, false), espacio(24), cuidados(), espacio(8)].join("");
+
+  return armar(t, { nombre, pedido: num }, {
+    asunto,
+    preheader: "Tu pedido ya fue entregado. Gracias por elegir Edén.",
+    ceja: "Pedido entregado",
+    cejaDerecha: num,
+    titulo: `¡Llegó tu pedido, ${nombre}!`,
+    bajada: p.es_regalo ? "Tu regalo ya llegó a destino. Gracias por elegir Edén." : "Ya está en tus manos. Gracias por elegir Edén, esperamos que lo disfrutes.",
+    cuerpo: cuerpo + pideResena,
+    automatico: true,
+    contacto: contactoDe(c, `Hola! Tengo una consulta por el pedido ${num}.`),
+    motivo: "Recibiste este mail porque hiciste una compra en Edén.",
+  });
 }
 
 // ───────────── Lista de espera ─────────────
@@ -343,10 +434,13 @@ export function mailListaEspera(d: ListaEsperaMail, c: ContactoMail, t?: TextosM
 
 // ───────────── Datos de ejemplo para la vista previa ─────────────
 
+/** Código del pedido de ejemplo: el link de reseña de los mails de prueba abre una vista de prueba que no guarda nada. */
+export const TOKEN_EJEMPLO = "00000000-0000-0000-0000-000000000000";
+
 export const PEDIDO_EJEMPLO: PedidoMail = {
   numero: 12,
   nombre: "Lucía Gómez",
-  token: "00000000-0000-0000-0000-000000000000",
+  token: TOKEN_EJEMPLO,
   medio_pago: "transferencia",
   items: [
     { nombre: "Biblia Origen", cantidad: 1, precio: 75000, pack: null, foto: "/img/09d80b665785.jpg" },
@@ -363,7 +457,7 @@ export const PEDIDO_EJEMPLO: PedidoMail = {
   regalo_para: "Sofi",
   vence_at: new Date(Date.now() + 48 * 3600 * 1000).toISOString(),
   direccion_envio: "Av. Coronel Díaz 2145, 4° B, CABA",
-  envio: { empresa: "Correo Argentino", seguimiento: "CP123456789AR" },
+  envio: { empresa: "Moto", seguimiento: null },
 };
 
 /** Arma una plantilla con datos de ejemplo (para ver cómo queda sin necesitar pedidos reales). */
@@ -387,6 +481,52 @@ export function mailReservaVencida(p: PedidoMail, c: ContactoMail, t?: TextosMai
     cejaDerecha: num,
     titulo: `Venció tu reserva, ${nombre}.`,
     bajada: "Si todavía la querés, podés volver a pedirla cuando quieras.",
+    cuerpo,
+    contacto: contactoDe(c, `Hola! Tengo una consulta por el pedido ${num}.`),
+    motivo: "Recibiste este mail porque hiciste un pedido en Edén.",
+  });
+}
+
+// ───────────── Recordatorio: pedido reservado sin pagar ─────────────
+
+/**
+ * Pedido web reservado que todavía no se pagó (transferencia a mitad de plazo, o tarjeta que quedó sin completar).
+ * Recuerda cuánto falta, el alias si es transferencia y el link para terminar el pago en la página del pedido.
+ */
+export function mailRecordatorioPago(p: PedidoMail, c: ContactoMail, t?: TextosMail): Mail {
+  const nombre = primerNombre(p.nombre);
+  const num = numeroPedido(p.numero);
+  const transferencia = p.medio_pago === "transferencia";
+  const asunto = `Tu pedido ${num} sigue reservado · Edén`;
+  const vence = p.vence_at ? ` hasta el ${fechaHora(p.vence_at)}` : "";
+  const waAyuda = linkWhatsApp(c.whatsapp, `Hola! Quiero terminar el pago del pedido ${num}.`);
+
+  const caja1 = transferencia
+    ? caja(
+        `${rotulo("Para confirmarlo, transferí")}
+     <div style="margin:8px 0 16px;font-family:${SERIF};font-size:38px;line-height:1;color:${COLOR.raiz};">${escapar(ars(p.total))}</div>
+     ${
+       c.alias
+         ? dato("Alias", `<span style="font-family:${MONO};font-size:17px;letter-spacing:1px;color:${COLOR.raiz};">${escapar(c.alias)}</span>`)
+         : dato("Alias", "Escribinos y te pasamos los datos para transferir.")
+     }
+     ${dato("Después", "Mandanos el comprobante respondiendo este mail o por WhatsApp.")}`,
+      )
+    : parrafo(
+        `Si la tarjeta no pasó o se cortó el pago, podés intentarlo de nuevo desde tu pedido. ${
+          waAyuda ? `Si preferís pagar de otra forma, <a href="${escapar(waAyuda)}" target="_blank" style="color:${COLOR.raiz};">escribinos por WhatsApp</a>.` : "Si preferís pagar de otra forma, respondé este mail."
+        }`,
+      );
+
+  const cuerpo = [caja1, espacio(24), boton(linkSeguimiento(p.token), transferencia ? "Ver mi pedido" : "Terminar el pago"), espacio(28), resumen(p), espacio(8)].join("");
+
+  return armar(t, { nombre, pedido: num }, {
+    asunto,
+    preheader: `Te guardamos las piezas${vence}. Terminá el pago para que empecemos a prepararlo.`,
+    ceja: "Pedido reservado",
+    cejaDerecha: num,
+    titulo: `${nombre}, tu pedido te espera.`,
+    bajada: `Te guardamos las piezas${vence}. Después se liberan para otra persona.`,
     cuerpo,
     contacto: contactoDe(c, `Hola! Tengo una consulta por el pedido ${num}.`),
     motivo: "Recibiste este mail porque hiciste un pedido en Edén.",
@@ -454,11 +594,17 @@ export function vistaPrevia(plantilla: Plantilla, c: ContactoMail, t?: TextosMai
       return mailCuponEfectivo({ ...p, es_regalo: false, medio_pago: "mercadopago" }, { medio: "Rapipago", vence: p.vence_at ?? "" }, c, t);
     case "pago_confirmado":
       return mailPagoConfirmado(p, c, t);
+    case "pedido_listo":
+      return mailPedidoListo({ ...p, es_regalo: false }, c, t);
     case "en_camino":
       return mailEnCamino({ ...p, es_regalo: false }, c, t);
+    case "entregado":
+      return mailEntregado({ ...p, es_regalo: false }, c, t);
     case "lista_espera":
       return mailListaEspera({ nombre: "Lucía", producto: "Biblia Origen", tipo: "biblia", precio: 75000 }, c, t);
     case "reserva_vencida":
       return mailReservaVencida(p, c, t);
+    case "recordatorio_pago":
+      return mailRecordatorioPago({ ...p, es_regalo: false, medio_pago: "transferencia" }, c, t);
   }
 }

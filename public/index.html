@@ -7,7 +7,28 @@
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" type="image/png" sizes="192x192" href="/marca/favicon-192.png">
 <link rel="apple-touch-icon" href="/marca/favicon-180.png">
-<meta name="description" content="Edén: volver al jardín, al lugar de origen. Biblias artesanales de cuero, hechas a mano en Argentina.">
+<meta name="description" content="Edén: Biblias de cuero hechas a mano en Argentina, NVI en español, y journals de la misma colección. Por ahora enviamos únicamente por moto, gratis a CABA.">
+<link rel="canonical" href="https://casaeden.com.ar/">
+<link rel="alternate" type="text/plain" href="/llms.txt" title="Edén para asistentes de IA">
+<!-- Vista previa al compartir el link (WhatsApp, Instagram, Facebook, X) -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Edén">
+<meta property="og:locale" content="es_AR">
+<meta property="og:url" content="https://casaeden.com.ar/">
+<meta property="og:title" content="Edén · Biblias de cuero hechas a mano en Argentina">
+<meta property="og:description" content="Biblias y journals de cuero, hechos a mano en Argentina. Cada pieza es única.">
+<meta property="og:image" content="https://casaeden.com.ar/img/compartir.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Biblia de cuero Edén con detalle dorado">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Edén · Biblias de cuero hechas a mano en Argentina">
+<meta name="twitter:description" content="Biblias y journals de cuero, hechos a mano en Argentina. Cada pieza es única.">
+<meta name="twitter:image" content="https://casaeden.com.ar/img/compartir.jpg">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":["Organization","OnlineStore"],"@id":"https://casaeden.com.ar/#edén","name":"Edén","alternateName":"Casa Edén","url":"https://casaeden.com.ar/","logo":"https://casaeden.com.ar/marca/app-512.png","image":"https://casaeden.com.ar/img/compartir.jpg","email":"hola@casaeden.com.ar","description":"Tienda online de Biblias de cuero hechas a mano en Argentina (NVI, en español) y journals de la misma colección.","sameAs":["https://www.instagram.com/casa__edenn/"],"areaServed":{"@type":"Country","name":"Argentina"},"address":{"@type":"PostalAddress","addressCountry":"AR"}},{"@type":"WebSite","@id":"https://casaeden.com.ar/#sitio","url":"https://casaeden.com.ar/","name":"Edén","inLanguage":"es-AR","publisher":{"@id":"https://casaeden.com.ar/#edén"}}]}</script>
+<!-- Medición (Google Analytics y píxel de Meta): solo carga si las cuentas están configuradas en Vercel -->
+<script>window.edenMedir=window.edenMedir||function(){(window._edenM=window._edenM||[]).push(arguments)};</script>
+<script src="/medicion.js" async></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=Courier+Prime&family=Caveat:wght@400;500&display=swap" rel="stylesheet">
@@ -211,6 +232,10 @@ h2{font-weight:300;font-size:clamp(2.4rem,1.6rem + 3.4vw,4.6rem);line-height:1.0
 .pieza h4{font-weight:400;font-size:clamp(1.6rem,1.3rem + .8vw,2rem);line-height:1.1;margin:1.2rem 0 .35rem}
 .pieza .variante{margin:0 0 1.2rem;font-size:1.05rem;line-height:1.5}
 .pieza .pie{display:flex;justify-content:space-between;align-items:center;gap:.8rem 1rem;flex-wrap:wrap}
+/* «Consultar por WhatsApp» de cada producto: un link chico debajo del precio y del botón */
+.consultar-wa{flex-basis:100%;font-size:.95rem;font-style:italic;color:inherit;text-decoration:underline;text-underline-offset:3px;opacity:.85}
+.consultar-wa:hover{opacity:1}
+.fb-info .consultar-wa{display:inline-block;margin-top:.8rem}
 .precio{font-size:1.35rem;margin:0}
 .aviso-tienda{grid-column:1 / -1;text-align:center;margin:4rem auto 0 !important}
 .cant-item{display:inline-flex;align-items:center;gap:.2rem;margin-top:.3rem}
@@ -1989,7 +2014,7 @@ body:has(.ficha.abierta) .wa-flotante,body:has(.cajon.abierto) .wa-flotante,body
   </div>
 </div>
 
-<div class="barra-cafe" id="barraCafe"><span id="barraTexto">Envíos gratis en Buenos Aires</span></div>
+<div class="barra-cafe" id="barraCafe"><span id="barraTexto">Envíos solo por moto · Gratis a CABA</span></div>
 <header class="nav" id="nav">
   <div class="nav-izq">
     <button class="menu-btn" id="abrirMenu" type="button" aria-haspopup="dialog" aria-controls="menu" aria-label="Abrir menú"><span class="hamb" aria-hidden="true"></span></button>
@@ -2019,7 +2044,7 @@ body:has(.ficha.abierta) .wa-flotante,body:has(.cajon.abierto) .wa-flotante,body
     <div class="total set-linea" id="setLinea" hidden><span>Set Biblia + Journal</span><span></span></div>
     <div class="total"><span>Total</span><span id="carritoTotal"></span></div>
     <button class="boton lleno" type="button" id="hacerPedido">Finalizar pedido</button>
-    <p class="cajon-confianza">Hecho a mano en Argentina · Envío gratis en Buenos Aires</p>
+    <p class="cajon-confianza">Hecho a mano en Argentina · Envío por moto, gratis a CABA</p>
     <p class="mensaje" id="carritoMsg" aria-live="polite"></p>
     </div>
   </div>
@@ -2221,8 +2246,8 @@ body:has(.ficha.abierta) .wa-flotante,body:has(.cajon.abierto) .wa-flotante,body
   <div class="pie-rejilla">
     <div class="pie-marca"><span class="logo-mini" aria-hidden="true"></span><p>Biblias artesanales de cuero, hechas a mano en Argentina.</p></div>
     <div><ul id="pieColeccion"></ul></div>
-    <div><h3>Edén</h3><ul><li><a href="#grupo-sets" data-categoria="set">Armá tu set</a></li><li><a href="#devocionales" data-devocionales>Cartas del jardín</a></li><li><a href="#nosotras" data-nosotras>Nosotras</a></li></ul></div>
-    <div><h3>Ayuda</h3><ul><li><a href="#preguntas">Preguntas frecuentes</a></li><li><a href="#contacto" data-contacto>Contacto</a></li></ul></div>
+    <div><h3>Edén</h3><ul><li><a href="#grupo-sets" data-categoria="set">Armá tu set</a></li><li><a href="#devocionales" data-devocionales>Cartas del jardín</a></li><li><a href="#nosotras" data-nosotras>Nosotras</a></li><li><a href="/coleccion">Toda la colección</a></li></ul></div>
+    <div><h3>Ayuda</h3><ul><li><a href="#preguntas">Preguntas frecuentes</a></li><li><a href="/preguntas-frecuentes">Envíos y pagos</a></li><li><a href="#contacto" data-contacto>Contacto</a></li></ul></div>
     <div><h3>Síguenos</h3><ul><li><a href="https://www.instagram.com/casa__edenn/" target="_blank" rel="noopener">Instagram</a></li></ul></div>
   </div>
   <div class="pie-legal"><span>© 2026 Edén</span></div>
@@ -2445,7 +2470,7 @@ const FICHAS = {
     hechaEn: "A mano, en Argentina",
     interior: "",          // papel, tamaño de letra, cintas, cantos (a confirmar)
     disponibilidad: "",    // stock, preventa o fecha (a confirmar)
-    envio: "Gratis en Buenos Aires. Resto del país: a confirmar",
+    envio: "Por ahora, únicamente por moto. Gratis a CABA. El día y el horario los coordinamos por WhatsApp.",
     cambios: ""            // política de cambios (a confirmar)
   },
   "ventana": { frase:"Volver al origen es regresar al diseño inicial de Dios, a la esencia con la que fuimos creados; una vida de comunión, de cercanía, de habitar en su presencia.",
@@ -2491,12 +2516,7 @@ const guardar = (k,v) => { try{ localStorage.setItem(k,JSON.stringify(v)) }catch
 const leer = (k,d) => { try{ const v = JSON.parse(localStorage.getItem(k)); return v ?? d }catch(e){ return d } };
 const esc = t => String(t ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
-/* Origen de la visita (links con ?utm_source=instagram, anuncios, etc.) para medir de dónde vienen las ventas */
-try{
-  const q = new URLSearchParams(location.search), src = (q.get("utm_source") || "").toLowerCase(), med = (q.get("utm_medium") || "").toLowerCase();
-  const origen = /paid|cpc|ads|anuncio/.test(med) ? "anuncio" : ["instagram","ig","facebook","fb"].includes(src) ? "instagram" : src === "tiktok" ? "tiktok" : src === "google" ? "google" : "";
-  if(origen) localStorage.setItem("eden-origen", origen);
-}catch(e){}
+/* Origen de la visita (utm, anuncios y el sitio que mandó a la persona): lo guarda /medicion.js en «eden-origen» y «eden-visita» */
 
 /* ====== Tienda conectada al back office ======
    Catálogo vivo (/api/catalogo): productos, colores, precios, stock, fotos, sets y aviso de la barra.
@@ -2510,6 +2530,9 @@ const PACK = {};
 const esPack = k => String(k).startsWith("pack:");
 /* "abierta", "prueba" o "cerrada". La decide el servidor, que además rechaza los pedidos con la tienda cerrada */
 let VENTA = "abierta";
+/* WhatsApp de Edén: llega con el catálogo (back office → Ajustes → «WhatsApp de Edén»), solo números con código de país.
+   Para cambiarlo no hace falta tocar esta página. Vacío = no se muestra «Consultar por WhatsApp». */
+let WHATSAPP = "";
 let CATALOGO = false, FALLO_CATALOGO = false, PRECIO_SET = 0, pidiendoCatalogo = false;
 /* Máximo de unidades de un mismo producto (cada color cuenta aparte) por compra */
 const MAX_COMPRA = 10;
@@ -2585,7 +2608,7 @@ function fotoMich(m, c){
   return mc === COLORES_MICH[0].id ? m.imagen || null : ((FOTOS_COLOR[m.id] || {})[mc] || null);
 }
 /* Fotos extra cargadas en el back office (solo URLs del bucket de la tienda); null si no hay */
-const fotosBack = x => { const l = Array.isArray(x.fotos) ? x.fotos.filter(u => typeof u === "string" && /^https:\/\/[\w.-]+\.supabase\.co\/storage\/v1\/object\/public\/productos\//.test(u)) : []; return l.length ? l : null; };
+const fotosBack = x => { const l = Array.isArray(x.fotos) ? x.fotos.filter(u => typeof u === "string" && (/^https:\/\/[\w.-]+\.supabase\.co\/storage\/v1\/object\/public\/productos\//.test(u) || /^\/img\/bo\/productos\/[\w.-]+$/.test(u))) : []; return l.length ? l : null; };
 const galeriaMich = (m, c) => { const mc = m && colorMich(c); return mc ? [...((GALERIA_COLOR[m.id] || {})[mc] || [])] : []; };
 function ponerProductos(grupos){
   EDEN.productos.splice(0, EDEN.productos.length, ...grupos);
@@ -2683,6 +2706,7 @@ function aplicarCatalogo(c){
   PRECIO_SET = Number(c.precio_set) || 0;
   // Si el servidor todavía no lo manda (sin la migración 0012) queda el aviso que trae la página
   if("aviso_barra" in c) avisoBarra(c.aviso_barra || "");
+  if("whatsapp" in c) ponerWhatsApp(c.whatsapp);
   armarModelo(c);
   for(const k of Object.keys(PACK)) delete PACK[k];
   for(const k of c.packs || []) if(k && k.activo && Array.isArray(k.items) && k.items.length && k.items.every(i => porSlug(i.slug))) PACK[k.slug] = k;
@@ -2764,13 +2788,33 @@ const conPrecio = v => CATALOGO && !!v.slug && v.precio > 0;
 const altDe = v => `${palabraDe(v.tipo)} ${v.nombre}`.trim() + (v.colorNombre ? `, color ${v.colorNombre}` : "") + (hojaDe(v) ? `, hojas ${hojaNombre(v).toLowerCase()}` : "");
 const conTonos = g => g.variantes.length > 1 || !!(g.variantes[0] && g.variantes[0].color);
 const nombreTono = v => v.colorNombre || "Sin color";
+/* «Consultar por WhatsApp»: abre el chat de Edén con el producto ya escrito (diseño, color y hojas que se están viendo) */
+function waTexto(v){
+  const que = v.tipo === "biblia" ? `la Biblia ${v.nombre}` : v.tipo === "journal" ? `el journal ${v.nombre}` : v.nombre;
+  const extra = [v.colorNombre && `color ${v.colorNombre}`, hojaDe(v) && `hojas ${hojaDe(v) === "liso" ? "lisas" : "rayadas"}`].filter(Boolean).join(", ");
+  return `Hola, quiero consultar por ${que}${extra ? ` (${extra})` : ""}.`;
+}
+const waHTML = v => !WHATSAPP || !v ? "" : `<a class="consultar-wa" href="https://wa.me/${WHATSAPP}?text=${encodeURIComponent(waTexto(v))}" target="_blank" rel="noopener" data-wa="${esc(v.id)}" aria-label="Consultar por WhatsApp por ${esc(nombreLargo(v))}">Consultar por WhatsApp</a>`;
+/* El número del back office también va al botón flotante y a la página de contacto */
+function ponerWhatsApp(n){
+  const d = String(n || "").replace(/\D/g, "");
+  if(!d) return;
+  WHATSAPP = d;
+  const f = document.querySelector(".wa-flotante"); if(f){ f.href = "https://wa.me/" + d; f.setAttribute("aria-label", "Escribinos por WhatsApp"); }
+  const l = document.querySelector("#ctWhatsLink"); if(l){ l.href = "https://wa.me/" + d; l.textContent = "+" + d; const b = document.querySelector("#ctWhats"); if(b) b.hidden = false; }
+}
+/* Clic en «Consultar por WhatsApp»: se mide como contacto (GA4 y Meta, ver /medicion.js) */
+document.addEventListener("click", e => {
+  const a = e.target.closest && e.target.closest("[data-wa]"); if(!a) return;
+  try{ const it = itemMedido({ p:PROD[a.dataset.wa] }); if(it) window.edenMedir("whatsapp", { valor:it.precio, items:[it] }); }catch(err){}
+});
 /* Lo de abajo de la tarjeta, para la variante elegida: precio, oferta, "Quedan N" y Agregar; o Agotado / Muy pronto */
 function pieDe(v){
   if(!conPrecio(v)) return SIN_PRECIO;
   const precio = `<p class="precio">${precioHTML(v)}</p>`;
-  if(agotado(v)) return precio + `<div class="espera">${esperaHTML(v)}</div>`;
-  if(VENTA === "cerrada") return precio + MUY_PRONTO;
-  return precio + `<button class="boton agregar" type="button" data-agregar="${esc(v.id)}" data-slug="${esc(v.slug)}" aria-label="Agregar ${esc(nombreLargo(v))} al carrito">Agregar</button>`;
+  if(agotado(v)) return precio + `<div class="espera">${esperaHTML(v)}</div>` + waHTML(v);
+  if(VENTA === "cerrada") return precio + MUY_PRONTO + waHTML(v);
+  return precio + `<button class="boton agregar" type="button" data-agregar="${esc(v.id)}" data-slug="${esc(v.slug)}" aria-label="Agregar ${esc(nombreLargo(v))} al carrito">Agregar</button>` + waHTML(v);
 }
 /* En pantallas táctiles (sin «pasar el mouse») la foto de cada otro color se baja recién al elegirlo: en el celular
    la portada se ahorra ~3 MB. En la compu se bajan todas, para que el paseo de colores al pasar el mouse sea suave. */
@@ -2918,11 +2962,11 @@ function coloresFicha(p){
           </div>`;
 }
 function compraFicha(p){
-  if(!conPrecio(p)) return "";
-  if(agotado(p)) return `<div class="fb-compra"><div class="espera">${esperaHTML(p)}</div></div>`;
-  if(VENTA === "cerrada") return `<div class="fb-compra">${MUY_PRONTO}</div>`;
+  if(!conPrecio(p)) return waHTML(p);
+  if(agotado(p)) return `<div class="fb-compra"><div class="espera">${esperaHTML(p)}</div></div>` + waHTML(p);
+  if(VENTA === "cerrada") return `<div class="fb-compra">${MUY_PRONTO}</div>` + waHTML(p);
   const etq = esc(nombreLargo(p));
-  return `<div class="fb-compra"><button class="boton lleno agregar" type="button" id="fbAgregar" data-agregar="${esc(p.id)}" data-slug="${esc(p.slug)}" data-texto="Agregar al carrito" aria-label="Agregar ${etq} al carrito">Agregar al carrito</button></div>`;
+  return `<div class="fb-compra"><button class="boton lleno agregar" type="button" id="fbAgregar" data-agregar="${esc(p.id)}" data-slug="${esc(p.slug)}" data-texto="Agregar al carrito" aria-label="Agregar ${etq} al carrito">Agregar al carrito</button></div>` + waHTML(p);
 }
 /* «Sumale el journal…» solo si «Armá tu set» está a la venta */
 const setVisible = () => CATALOGO && PRECIO_SET > 0 && !$("#setArmador").hidden;
@@ -3261,6 +3305,7 @@ document.addEventListener("submit", async e => {
     const d = await r.json().catch(() => ({}));
     if(!r.ok) throw new Error(d.error || "");
     guardar("eden-espera", [...new Set([...leer("eden-espera", []), p.slug])]);
+    try{ const it = itemMedido({ p }); window.edenMedir("lista_espera", { valor:it ? it.precio : 0, items:it ? [it] : [] }); }catch(err){}
     const ok = document.createElement("p"); ok.className = "espera-ok"; ok.setAttribute("role","status"); ok.textContent = "Listo, te avisamos por mail apenas vuelva.";
     f.replaceWith(ok);
   }catch(err){ msg.textContent = err.message || "No pudimos anotarte. Probá de nuevo en un rato."; btn.disabled = false; }
@@ -3292,6 +3337,27 @@ function idActual(id){
   const [base, color] = id.split("~"); const g = PROD[base];
   if(g && g.variantes && color){ const v = g.variantes.find(x => x.color === color); return v && v.slug ? v.id : null; }
   return null;
+}
+/* Medición: cómo se nombra cada producto o set ante Google Analytics y Meta (si están configurados) */
+const TIPO_MEDIDO = { biblia:"Biblia", journal:"Journal" };
+function itemMedido(l){
+  if(!l) return null;
+  if(l.set) return { id:"pack-" + l.set.slug, nombre:l.set.nombre, precio:l.set.precio };
+  const v = l.p; if(!v || !v.slug) return null;
+  return { id:v.slug, nombre:[TIPO_MEDIDO[v.tipo] || "", v.nombre, v.colorNombre].filter(Boolean).join(" "), precio:v.precio || 0 };
+}
+function medirAgregado(ids){
+  try{
+    const items = ids.map(id => itemMedido(lineaDe(id))).filter(Boolean);
+    if(items.length) window.edenMedir("agregar", { valor:items.reduce((a, i) => a + i.precio, 0), items });
+  }catch(e){}
+}
+function medirFicha(g){
+  try{
+    const v = g && g.variantes ? g.variantes.find(x => x.slug) : g;
+    const it = v && itemMedido({ p:v });
+    if(it) window.edenMedir("ver", { valor:it.precio, items:[it] });
+  }catch(e){}
 }
 /* Una línea del carrito: un producto suelto (variante con slug) o un set ("pack:<slug>") */
 function lineaDe(id){
@@ -3448,7 +3514,7 @@ const carritoTienda = (() => {
     const falta = sinLugar(id, 1); if(falta) return falta;
     const it = carrito.find(x => x.id === id);
     if(it) it.cant++; else carrito.push({ id, cant:1 });
-    pintar(); latido();
+    pintar(); latido(); medirAgregado([id]);
     return "";
   }
   /* «Armá tu set»: la Biblia y el journal entran juntos o ninguno (el descuento del Set lo calcula el carrito) */
@@ -3460,7 +3526,7 @@ const carritoTienda = (() => {
       const it = carrito.find(x => x.id === id);
       if(it) it.cant++; else carrito.push({ id, cant:1 });
     }
-    pintar(); latido();
+    pintar(); latido(); medirAgregado(ids);
     return "";
   }
   function cambiar(id, d){
@@ -3877,7 +3943,7 @@ const CONTACTO = { correo:"hola@casaeden.com.ar", whatsapp:"5491150541283" };
           ${precioFicha(p)}
           ${coloresFicha(p)}
           ${compraFicha(p)}
-          <p class="fb-confianza">Hecha a mano en Argentina · Envío gratis en Buenos Aires · <a href="#ayuda">Envíos y cambios</a></p>
+          <p class="fb-confianza">Hecha a mano en Argentina · Envío por moto, gratis a CABA · <a href="#ayuda">Envíos y cambios</a></p>
           ${setVisible() ? `<a class="fb-set" href="#grupo-sets" data-categoria="set" data-preset-b="${esc(p.id)}">Sumale el journal y llevate el set por ${fmt(PRECIO_SET)}</a>` : ""}
           <div class="fb-specs">${especs}</div>
         </div>
@@ -3923,13 +3989,13 @@ const CONTACTO = { correo:"hola@casaeden.com.ar", whatsapp:"5491150541283" };
       if((actual && (p.base || p.id) === actual.base && colorFicha === actual.color) || ocupado) return;
       ocupado = true;
       if(!quieto){ cuerpo.classList.add("fb-saliendo"); await espera(380); }
-      pintar(p); ficha.scrollTop = 0; cuerpo.classList.remove("fb-saliendo");
+      pintar(p); ficha.scrollTop = 0; cuerpo.classList.remove("fb-saliendo"); medirFicha(p);
       if(!quieto){ cuerpo.classList.remove("fb-entrando"); void cuerpo.offsetWidth; cuerpo.classList.add("fb-entrando"); }
       $("#fbNombre").focus({ preventScroll:true });
       ocupado = false; return;
     }
     focoAntes = document.activeElement;
-    pintar(p); ficha.scrollTop = 0;
+    pintar(p); ficha.scrollTop = 0; medirFicha(p);
     ficha.classList.add("abierta"); ficha.setAttribute("aria-hidden","false");
     document.body.style.overflow = "hidden";
     if(!quieto){ cuerpo.classList.remove("fb-entrando"); void cuerpo.offsetWidth; cuerpo.classList.add("fb-entrando"); }
@@ -4017,6 +4083,7 @@ const CONTACTO = { correo:"hola@casaeden.com.ar", whatsapp:"5491150541283" };
     const b = $("#u-enviar"); b.disabled = true; msg.textContent = "Enviando…";
     try {
       await enviar(valor);
+      try{ window.edenMedir("suscripcion"); }catch(err){}
       msg.textContent = "";
       $("#u-dir").textContent = valor;
       form.classList.add("saliendo");

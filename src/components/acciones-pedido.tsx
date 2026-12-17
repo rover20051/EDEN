@@ -3,6 +3,7 @@ import {
   confirmarPago,
   extenderVencimiento,
   marcarEntregado,
+  marcarListo,
   pasarAPreparacion,
   rechazarComprobante,
 } from "@/app/admin/actions";
@@ -56,7 +57,23 @@ export function AccionesPedido({
       );
       break;
     case "en_preparacion":
-      principal = <FormDespacho pedidoId={id} envioEstimado={envioEstimado} direccion={pedido.direccion_envio} variante={completo ? "detalle" : "remito"} />;
+      // Primero «Listo para enviar» (le llega un mail al cliente) y después el despacho. Se puede despachar sin marcarlo.
+      principal = (
+        <>
+          {pedido.listo_at ? (
+            <span className="inline-flex w-fit items-center gap-1 rounded-full bg-tertiary-fixed px-2 py-0.5 font-label-sm text-label-sm uppercase text-tertiary">
+              {icono("inventory_2", "text-[14px]")}
+              Listo para enviar
+            </span>
+          ) : (
+            <Accion accion={marcarListo.bind(null, id)} variante="secundaria" className={`w-full ${completo ? "py-2.5" : ""}`}>
+              {icono("inventory_2", "text-[15px]")}
+              <span>Listo para enviar</span>
+            </Accion>
+          )}
+          <FormDespacho pedidoId={id} envioEstimado={envioEstimado} direccion={pedido.direccion_envio} variante={completo ? "detalle" : "remito"} />
+        </>
+      );
       break;
     case "despachado":
       principal = (

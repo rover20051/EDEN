@@ -3,7 +3,7 @@ import { icono, sombraTarjeta } from "@/components/stitch";
 import { TarjetaPedido } from "@/components/tarjeta-pedido";
 import { requireAdmin } from "@/lib/auth";
 import { ars } from "@/lib/format";
-import { SELECT_PEDIDO, esSalida, tieneComprobante, vencido, type PedidoFila } from "@/lib/pedidos";
+import { SELECT_PEDIDO, conListo, esSalida, tieneComprobante, vencido, type PedidoFila } from "@/lib/pedidos";
 
 const HORA = 3600 * 1000;
 
@@ -42,7 +42,7 @@ export default async function Hoy() {
     supabase.from("v_stock").select("tipo, disponibles"),
   ]);
 
-  const lista = (pedidos ?? []) as unknown as PedidoFila[];
+  const lista = await conListo(supabase, (pedidos ?? []) as unknown as PedidoFila[]);
   const alias = ajustes?.alias_transferencia ?? "";
   const envioEstimado = ajustes?.envio_estimado ?? 12000;
 

@@ -1,9 +1,10 @@
 import "server-only";
 import { categoriasDeProductos, type Categoria, type TipoProducto } from "@/lib/categorias";
-import { urlFotoPublica } from "@/lib/fotos";
+import { urlFotoPublica, urlFotoTienda } from "@/lib/fotos";
 import { supabaseServidor } from "@/lib/supabase/servidor";
 import { MAXIMO_POR_PERSONA } from "@/lib/pack";
 import { esHoja } from "@/lib/hojas";
+import { normalizarWhatsApp } from "@/lib/telefono";
 
 export type ProductoPublico = {
   slug: string;
@@ -54,13 +55,15 @@ export type CatalogoPublico = {
   colores: { id: string; nombre: string; hex: string }[];
   productos: ProductoPublico[];
   packs: PackPublico[];
+  /** WhatsApp de Edén (Ajustes → «WhatsApp de Edén»), solo números con código de país (ej. "5491122334455"). null = sin cargar. */
+  whatsapp: string | null;
   /** Envío por provincia (null = a coordinar) y desde qué monto es gratis. */
   envio: { tarifas: Record<string, number>; gratis_desde: number | null };
 };
 
 export { PREFIJO_PACK } from "@/lib/pack";
 
-/** URL pública de una foto del bucket "productos". */
+/** URL pública de una foto del bucket "productos" (las fotos extra de la galería: la portada solo acepta esas). */
 export const urlFoto = (path: string | null) => urlFotoPublica(path);
 
 type FilaProducto = {
@@ -129,7 +132,7 @@ export async function catalogoPublico(): Promise<CatalogoPublico> {
   const hojaDe = new Map((hojas.error ? [] : (hojas.data ?? [])).map((f) => [f.id as string, esHoja(f.hoja) ? f.hoja : null]));
   const fotosDe = extras.error
     ? null
-    : new Map((extras.data ?? []).map((f) => [f.id as string, ((f.fotos_extra as string[] | null) ?? []).map((p) => urlFoto(p)).filter((u): u is string => !!u)]));
+    : new Map((extras.data ?? []).map((f) => [f.id as string, ((f.fotos_extra as string[] | null) ?? []).map((p) => urlFotoTienda(p)).filter((u): u is string => !!u)]));
   const colorDe = new Map((variantes.data ?? []).map((f) => [f.id as string, (f.color as string | null) ?? null]));
   const textosFicha = fichas.error
     ? null
@@ -148,6 +151,7 @@ export async function catalogoPublico(): Promise<CatalogoPublico> {
   return {
     precio_set: (ajustes?.precio_set as number) ?? 0,
     ...(ajustes && "aviso_barra" in ajustes ? { aviso_barra: (ajustes.aviso_barra as string | null) ?? null } : {}),
+    whatsapp: normalizarWhatsApp(ajustes?.whatsapp_contacto as string | null | undefined)?.slice(1) ?? null,
     colores: (colores.data ?? []) as CatalogoPublico["colores"],
     productos: (productos ?? []).map(({ id, foto_path, descripcion, verbo, ...p }) => ({
       ...p,
@@ -156,7 +160,7 @@ export async function catalogoPublico(): Promise<CatalogoPublico> {
       categoria: categorias.dePorId.get(id) ?? null,
       descripcion: descripcion ?? null,
       verbo: verbo ?? null,
-      foto_url: urlFoto(foto_path ?? null),
+      foto_url: urlFotoTienda(foto_path ?? null),
       ...(fotosDe ? { fotos: fotosDe.get(id) ?? [] } : {}),
       ...(textosFicha ? (textosFicha.get(id) ?? { frase: null, medidas: null }) : {}),
       stock: Math.min(MAXIMO_POR_PERSONA, disp.get(id) ?? 0),
@@ -172,7 +176,7 @@ export async function catalogoPublico(): Promise<CatalogoPublico> {
         precio_anterior: k.precio_anterior,
         etiqueta: k.etiqueta,
         activo: k.activo && todosActivos && items.length > 0,
-        foto_url: urlFoto(foto_path),
+        foto_url: urlFotoTienda(foto_path),
         stock: Math.min(MAXIMO_POR_PERSONA, stockDePack(items, disp)),
         items: items.map((i) => ({ slug: porId.get(i.producto_id)?.slug as string, cantidad: i.cantidad })),
       };

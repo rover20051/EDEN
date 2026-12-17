@@ -15,6 +15,18 @@ export function urlFotoPublica(path: string | null | undefined) {
   return `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/productos/${path}`;
 }
 
+/**
+ * Foto principal para la tienda: pasa por /img/bo (achicada y guardada en la memoria de Vercel) en vez de salir directo de Supabase.
+ * Es una dirección del propio sitio (empieza con "/img/"); donde haga falta completa (Google, JSON-LD) usar urlCompleta.
+ */
+export function urlFotoTienda(path: string | null | undefined) {
+  if (!path) return null;
+  return `/img/bo/${path}`;
+}
+
+/** Dirección completa para afuera del sitio (Google, JSON-LD): las que empiezan con "/" se completan con el dominio. */
+export const urlCompleta = (u: string, sitio: string) => (u.startsWith("/") ? `${sitio}${u}` : u);
+
 /** Foto subida desde el back office si existe; si no, la de siempre del diseño. */
 export const fotoProducto = (nombre: string, fotoPath?: string | null) => urlFotoPublica(fotoPath) ?? fotoDe(nombre);
 

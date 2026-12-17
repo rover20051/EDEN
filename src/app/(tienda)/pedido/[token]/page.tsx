@@ -3,11 +3,13 @@ import { notFound } from "next/navigation";
 import { PagoTarjeta } from "@/components/pago-tarjeta/pago-tarjeta";
 import { clavePublicaMP } from "@/lib/mercadopago";
 import { clavePublicaNave } from "@/lib/nave";
-import { ars, fechaHora, linkWhatsApp, numeroPedido } from "@/lib/format";
+import { ars, fechaHora, linkDeSeguimiento, linkWhatsApp, numeroPedido } from "@/lib/format";
 import { entornoPago, modoDelPedido, otrosMediosDelPedido } from "@/lib/pagos";
+import { compraPorServidor } from "@/lib/medicion-servidor";
 import { supabaseServidor } from "@/lib/supabase/servidor";
 import { Camino } from "./camino";
 import { Copiar } from "./copiar";
+import { Medir } from "../../medir";
 
 export const metadata: Metadata = { title: "Tu pedido · Edén", robots: { index: false } };
 
@@ -104,11 +106,11 @@ export default async function Seguimiento({ params }: PageProps<"/pedido/[token]
             ? "Pasó el tiempo para pagar, así que las piezas se van a liberar. Si querés, armá el pedido de nuevo o escribinos."
             : "Tu pedido está reservado. Completá el pago y empezamos a prepararlo."
           : p.estado === "en_preparacion"
-            ? "Lo estamos preparando a mano. Te escribimos por WhatsApp cuando salga."
+            ? "Lo estamos preparando a mano. Te escribimos por WhatsApp para coordinar el envío por moto."
             : p.estado === "despachado"
               ? p.envio?.seguimiento
-                ? "Tu pedido ya está en camino. Más abajo tenés el número de seguimiento."
-                : "Tu pedido ya está en camino."
+                ? "Tu pedido ya está en camino por moto. Más abajo tenés el seguimiento."
+                : "Tu pedido ya está en camino por moto."
               : p.estado === "entregado"
                 ? "Tu pedido llegó. Gracias por elegir Edén."
                 : "Guardá este link: acá vas a ver cada paso de tu pedido.";
@@ -116,6 +118,19 @@ export default async function Seguimiento({ params }: PageProps<"/pedido/[token]
   return (
     <div className="mx-auto grid max-w-5xl grid-cols-1 gap-12 lg:grid-cols-[minmax(0,1fr)_20rem]">
       <div className="min-w-0">
+        {p.estado !== "cancelado" && (pendiente || !compraPorServidor()) && (
+          // Una sola vez por navegador: la compra cuando ya está pagado; si todavía falta pagar, la reserva.
+          // Con GA_API_SECRET la compra la manda el servidor al confirmarse el pago (src/lib/medicion-servidor.ts), así no se cuenta dos veces.
+          <Medir
+            evento={pendiente ? "reservado" : "compra"}
+            unaVez={`${pendiente ? "reservado" : "compra"}-${p.numero}`}
+            datos={{
+              valor: p.total,
+              pedido: p.numero,
+              items: items.map((i) => ({ id: i.nombre, nombre: i.nombre, precio: i.precio, cantidad: i.cantidad })),
+            }}
+          />
+        )}
         <p className="font-maquina text-xs uppercase tracking-[0.14em] text-tenue">Pedido {numeroPedido(p.numero)}</p>
         <h1 className="mt-2 text-4xl font-light md:text-5xl">
           {p.estado === "cancelado" ? "Este pedido se canceló" : `Gracias, ${p.nombre}.`}
@@ -241,8 +256,15 @@ export default async function Seguimiento({ params }: PageProps<"/pedido/[token]
                 "Lo armamos a mano, con tiempo."
               ) : paso >= ORDEN.indexOf("despachado") && p.envio ? (
                 <>
-                  {p.envio.empresa}
-                  {p.envio.seguimiento && (
+                  {p.envio.empresa === "En mano" ? "En mano" : "Por moto"}
+                  {linkDeSeguimiento(p.envio.seguimiento) ? (
+                    <>
+                      {" "}·{" "}
+                      <a href={linkDeSeguimiento(p.envio.seguimiento) ?? undefined} target="_blank" rel="noopener noreferrer" className="underline underline-offset-4">
+                        seguí el viaje en vivo
+                      </a>
+                    </>
+                  ) : p.envio.seguimiento && (
                     <>
                       {" "}· seguimiento <span className="font-maquina not-italic [overflow-wrap:anywhere]">{p.envio.seguimiento}</span>
                       <span className="ml-2 inline-block align-middle">
@@ -314,7 +336,7 @@ export default async function Seguimiento({ params }: PageProps<"/pedido/[token]
               </div>
             )}
             <div className="flex justify-between text-tenue">
-              <dt>Envío</dt>
+              <dt>Envío por moto</dt>
               <dd className={p.envio_cobrado ? "tabular-nums" : envioGratis ? "text-musgo" : "italic"}>
                 {p.envio_cobrado ? ars(p.envio_cobrado) : envioGratis ? "Gratis" : "a coordinar"}
               </dd>

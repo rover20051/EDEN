@@ -50,6 +50,23 @@ const checkoutSchema = z.object({
     .max(20),
   novedades: z.boolean().optional(), // casilla «Quiero recibir las cartas y novedades»
   web: z.string().max(0).optional(), // trampa para bots: tiene que llegar vacío
+  // De dónde vino la visita y el id de Google Analytics del navegador (ver medicionDelNavegador en checkout.tsx).
+  // Si algo no cumple, se descarta la medición y el pedido sigue igual.
+  medicion: z
+    .object({
+      ga_cliente: z.string().regex(/^\d{1,20}\.\d{1,20}$/).optional(),
+      ga_sesion: z.string().regex(/^\d{1,20}$/).optional(),
+      fuente: z.string().trim().max(80).optional(),
+      medio: z.string().trim().max(80).optional(),
+      campana: z.string().trim().max(120).optional(),
+      gclid: z.string().trim().max(200).optional(),
+      fbclid: z.string().trim().max(300).optional(),
+      sitio: z.string().trim().max(120).optional(),
+      entrada: z.string().trim().max(200).optional(),
+      fecha: z.string().trim().max(40).optional(),
+    })
+    .optional()
+    .catch(undefined),
 });
 export type DatosCheckout = z.input<typeof checkoutSchema>;
 export type ResultadoCheckout =
@@ -142,6 +159,12 @@ export async function confirmarPedido(datos: DatosCheckout): Promise<ResultadoCh
   }
   const pedido = data as { id: string; token: string; numero: number; total: number };
   after(() => notificarPedidoNuevo(pedido.id));
+  // Origen de la visita para medir qué trae ventas (migración 0024). Si la columna todavía no existe, solo se avisa en el log.
+  if (d.medicion && Object.keys(d.medicion).length)
+    after(async () => {
+      const { error: e } = await sb.from("pedidos").update({ medicion: d.medicion }).eq("id", pedido.id);
+      if (e) console.error("[medicion] no se guardó el origen del pedido", e.message);
+    });
   // Se suscribió al comprar: a Resend y la carta de este mes al toque.
   if (d.novedades)
     after(async () => {
