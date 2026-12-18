@@ -2772,7 +2772,7 @@ function cargarCatalogo(intento = 0){
   pidiendoCatalogo = true;
   const fallo = () => { sinCatalogo(); if(intento < 4) setTimeout(() => cargarCatalogo(intento + 1), 2000 * (intento + 1)); };
   Promise.all([
-    fetch("/api/catalogo", { cache: "no-cache" }).then(r => r.ok ? r.json() : null),
+    fetch("/prueba/catalogo.json", { cache: "no-cache" }).then(r => r.ok ? r.json() : null),
     fetch("/api/venta", { cache: "no-store" }).then(r => r.ok ? r.json() : null).catch(() => null)
   ]).then(([c, v]) => {
       if(v && v.estado) VENTA = v.estado;
