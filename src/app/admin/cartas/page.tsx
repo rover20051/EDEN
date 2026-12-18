@@ -6,7 +6,7 @@ import { cartasConfiguradas } from "@/lib/cartas";
 import { fecha, fechaHora } from "@/lib/format";
 import { mailCarta } from "@/lib/mails/plantillas";
 import { casillasPrueba, direccionDe } from "@/lib/mails/remitentes";
-import { diaWeb, mesArgentina, nombreMes } from "@/lib/carta-formato";
+import { diaWeb, faltaColumnaFoto, mesArgentina, nombreMes } from "@/lib/carta-formato";
 import { actualizarBajas, borrarCarta, probarCarta, programarCarta } from "./acciones";
 import { FormCarta } from "./form-carta";
 
@@ -24,6 +24,8 @@ type Carta = {
   mes: string | null;
   numero: number | null;
   programada: boolean;
+  foto_path?: string | null;
+  epigrafe?: string | null;
 };
 
 /** Meses para elegir: desde el pasado hasta un año adelante ("2027-01-01" → "Enero 2027"). */
@@ -48,11 +50,16 @@ const ETIQUETA = {
 export default async function Cartas({ searchParams }: PageProps<"/admin/cartas">) {
   const { supabase } = await requireAdmin();
   const sp = await searchParams;
-  const [{ data: dCartas, error }, { data: dSuscriptores }] = await Promise.all([
-    supabase.from("cartas").select("id, asunto, titulo, cuerpo, estado, destinatarios, enviada_at, created_at, mes, numero, programada").order("mes", { ascending: false, nullsFirst: true }).order("created_at", { ascending: false }),
+  const BASE = "id, asunto, titulo, cuerpo, estado, destinatarios, enviada_at, created_at, mes, numero, programada";
+  const leerCartas = (cols: string) => supabase.from("cartas").select(cols).order("mes", { ascending: false, nullsFirst: true }).order("created_at", { ascending: false });
+  const [primero, { data: dSuscriptores }] = await Promise.all([
+    leerCartas(`${BASE}, foto_path, epigrafe`),
     supabase.from("suscriptores").select("email, created_at, baja_at").order("created_at", { ascending: false }).limit(5000),
   ]);
-  const cartas = (dCartas ?? []) as Carta[];
+  // Sin la migración 0026 (foto y epígrafe) la página anda igual, sin esos campos.
+  const sinFotos = faltaColumnaFoto(primero.error);
+  const { data: dCartas, error } = sinFotos ? await leerCartas(BASE) : primero;
+  const cartas = (dCartas ?? []) as unknown as Carta[];
   const suscriptores = (dSuscriptores ?? []) as Suscriptor[];
   const activos = suscriptores.filter((s) => !s.baja_at);
   const abierta = typeof sp.carta === "string" ? (cartas.find((c) => c.id === sp.carta) ?? null) : null;
@@ -74,6 +81,7 @@ export default async function Cartas({ searchParams }: PageProps<"/admin/cartas"
       </Encabezado>
 
       {error && <p className="rounded-2xl bg-error-container px-3 py-2 font-body-md text-body-sm text-error">Falta correr la migración <b>0018_carta_del_mes.sql</b> en Supabase.</p>}
+      {sinFotos && !error && <p className="rounded-2xl bg-error-container px-3 py-2 font-body-md text-body-sm text-error">Para sumar la foto y el epígrafe de cada carta falta correr la migración <b>0026_carta_foto.sql</b> en Supabase.</p>}
       {!cartasConfiguradas() && <p className="rounded-2xl bg-error-container px-3 py-2 font-body-md text-body-sm text-error">Faltan RESEND_API_KEY_CARTAS y RESEND_SEGMENTO_CARTAS para poder enviar.</p>}
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
@@ -96,7 +104,7 @@ export default async function Cartas({ searchParams }: PageProps<"/admin/cartas"
                 {abierta.programada && ` En la web desde el ${diaMes(diaWeb(abierta.mes), "5")}.`}
               </p>
             )}
-            <FormCarta key={abierta?.id ?? "nueva"} carta={abierta} trabada={Boolean(abierta && (abierta.programada || abierta.estado !== "borrador"))} meses={meses} numeroSugerido={numeroSugerido} mesSugerido={mesSugerido} />
+            <FormCarta key={abierta?.id ?? "nueva"} carta={abierta} conFoto={!sinFotos} trabada={Boolean(abierta && (abierta.programada || abierta.estado !== "borrador"))} meses={meses} numeroSugerido={numeroSugerido} mesSugerido={mesSugerido} />
             {abierta && (
               <div className="flex flex-wrap items-center gap-2 border-t border-surface-variant/60 pt-3">
                 {abierta.estado === "borrador" && (

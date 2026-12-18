@@ -1,7 +1,7 @@
 import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { bajaEnResend, cartasConfiguradas, enviarBroadcast, mandarCartaSuelta } from "@/lib/cartas";
-import { hojaWeb, mesArgentina, nombreMes, publicadaEnWeb, romano, tituloHtml } from "@/lib/carta-formato";
+import { faltaColumnaFoto, hojaWeb, mesArgentina, nombreMes, publicadaEnWeb, romano, tituloHtml } from "@/lib/carta-formato";
 import { mailCarta } from "@/lib/mails/plantillas";
 import { supabaseServidor } from "@/lib/supabase/servidor";
 import { esVistaPrevia } from "@/lib/vista-previa";
@@ -9,9 +9,32 @@ import { esVistaPrevia } from "@/lib/vista-previa";
 // Carta del mes (pedido de Mich): el día 1 a las 9 sale a toda la base, quien se suscribe durante el mes la recibe
 // al toque, y el día 5 aparece en la web. Las cartas se escriben en Back office → Cartas y salen solo si están programadas.
 
-export type CartaMes = { id: string; asunto: string; titulo: string; cuerpo: string; mes: string; numero: number; estado: string; programada: boolean };
+export type CartaMes = {
+  id: string;
+  asunto: string;
+  titulo: string;
+  cuerpo: string;
+  mes: string;
+  numero: number;
+  estado: string;
+  programada: boolean;
+  foto_path?: string | null;
+  epigrafe?: string | null;
+};
 
-const COLUMNAS = "id, asunto, titulo, cuerpo, mes, numero, estado, programada";
+const COLUMNAS_BASE = "id, asunto, titulo, cuerpo, mes, numero, estado, programada";
+/** Con la foto y el epígrafe de cada carta (migración 0026). */
+export const COLUMNAS_FOTO = "foto_path, epigrafe";
+
+
+/**
+ * Consulta las cartas con la foto y el epígrafe; si la base todavía no tiene esas columnas, repite sin ellas
+ * (así nada deja de andar entre que se publica el código y se corre la migración).
+ */
+export async function conFotoSiHay<R extends { error: { code?: string; message?: string } | null }>(consulta: (columnas: string) => PromiseLike<R>, base: string): Promise<R> {
+  const r = await consulta(`${base}, ${COLUMNAS_FOTO}`);
+  return faltaColumnaFoto(r.error) ? await consulta(base) : r;
+}
 /** Un envío con error se reintenta en las corridas siguientes, hasta este total. */
 const MAX_INTENTOS = 3;
 /** Envíos sueltos por día (al suscribirse): deja lugar en Resend para los mails de los pedidos. Lo que pase el tope sale en las horas siguientes. */
@@ -43,8 +66,8 @@ export async function darDeBaja(email: string): Promise<boolean> {
   return true;
 }
 
-export const mailDeCarta = (c: Pick<CartaMes, "asunto" | "titulo" | "cuerpo" | "mes" | "numero">, baja?: string) =>
-  mailCarta({ asunto: c.asunto, titulo: c.titulo, cuerpo: c.cuerpo, numero: c.numero, mes: c.mes }, baja);
+export const mailDeCarta = (c: Pick<CartaMes, "asunto" | "titulo" | "cuerpo" | "mes" | "numero" | "foto_path" | "epigrafe">, baja?: string) =>
+  mailCarta({ asunto: c.asunto, titulo: c.titulo, cuerpo: c.cuerpo, numero: c.numero, mes: c.mes, foto_path: c.foto_path, epigrafe: c.epigrafe }, baja);
 
 const horaArgentina = () => Number(new Intl.DateTimeFormat("en-US", { timeZone: "America/Argentina/Buenos_Aires", hour: "numeric", hourCycle: "h23" }).format(new Date()));
 
@@ -78,7 +101,8 @@ export async function cartaAlSuscribirse(email: string): Promise<void> {
     const sb = supabaseServidor();
     const { data: s } = await sb.from("suscriptores").select("baja_at").eq("email", email).maybeSingle();
     if (!s || s.baja_at) return;
-    const { data } = await sb.from("cartas").select(COLUMNAS).eq("mes", mesArgentina()).eq("programada", true).eq("estado", "enviada").maybeSingle();
+    const { data: fila } = await conFotoSiHay((cols) => sb.from("cartas").select(cols).eq("mes", mesArgentina()).eq("programada", true).eq("estado", "enviada").maybeSingle(), COLUMNAS_BASE);
+    const data = fila as unknown as CartaMes | null;
     if (!data) return;
     const desde = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
     const { count } = await sb.from("carta_envios").select("email", { count: "exact", head: true }).eq("via", "suscripcion").gte("created_at", desde);
@@ -87,7 +111,7 @@ export async function cartaAlSuscribirse(email: string): Promise<void> {
       await sb.from("carta_envios").upsert({ carta_id: data.id, email, via: "suscripcion", estado: "error", intentos: 0, error: "Tope diario: sale en las próximas horas" }, { onConflict: "carta_id,email", ignoreDuplicates: true });
       return;
     }
-    await mandarA(data as CartaMes, email);
+    await mandarA(data, email);
   } catch (e) {
     console.error("[carta del mes] cartaAlSuscribirse", e);
   }
@@ -104,9 +128,9 @@ export async function enviarCartaDelMes(): Promise<{ enviada: number | null; rei
   if (h < 9 || h >= 21) return r;
   try {
     const sb = supabaseServidor();
-    const { data, error } = await sb.from("cartas").select(COLUMNAS).eq("mes", mesArgentina()).eq("programada", true).maybeSingle();
+    const { data, error } = await conFotoSiHay((cols) => sb.from("cartas").select(cols).eq("mes", mesArgentina()).eq("programada", true).maybeSingle(), COLUMNAS_BASE);
     if (error || !data) return r; // sin la migración, o sin carta programada este mes
-    const c = data as CartaMes;
+    const c = data as unknown as CartaMes;
 
     if (c.estado === "borrador") {
       const envio = await enviarBroadcast(c.id);
@@ -130,9 +154,10 @@ export async function enviarCartaDelMes(): Promise<{ enviada: number | null; rei
 
 /** Cartas que ya se ven en la web (desde el día 5 de su mes), con su hoja armada. */
 export async function cartasDeLaWeb(): Promise<{ n: number; numero: string; fecha: string; titulo: string; hoja: string }[]> {
-  const { data, error } = await supabaseServidor().from("cartas").select("titulo, cuerpo, mes, numero").eq("programada", true).not("mes", "is", null).not("numero", "is", null).order("numero");
+  const sb = supabaseServidor();
+  const { data, error } = await conFotoSiHay((cols) => sb.from("cartas").select(cols).eq("programada", true).not("mes", "is", null).not("numero", "is", null).order("numero"), "titulo, cuerpo, mes, numero");
   if (error) return [];
-  return ((data ?? []) as Pick<CartaMes, "titulo" | "cuerpo" | "mes" | "numero">[])
+  return ((data ?? []) as unknown as Pick<CartaMes, "titulo" | "cuerpo" | "mes" | "numero" | "foto_path" | "epigrafe">[])
     .filter((c) => publicadaEnWeb(c.mes))
     .map((c) => ({ n: c.numero, numero: romano(c.numero), fecha: nombreMes(c.mes), titulo: tituloHtml(c.titulo), hoja: hojaWeb(c) }));
 }
