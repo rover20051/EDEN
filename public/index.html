@@ -1230,6 +1230,15 @@ button.cj-nota:hover .cj-nota-abrir{transform:translateX(4px)}
 .tonos .tono-linea .tono-cuenta{color:var(--texto-suave);font-style:italic;white-space:nowrap}
 .tono-todos{margin:.4rem 0 .7rem;font-size:.98rem;line-height:1.35;font-style:italic;color:var(--texto-suave)}
 .tonos .tono-linea .tono-agotado{font-style:italic;color:var(--texto-suave)}
+/* Agotado en todos los colores (como «Origen» en la Opción A): sin fila de colores, la frase en su lugar con el mismo alto,
+   cartel «Agotado» arriba de la foto y la foto apagada */
+.tonos.tonos-agotado{min-height:calc(26px + .35rem + 1.35rem);margin-left:0}
+.tonos.tonos-agotado .tono-linea{margin:0}
+.ciclo-agotado img{filter:grayscale(1) contrast(.88) brightness(1.06)}
+.ciclo-agotado::after{content:"";position:absolute;inset:0;z-index:1;background:rgba(253,250,245,.3);pointer-events:none}
+.ciclo-agotado .quedan-foto,.ciclo-agotado .distintivo{display:none !important}
+.agotado-foto{position:absolute;top:.6rem;left:.6rem;z-index:2;font-family:inherit;font-size:.74rem;line-height:1.2;letter-spacing:.22em;text-transform:uppercase;color:var(--tinta);background:rgba(251,247,240,.94);padding:.35rem .65rem;box-shadow:0 1px 0 rgba(44,34,28,.08);pointer-events:none}
+@media (max-width:640px){.tonos.tonos-agotado{min-height:calc(26px + .35rem + 1.25rem)}}
 /* Tarjetas de Biblias, Journals y categorías: todas del mismo alto y el botón siempre abajo, alineado con las de al lado */
 #biblias > .pieza,#journals > .pieza,#filasExtra .coleccion > .pieza{display:flex;flex-direction:column}
 #biblias > .pieza > .pie,#journals > .pieza > .pie,#filasExtra .coleccion > .pieza > .pie{margin-top:auto}
@@ -2869,8 +2878,9 @@ function piezaInterior(p){
   const vs = g.variantes, ini = primerVar(g);
   const imgs = vs.map(v => { const src = esc(fotoDe(v)), luego = DIFERIR_COLORES && v !== ini;
     return `<img class="${v === ini ? "ve" : ""}" src="${luego ? FOTO_VACIA : src}"${luego ? ` data-src="${src}"` : ""} alt="${v === ini ? esc(altDe(v)) : ""}" data-tono-img="${esc(v.id)}" loading="lazy">`; }).join("");
-  const ciclo = `<span class="ciclo">${imgs}<span class="distintivo"${CATALOGO && ini.etiqueta ? "" : " hidden"}>${esc(CATALOGO ? ini.etiqueta : "")}</span>${cartelQuedan(textoQuedan(ini))}</span>`;
-  const tonos = tonosTarjeta(g, ini) + hojasTarjeta(ini);
+  const todos = todoAgotado(g);
+  const ciclo = `<span class="ciclo${todos ? " ciclo-agotado" : ""}">${imgs}${todos ? `<span class="agotado-foto">Agotado</span>` : ""}<span class="distintivo"${CATALOGO && ini.etiqueta ? "" : " hidden"}>${esc(CATALOGO ? ini.etiqueta : "")}</span>${cartelQuedan(textoQuedan(ini))}</span>`;
+  const tonos = tonosTarjeta(g, ini) + (todos ? "" : hojasTarjeta(ini));
   // Las Biblias abren su ficha al tocar la foto o el nombre
   const enlace = g.tipo === "biblia" ? `#biblia/${esc(slugDe(g))}` : "";
   return (enlace
@@ -2882,13 +2892,13 @@ function piezaInterior(p){
 function tonosTarjeta(g, ini){
   if(!conTonos(g)) return "";
   const palabra = palabraDe(g.tipo), nom = esc(g.nombre);
-  /* Agotado en todos los colores: la tarjeta guarda la misma fila de colores (tachados) y en la línea de abajo
+  /* Agotado en todos los colores: sin los colores (sería repetir lo mismo); en su lugar, con el mismo alto,
      dice «Agotado en todos los colores», así queda alineada con las que tienen stock */
-  const todos = todoAgotado(g);
+  if(todoAgotado(g)) return `<div class="tonos tonos-agotado"><span class="tono-linea"><span class="tono-agotado">Agotado en todos los colores</span></span></div>`;
   const cuantos = mismaHoja(g.variantes, ini).length, cuenta = cuantos > 1 ? `${cuantos} colores` : "único color";
   return `<div class="tonos" role="group" aria-label="Colores de ${esc(palabra)} ${nom}">${mismaHoja(g.variantes, ini).map(v => {
     const sin = CATALOGO && agotado(v);
-    return `<button type="button" class="tono${sin ? " sin-stock" : ""}" data-tono="${esc(v.id)}" data-slug="${esc(v.slug || "")}" style="--c:${hexDe(v)}" aria-pressed="${v === ini}" aria-label="${esc(nombreTono(v))}${sin ? ", agotado" : ""}" title="${esc(nombreTono(v))}${sin ? " · agotado" : ""}"></button>`; }).join("")}<span class="tono-linea">${todos ? `<span class="tono-agotado">Agotado en todos los colores</span>` : `<span class="tono-nombre" aria-live="polite">${esc(ini.colorNombre)}</span><span class="tono-cuenta"> · ${cuenta}</span>`}</span></div>`;
+    return `<button type="button" class="tono${sin ? " sin-stock" : ""}" data-tono="${esc(v.id)}" data-slug="${esc(v.slug || "")}" style="--c:${hexDe(v)}" aria-pressed="${v === ini}" aria-label="${esc(nombreTono(v))}${sin ? ", agotado" : ""}" title="${esc(nombreTono(v))}${sin ? " · agotado" : ""}"></button>`; }).join("")}<span class="tono-linea"><span class="tono-nombre" aria-live="polite">${esc(ini.colorNombre)}</span><span class="tono-cuenta"> · ${cuenta}</span></span></div>`;
 }
 const hojasTarjeta = v => hojasHTML(v, "data-hoja-tarjeta", "", h => !CATALOGO || variantesDe(v).some(x => hojaDe(x) === h && !agotado(x)));
 /* vista = true: solo vista previa al pasar el mouse (foto, tono y nombre); el precio y el botón no cambian,
