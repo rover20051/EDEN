@@ -127,8 +127,17 @@ export async function marcarEntregado(pedidoId: string): Promise<Resultado> {
   return ok();
 }
 
-export async function cancelarPedido(pedidoId: string) {
-  return rpc("cancelar_pedido", { p_pedido: pedidoId });
+/**
+ * Cancela el pedido en cualquier etapa. No devuelve plata ni manda mails: solo cambia el estado.
+ * `vuelveAlStock: false` (solo para un pedido que ya salió) deja las piezas como perdidas en su tanda.
+ */
+export async function cancelarPedido(pedidoId: string, vuelveAlStock = true): Promise<Resultado> {
+  if (!z.uuid().safeParse(pedidoId).success) return fallo("Pedido inválido");
+  // Con las piezas de vuelta se llama solo con el pedido: así anda con la función de antes y con la de la migración 0027.
+  const r = await rpc("cancelar_pedido", vuelveAlStock ? { p_pedido: pedidoId } : { p_pedido: pedidoId, p_vuelve_al_stock: false });
+  if (!r.ok && (r.error.includes("despachado no se puede cancelar") || r.error.includes("p_vuelve_al_stock")))
+    return fallo("Falta correr en Supabase la migración 0027 (cancelar en cualquier etapa)");
+  return r.ok ? ok("Pedido cancelado") : r;
 }
 
 export async function extenderVencimiento(pedidoId: string) {
