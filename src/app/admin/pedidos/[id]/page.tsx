@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AccionesPedido } from "@/components/acciones-pedido";
+import { CancelarPedido } from "@/components/cancelar-pedido";
 import { claseBoton } from "@/components/estilos";
 import { EstadoBadge } from "@/components/ui";
 import { fotoDe } from "@/lib/fotos";
@@ -38,7 +39,7 @@ type Detalle = Omit<PedidoFila, "cliente" | "items" | "pagos"> & {
 type Evento = {
   id: number;
   tipo: string;
-  detalle: { a?: Estado; motivo?: string | null; total_antes?: number; total_despues?: number; origen?: string };
+  detalle: { a?: Estado; motivo?: string | null; total_antes?: number; total_despues?: number; origen?: string; desde?: Estado; vuelve_al_stock?: boolean };
   actor: string;
   created_at: string;
 };
@@ -57,6 +58,7 @@ const EVENTOS: Record<string, string> = {
   entrega: "Entrega confirmada por la empresa de envío",
   ga4_compra: "Venta contada en Google Analytics",
   resena: "La clienta dejó una reseña",
+  cancelacion: "Pedido cancelado",
 };
 
 const ORIGENES_ENTREGA: Record<string, string> = { uber: "Uber", andreani: "Andreani", correo_argentino: "Correo Argentino" };
@@ -115,6 +117,8 @@ export default async function DetallePedido({ params }: PageProps<"/admin/pedido
     if (e.tipo === "acreditacion_actualizada" && e.detalle.motivo) return e.detalle.motivo;
     if (e.tipo === "vencimiento_extendido" && e.detalle.motivo) return `Reserva extendida: ${e.detalle.motivo}`;
     if (e.tipo === "pago_rechazado" && e.detalle.motivo) return `Pago con tarjeta rechazado: ${e.detalle.motivo}`;
+    if (e.tipo === "cancelacion" && (e.detalle.desde === "despachado" || e.detalle.desde === "entregado"))
+      return `Cancelado ya ${e.detalle.desde === "entregado" ? "entregado" : "despachado"}: ${e.detalle.vuelve_al_stock === false ? "la pieza se dio por perdida en su tanda" : "las piezas volvieron al stock"}`;
     if (e.tipo === "entrega" && e.detalle.origen) return `Entrega confirmada por ${ORIGENES_ENTREGA[e.detalle.origen] ?? e.detalle.origen}`;
     if (e.tipo === "productos_cambiados") {
       const { total_antes: antes, total_despues: despues, motivo } = e.detalle;
@@ -450,12 +454,13 @@ export default async function DetallePedido({ params }: PageProps<"/admin/pedido
             {p.estado === "entregado" ? (
               <div className="flex flex-col gap-2">
                 <p className="font-caption-italic text-caption-italic italic text-outline">
-                  Entregado. Si se arrepintió o cambió el modelo, podés cambiar los productos: el stock se ajusta solo.
+                  Entregado. Si se arrepintió o cambió el modelo, podés cambiar los productos: el stock se ajusta solo. Si se canceló, cancelalo acá.
                 </p>
                 <Link href={`/admin/pedidos/${p.id}/cambiar`} className={`${claseBoton("secundaria")} w-full py-2.5`}>
                   <span className="ms text-[16px]">swap_horiz</span>
                   <span>Cambiar productos</span>
                 </Link>
+                <CancelarPedido id={p.id} numero={p.numero} estado={p.estado} salida={salida} cobrado={cobrado > 0} className="w-full py-2.5" />
               </div>
             ) : p.estado === "cancelado" ? (
               <p className="font-caption-italic text-caption-italic italic text-outline">Este pedido ya está cerrado.</p>

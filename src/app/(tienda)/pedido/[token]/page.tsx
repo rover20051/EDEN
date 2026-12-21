@@ -97,6 +97,8 @@ export default async function Seguimiento({ params }: PageProps<"/pedido/[token]
   const bajada =
     p.estado === "cancelado" && devuelto > 0
       ? `Te devolvimos ${ars(devuelto)}. Si pagaste con tarjeta, tu banco lo acredita según sus tiempos.`
+      : p.estado === "cancelado" && p.pagado_at
+      ? "Este pedido quedó cancelado. Si tenés alguna duda, escribinos."
       : p.estado === "cancelado"
       ? "No recibimos el pago a tiempo, así que liberamos las piezas. Si querés, armá el pedido de nuevo o escribinos."
       : esperandoTransferencia
