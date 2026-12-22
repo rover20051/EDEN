@@ -19,7 +19,7 @@ const LETRAS = "23456789ABCDEFGHJKMNPQRSTUVWXYZ"; // sin las que se confunden al
 const nuevoCodigo = () => `ARR-${Array.from({ length: 6 }, () => LETRAS[randomInt(LETRAS.length)]).join("")}`;
 
 // Más de esto en un rato huele a robot: se guardan igual, pero sin mails ni avisos (comparten cupo con los de pedidos).
-// Se cuenta por pedido, y los que no coinciden con ninguno van aparte: así la basura no tapa a una compra de verdad.
+// Cada mail que compró tiene su propio cupo y el resto comparte uno: así la basura no tapa a una compra de verdad.
 const AVISOS_MAXIMO = 5;
 const AVISOS_VENTANA = 15 * 60_000;
 
@@ -61,7 +61,7 @@ export async function POST(req: Request) {
   after(async () => {
     const desde = new Date(Date.now() - AVISOS_VENTANA).toISOString();
     const recientes = sb.from("arrepentimientos").select("*", { count: "exact", head: true }).gte("created_at", desde);
-    const { count } = await (elegido ? recientes.eq("pedido_id", elegido.id) : recientes.is("pedido_id", null));
+    const { count } = await (ids.length ? recientes.eq("email", email) : recientes.is("pedido_id", null));
     if ((count ?? 0) > AVISOS_MAXIMO) return;
     await notificarArrepentimiento({ codigo, nombre, email, numero: (elegido?.numero as number | undefined) ?? null, esCliente: ids.length > 0 });
   });
