@@ -13,7 +13,6 @@ export const REMITENTES = {
   en_camino: { nombre: "Edén Envíos", usuario: "envios" },
   entregado: { nombre: "Edén Envíos", usuario: "envios" },
   lista_espera: { nombre: "Edén", usuario: "hola" },
-  arrepentimiento: { nombre: "Edén", usuario: "hola" },
   carta: { nombre: "Edén", usuario: "hola" },
   aviso: { nombre: "Edén Ventas", usuario: "ventas" },
 } satisfies Record<string, Firma>;

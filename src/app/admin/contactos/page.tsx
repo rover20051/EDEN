@@ -1,38 +1,17 @@
-import Link from "next/link";
 import { Accion } from "@/components/accion";
 import { Encabezado, Indicador } from "@/components/stitch";
 import { requireAdmin } from "@/lib/auth";
 import { contactos } from "@/lib/contactos";
-import { fecha, fechaHora, numeroPedido } from "@/lib/format";
-import { marcarArrepentimiento, marcarConsulta } from "./acciones";
+import { fecha, fechaHora } from "@/lib/format";
+import { marcarConsulta } from "./acciones";
 
 export const metadata = { title: "Contactos · Edén" };
 
 type Consulta = { id: string; nombre: string | null; email: string; telefono: string | null; mensaje: string; respondida: boolean; created_at: string };
-type Arrepentimiento = {
-  id: string;
-  codigo: string;
-  nombre: string;
-  email: string;
-  numero_pedido: string | null;
-  motivo: string | null;
-  estado: "pendiente" | "resuelto";
-  created_at: string;
-  pedido: { id: string; numero: number; entregado_at: string | null } | null;
-};
 
 export default async function Contactos() {
   const { supabase } = await requireAdmin();
-  const [{ data, error }, { data: pedidos }] = await Promise.all([
-    supabase.from("consultas").select("*").order("respondida").order("created_at", { ascending: false }).limit(200),
-    supabase
-      .from("arrepentimientos")
-      .select("id, codigo, nombre, email, numero_pedido, motivo, estado, created_at, pedido:pedidos(id, numero, entregado_at)")
-      .order("estado") // «pendiente» va antes que «resuelto»
-      .order("created_at", { ascending: false })
-      .limit(100),
-  ]);
-  const arrepentimientos = (pedidos ?? []) as unknown as Arrepentimiento[];
+  const { data, error } = await supabase.from("consultas").select("*").order("respondida").order("created_at", { ascending: false }).limit(200);
   const consultas = (data ?? []) as Consulta[];
   const pendientes = consultas.filter((c) => !c.respondida).length;
   const personas = await contactos(supabase);
@@ -57,47 +36,6 @@ export default async function Contactos() {
         <Indicador titulo="Aceptan novedades" icono="mark_email_read" valor={aceptan} nota="Reciben las cartas" />
         <Indicador titulo="Consultas sin responder" icono="forum" valor={pendientes} nota="Del formulario de la web" />
       </div>
-
-      {arrepentimientos.length > 0 && (
-        <>
-          <h2 className="font-headline-md text-headline-md italic text-primary">Arrepentimientos</h2>
-          {arrepentimientos.map((a) => (
-            <article key={a.id} className={`flex flex-col gap-2 rounded-2xl bg-surface-container-lowest p-4 shadow-sm ${a.estado === "resuelto" ? "opacity-60" : ""}`}>
-              <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <span className="font-body-md text-body-md font-bold text-primary">
-                  {a.nombre} · {a.codigo}
-                </span>
-                <span className="font-label-sm text-label-sm text-outline">{fechaHora(a.created_at)}</span>
-              </div>
-              <p className="font-body-md text-body-md text-on-surface">
-                {a.pedido ? (
-                  <>
-                    Pedido{" "}
-                    <Link href={`/admin/pedidos/${a.pedido.id}`} className="underline underline-offset-4 hover:text-primary">
-                      {numeroPedido(a.pedido.numero)}
-                    </Link>
-                    {a.pedido.entregado_at ? ` · entregado el ${fecha(a.pedido.entregado_at)}` : " · sin entregar"}
-                  </>
-                ) : (
-                  <>No quedó claro qué pedido es{a.numero_pedido ? ` · escribió «${a.numero_pedido}»` : ""}. Buscalo en Pedidos por su mail o su nombre.</>
-                )}
-              </p>
-              {a.motivo && <p className="whitespace-pre-wrap break-words font-body-md text-body-md text-on-surface">{a.motivo}</p>}
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <a
-                  href={`mailto:${encodeURIComponent(a.email)}?subject=${encodeURIComponent(`Tu arrepentimiento ${a.codigo}`)}`}
-                  className="font-body-sm text-body-sm text-on-surface-variant underline underline-offset-4 hover:text-primary"
-                >
-                  {a.email}
-                </a>
-                <Accion accion={marcarArrepentimiento.bind(null, a.id, a.estado === "pendiente")} variante={a.estado === "pendiente" ? "primaria" : "secundaria"}>
-                  {a.estado === "pendiente" ? "Marcar resuelto" : "Volver a pendiente"}
-                </Accion>
-              </div>
-            </article>
-          ))}
-        </>
-      )}
 
       <h2 className="font-headline-md text-headline-md italic text-primary">Consultas</h2>
       {!consultas.length && !error && <p className="font-body-md text-body-sm text-on-surface-variant">Todavía no llegó ninguna.</p>}

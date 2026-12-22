@@ -94,7 +94,7 @@ function medicionDelNavegador(): DatosCheckout["medicion"] {
     const flujo = Object.keys(cookies).find((k) => k.startsWith("_ga_"));
     const ses = flujo ? /^GS\d\.\d\.s?(\d+)/.exec(cookies[flujo]) : null;
     if (ses) m.ga_sesion = ses[1];
-    // Sin _fbp el píxel no corrió (bloqueador, «No, gracias») y a Meta no se le cuenta nada. _fbc es el clic en el anuncio;
+    // Sin _fbp el píxel no corrió (bloqueador, cookies apagadas en /privacidad) y a Meta no se le cuenta nada. _fbc es el clic en el anuncio;
     // si la cookie ya venció, se arma como pide Meta con el fbclid y la fecha de esa visita.
     if (cookies._fbp) {
       m.fbp = cookies._fbp;
@@ -918,7 +918,6 @@ export function Checkout({
             </p>
           )}
           {avisoStock}
-          <Derecho />
           <div className="flex items-center gap-4">
             <p className="flex shrink-0 flex-col leading-tight">
               <span className="font-maquina text-[0.68rem] uppercase tracking-[0.12em] text-tenue">
@@ -942,8 +941,7 @@ export function Checkout({
             </p>
           )}
           {avisoStock && <div className="mt-4">{avisoStock}</div>}
-          <div className="mt-6 grid gap-3">
-            <Derecho />
+          <div className="mt-6 grid">
             <BotonConfirmar medio={medio} total={total} pendiente={pendiente} bloqueado={bloqueado} />
           </div>
           <p className="mt-4 text-center italic text-tenue">De regreso al Jardín.</p>
@@ -953,17 +951,6 @@ export function Checkout({
     </form>
   );
 }
-
-/** Destacado y justo antes del botón que confirma la compra: si no se informa ahí, el plazo no corre (art. 1111 del Código Civil y Comercial). */
-const Derecho = () => (
-  <p className="text-center text-base leading-snug font-semibold">
-    Tenés 10 días desde que lo recibís para{" "}
-    <a href="/arrepentimiento" target="_blank" rel="noopener" className="underline underline-offset-4">
-      arrepentirte
-    </a>
-    .
-  </p>
-);
 
 /** `corto`: en la barra del celular el total ya está al lado, así que el botón no lo repite. */
 function BotonConfirmar({

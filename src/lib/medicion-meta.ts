@@ -7,7 +7,7 @@ import { supabaseServidor } from "@/lib/supabase/servidor";
 // Necesita en Vercel (Production) META_PIXEL_ID (solo números) y META_CAPI_TOKEN (Administrador de eventos → conjunto de
 // datos → Configuración → API de conversiones → Generar token de acceso). Sin las dos no hace nada.
 // Solo van el monto, el identificador que el píxel dejó en ese navegador y el tipo de navegador: ni nombre, ni mail, ni
-// teléfono, ni qué compró. Sin ese identificador (bloqueador, «No, gracias» en el aviso, pedido cargado a mano) no se manda.
+// teléfono, ni qué compró. Sin ese identificador (bloqueador, cookies apagadas en /privacidad, pedido cargado a mano) no se manda.
 // Una sola vez por pedido: deja el evento «meta_compra» en el historial del pedido.
 
 const PIXEL = /^\d{6,20}$/;

@@ -21,11 +21,9 @@ const TIPOS: Record<string, string> = {
   en_camino: "En camino",
   entregado: "Entregado",
   lista_espera: "Lista de espera",
-  arrepentimiento: "Arrepentimiento",
   aviso_pedido: "Aviso: pedido nuevo",
   aviso_pago: "Aviso: pago",
   aviso_salida: "Aviso: salida sin cobro",
-  aviso_arrepentimiento: "Aviso: arrepentimiento",
 };
 
 const ESTADO: Record<string, { label: string; clase: string }> = {

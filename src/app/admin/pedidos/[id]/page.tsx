@@ -68,7 +68,7 @@ export default async function DetallePedido({ params }: PageProps<"/admin/pedido
   const { id } = await params;
   const { supabase } = await requireAdmin();
 
-  const [{ data }, { data: eventos }, { data: ajustes }, { data: arrepentimientos }] = await Promise.all([
+  const [{ data }, { data: eventos }, { data: ajustes }] = await Promise.all([
     supabase
       .from("pedidos")
       .select(
@@ -84,7 +84,6 @@ export default async function DetallePedido({ params }: PageProps<"/admin/pedido
       .maybeSingle(),
     supabase.from("eventos").select("id, tipo, detalle, actor, created_at").eq("pedido_id", id).order("created_at"),
     supabase.from("ajustes").select("alias_transferencia, envio_estimado").eq("id", 1).single(),
-    supabase.from("arrepentimientos").select("codigo, estado, created_at").eq("pedido_id", id).order("created_at"),
   ]);
   // Aparte y tolerante: si la base todavía no tiene las columnas del precio especial, el pedido se ve igual.
   const { data: especiales } = await supabase.from("pedido_items").select("id, precio_lista, precio_usd, tipo_cambio").eq("pedido_id", id);
@@ -165,13 +164,6 @@ export default async function DetallePedido({ params }: PageProps<"/admin/pedido
           </span>
         </div>
       </div>
-      {(arrepentimientos ?? []).map((a) => (
-        <Link key={a.codigo as string} href="/admin/contactos" className="mb-3 flex items-center gap-2 rounded-2xl bg-secondary-fixed/50 px-3 py-2 font-body-md text-body-sm text-on-surface">
-          <span className="ms text-[16px]">undo</span>
-          Pidió arrepentimiento {a.codigo as string} · {fecha(a.created_at as string)}
-          {a.estado === "resuelto" && " · resuelto"}
-        </Link>
-      ))}
 
       <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-12">
         <div className="flex flex-col gap-3 lg:col-span-8">

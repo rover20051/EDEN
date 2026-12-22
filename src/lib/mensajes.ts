@@ -7,7 +7,6 @@ import { textosDeMail } from "@/lib/mails/textos";
 import { escapar } from "@/lib/mails/html";
 import { fotoDe, urlFotoPublica } from "@/lib/fotos";
 import {
-  mailArrepentimiento,
   mailCuponEfectivo,
   mailEnCamino,
   mailEntregado,
@@ -379,34 +378,6 @@ export async function recordarPedidosSinPagar(): Promise<number> {
     }
   }
   return enviados;
-}
-
-/**
- * Botón de arrepentimiento: aviso a las socias siempre; mail solo si esa dirección ya compró, para que el formulario
- * público no sirva para mandarle mails a cualquiera (el código igual se ve en pantalla). Van sin pedidoId: con él,
- * Resend tomaría un segundo arrepentimiento del mismo pedido como repetido y no lo mandaría.
- */
-export async function notificarArrepentimiento(a: { codigo: string; nombre: string; email: string; numero: number | null; esCliente: boolean }): Promise<void> {
-  try {
-    const pedido = a.numero ? numeroPedido(a.numero) : null;
-    await mandarAviso({
-      pedidoId: null,
-      tipo: "aviso_arrepentimiento",
-      texto: `↩️ Arrepentimiento ${escapar(a.codigo)} · ${escapar(nombreCorto(a.nombre))}${pedido ? ` · ${escapar(pedido)}` : ""}\n${
-        pedido
-          ? "Coordiná la vuelta de la pieza y la devolución."
-          : a.esCliente
-            ? "Ese mail compró, pero no quedó claro qué pedido es: buscalo en Pedidos."
-            : "Ese mail no figura en ninguna compra: puede haber comprado con otro."
-      }`,
-    });
-    if (!a.esCliente) return;
-    const { data: aj } = await supabaseServidor().from("ajustes").select(AJUSTES).eq("id", 1).maybeSingle();
-    const mail = mailArrepentimiento({ nombre: a.nombre, codigo: a.codigo, pedido }, contactoDe(aj), await textosDeMail("arrepentimiento"));
-    await mandarMail({ pedidoId: null, tipo: "arrepentimiento", para: a.email, asunto: mail.asunto, html: mail.html });
-  } catch (e) {
-    console.error("[mensajes] notificarArrepentimiento", e);
-  }
 }
 
 /**

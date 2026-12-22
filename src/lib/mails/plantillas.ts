@@ -48,7 +48,6 @@ export const VARIABLES: Record<Plantilla, string[]> = {
   lista_espera: ["nombre", "producto"],
   reserva_vencida: ["nombre", "pedido"],
   recordatorio_pago: ["nombre", "pedido"],
-  arrepentimiento: ["nombre", "codigo"],
 };
 
 const rellenar = (texto: string, vars: Record<string, string>) => texto.replace(/\{(\w+)\}/g, (todo, k: string) => vars[k] ?? todo);
@@ -72,7 +71,6 @@ export const PLANTILLAS = {
   lista_espera: "Volvió un producto",
   reserva_vencida: "Venció la reserva (transferencia)",
   recordatorio_pago: "Recordatorio: tu pedido sigue reservado",
-  arrepentimiento: "Recibimos tu arrepentimiento",
 } as const;
 export type Plantilla = keyof typeof PLANTILLAS;
 
@@ -535,30 +533,6 @@ export function mailRecordatorioPago(p: PedidoMail, c: ContactoMail, t?: TextosM
   });
 }
 
-/** Botón de arrepentimiento: el código por escrito, para quien compró con ese mail. */
-export function mailArrepentimiento(d: { nombre: string; codigo: string; pedido: string | null }, c: ContactoMail, t?: TextosMail): Mail {
-  const nombre = primerNombre(d.nombre);
-  const cuerpo = [
-    caja(dato("Tu código", `<span style="font-family:${MONO};font-size:20px;">${escapar(d.codigo)}</span>`) + (d.pedido ? dato("Pedido", escapar(d.pedido)) : "")),
-    espacio(16),
-    // Con las condiciones escritas: este mail sale siempre igual, sin mirar si la pieza ya salió ni cuándo llegó.
-    parrafo(
-      "Te vamos a escribir para coordinar. Si la pieza todavía no salió, cancelamos el envío y te devolvemos lo que pagaste. Si ya la tenés, son 10 días corridos desde que la recibiste: vuelve sin usar, el envío lo pagamos nosotras y, cuando llega, te devolvemos todo por el mismo medio.",
-    ),
-    espacio(8),
-  ].join("");
-  return armar(t, { nombre, codigo: d.codigo }, {
-    asunto: `Recibimos tu arrepentimiento · ${d.codigo}`,
-    preheader: `Tu código es ${d.codigo}. Te escribimos para coordinar.`,
-    ceja: "Botón de arrepentimiento",
-    titulo: `Lo recibimos, ${nombre}.`,
-    bajada: "Guardá este código por cualquier consulta.",
-    cuerpo,
-    contacto: contactoDe(c, `Hola! Les escribo por mi arrepentimiento ${d.codigo}.`),
-    motivo: "Recibiste este mail porque se usó el botón de arrepentimiento de casaeden.com.ar con tu dirección.",
-  });
-}
-
 // ───────────── Cartas del jardín ─────────────
 
 /** Datos de una carta para el mail. `foto_path` y `epigrafe` salen de Back office → Cartas (si no hay, la foto de la Carta I). */
@@ -651,7 +625,5 @@ export function vistaPrevia(plantilla: Plantilla, c: ContactoMail, t?: TextosMai
       return mailReservaVencida(p, c, t);
     case "recordatorio_pago":
       return mailRecordatorioPago({ ...p, es_regalo: false, medio_pago: "transferencia" }, c, t);
-    case "arrepentimiento":
-      return mailArrepentimiento({ nombre: p.nombre, codigo: "ARR-7K2M9Q", pedido: numeroPedido(p.numero) }, c, t);
   }
 }

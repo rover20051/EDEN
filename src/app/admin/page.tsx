@@ -24,7 +24,7 @@ export default async function Hoy() {
   const { supabase, admin } = await requireAdmin();
   const hoy = new Date().toISOString().slice(0, 10);
 
-  const [{ data: pedidos }, { data: entregados }, { data: ajustes }, { data: ventas }, { data: acreditar }, { data: stock }, { count: arrepentidos }] = await Promise.all([
+  const [{ data: pedidos }, { data: entregados }, { data: ajustes }, { data: ventas }, { data: acreditar }, { data: stock }] = await Promise.all([
     supabase
       .from("pedidos")
       .select(SELECT_PEDIDO)
@@ -40,7 +40,6 @@ export default async function Hoy() {
     supabase.from("v_pedidos_validos").select("total, pagado_at, items:pedido_items(cantidad)").gte("pagado_at", lunes(1)),
     supabase.from("pagos").select("neto, acreditacion_esperada").eq("estado", "aprobado").gt("acreditacion_esperada", hoy).order("acreditacion_esperada"),
     supabase.from("v_stock").select("tipo, disponibles"),
-    supabase.from("arrepentimientos").select("id", { count: "exact", head: true }).eq("estado", "pendiente"),
   ]);
 
   const lista = await conListo(supabase, (pedidos ?? []) as unknown as PedidoFila[]);
@@ -107,12 +106,6 @@ export default async function Hoy() {
         </Link>
       </div>
 
-      {(arrepentidos ?? 0) > 0 && (
-        <Link href="/admin/contactos" className="mb-3 flex items-center gap-2 rounded-2xl bg-secondary-fixed/50 px-3 py-2 font-body-md text-body-sm text-on-surface">
-          {icono("undo")}
-          {arrepentidos === 1 ? "Hay 1 arrepentimiento para resolver" : `Hay ${arrepentidos} arrepentimientos para resolver`}
-        </Link>
-      )}
       <div className="mb-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
         <div className={tarjeta}>
           <div className="flex items-center justify-between">

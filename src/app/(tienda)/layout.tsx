@@ -19,13 +19,7 @@ export default function TiendaLayout({ children }: { children: React.ReactNode }
     <div className="flex min-h-screen flex-col text-[1.15rem] leading-relaxed">
       {/* Google Analytics y píxel de Meta: solo cargan si están configurados en Vercel (ver src/app/medicion.js) */}
       <Script src="/medicion.js" strategy="afterInteractive" />
-      <header className="border-b border-borde">
-        {/* A la vista desde el primer acceso, también si entran directo a una página de la tienda (Disposición 954/2025) */}
-        <p className="bg-cafe pt-[env(safe-area-inset-top)] text-center text-[0.95rem] text-papel">
-          <Link href="/arrepentimiento" className="inline-flex min-h-9 items-center px-3 underline underline-offset-4">
-            Botón de arrepentimiento
-          </Link>
-        </p>
+      <header className="border-b border-borde pt-[env(safe-area-inset-top)]">
         <div className={`mx-auto flex max-w-6xl items-center justify-between py-4 ${lados}`}>
           <Link href="/" aria-label="Edén, volver al inicio" className="block">
             <span

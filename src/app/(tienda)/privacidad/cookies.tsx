@@ -3,25 +3,30 @@
 import { useSyncExternalStore } from "react";
 
 const CLAVE = "eden-cookies"; // la misma que lee /medicion.js
-// El aviso de cookies avisa con este evento cuando la persona elige ahí.
+// Si se cambia en otra pestaña, o se vuelve acá con «atrás», el botón se pone al día solo.
 const suscribir = (alCambiar: () => void) => {
-  addEventListener(CLAVE, alCambiar);
-  return () => removeEventListener(CLAVE, alCambiar);
+  addEventListener("storage", alCambiar);
+  addEventListener("pageshow", alCambiar);
+  return () => {
+    removeEventListener("storage", alCambiar);
+    removeEventListener("pageshow", alCambiar);
+  };
 };
-function elegido() {
+function dijoNo() {
   try {
-    return localStorage.getItem(CLAVE) ?? "";
+    return localStorage.getItem(CLAVE) === "no";
   } catch {
-    return "";
+    return false;
   }
 }
 
 /** Apaga o prende la medición de Google y Meta en este navegador. Recarga para que /medicion.js lo aplique y borre sus cookies. */
 export function ElegirCookies() {
-  const apagadas = useSyncExternalStore(suscribir, elegido, () => "") === "no";
+  const apagadas = useSyncExternalStore(suscribir, dijoNo, () => false);
   function cambiar() {
     try {
-      localStorage.setItem(CLAVE, apagadas ? "si" : "no");
+      if (apagadas) localStorage.removeItem(CLAVE);
+      else localStorage.setItem(CLAVE, "no");
     } catch {}
     location.reload();
   }

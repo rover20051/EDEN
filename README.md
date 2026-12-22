@@ -135,8 +135,8 @@ Qué hace, y qué no:
 
 - El píxel corre en la portada, `/coleccion`, `/preguntas-frecuentes` y `/privacidad`. Nunca en `/checkout`, `/pedido/…` ni `/baja`: ahí la dirección o los campos tienen datos de la persona. Manda visitas, ver un producto, agregar al carrito, consulta por WhatsApp, Cartas y lista de espera, con el monto. El producto no va como dato, pero Meta también recibe la dirección de la página, y la de una Biblia nombra su diseño.
 - La venta la manda el servidor cuando se confirma el pago (`src/lib/medicion-meta.ts`): monto, identificador que el píxel dejó en ese navegador y tipo de navegador. Ni nombre, ni mail, ni teléfono. En el historial del pedido queda «Venta contada en Meta».
-- No se cuentan los pedidos sin ese identificador (cargados a mano, por WhatsApp, con bloqueador de anuncios o de quien dijo que no) ni los pagos hechos con el link de prueba. Es normal que Meta muestre menos ventas que el back office.
-- Con el píxel prendido aparece abajo el aviso de cookies («No, gracias» apaga Google y Meta en ese navegador). Meta se carga recién cuando ese aviso se ve, y `/privacidad` suma la parte de Meta. Lo piden los términos de las herramientas de Meta.
+- No se cuentan los pedidos sin ese identificador (cargados a mano, por WhatsApp, con bloqueador de anuncios o de quien apagó las cookies en `/privacidad`) ni los pagos hechos con el link de prueba. Es normal que Meta muestre menos ventas que el back office.
+- No hay cartel para aceptar cookies (decisión de Fede, 22/12/2026): Meta se carga al entrar. Con el píxel prendido, `/privacidad` suma la parte de Meta; ahí está el botón que apaga Google y Meta en ese navegador, y se llega desde el pie de todas las páginas. Los términos de las herramientas de Meta piden avisar en cada página con el píxel: hoy ese aviso es solo el enlace del pie.
 - En el Administrador de eventos, dejar **apagadas** las coincidencias avanzadas automáticas (mandarían el mail y el teléfono), «Automatically include more detailed page and product info» (el nombre y la descripción de cada producto) y «Measure conversions on customer devices». Las dos últimas pueden aparecer ya prendidas, y `/privacidad` dice que Meta no recibe eso.
 
 ## Reglas que no se rompen
@@ -147,16 +147,10 @@ Qué hace, y qué no:
 - RLS activo en todas las tablas. La clave `service_role` nunca va al navegador.
 - Un comprobante de transferencia nunca marca un pedido como pagado: siempre lo confirma una persona después de ver la plata en la cuenta.
 
-## Botón de arrepentimiento
-
-- `/arrepentimiento` tiene el formulario y la política de cambios. Está enlazado en la puerta, la barra, el menú, el pie y la ficha de cada Biblia de la portada, arriba de todas las páginas de la tienda, antes de confirmar la compra y en el link de cada pedido (Disposición 954/2025, art. 34 de la Ley 24.240 y arts. 1110 a 1116 del Código Civil y Comercial).
-- Entrega un código en el momento, manda el mail «Recibimos tu arrepentimiento» si esa dirección ya compró y avisa a las socias. Si la persona no escribió el número y tiene varias compras, no adivina: el aviso dice que hay que buscarla. Se resuelven en Contactos; mientras haya uno pendiente se ve en el inicio. La plata se devuelve afuera, desde Mercado Pago o el banco.
-- La portada se edita directo en `public/index.html`. No volver a generarla con `montar-landing/montar.py`: quedó viejo y borraría estos enlaces y la medición (`/medicion.js`).
-
 ## Pendientes conocidos
 
 - La suscripción a las cartas de la web usa Netlify Forms: todavía no guarda los mails.
-- Devoluciones: el back office no las registra (se sacó la sección el 12/11/2026; el botón de arrepentimiento volvió después, sin ella). La tabla `devoluciones` sigue en la base (migración 0011) con sus datos; una devolución hecha en Mercado Pago o Nave no se registra en el pedido, así que no descuenta de Plata.
+- Devoluciones y arrepentimiento: la web y el back office no los ofrecen (decisión del 12/11/2026). Se sacaron la landing, el pie de la tienda, los mails, las páginas `/arrepentimiento` y `/devoluciones` y la sección Devoluciones del back office. Las tablas `devoluciones` y `arrepentimientos` siguen en la base (migración 0011) con sus datos; una devolución hecha en Mercado Pago o Nave no se registra en el pedido, así que no descuenta de Plata.
 
 ## Notas técnicas
 
