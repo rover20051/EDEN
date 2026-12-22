@@ -147,10 +147,16 @@ Qué hace, y qué no:
 - RLS activo en todas las tablas. La clave `service_role` nunca va al navegador.
 - Un comprobante de transferencia nunca marca un pedido como pagado: siempre lo confirma una persona después de ver la plata en la cuenta.
 
+## Botón de arrepentimiento
+
+- `/arrepentimiento` tiene el formulario y la política de cambios. Está enlazado en la puerta, la barra, el menú y el pie de la portada, arriba de todas las páginas de la tienda, antes de confirmar la compra y en el link de cada pedido (Disposición 954/2025, art. 34 de la Ley 24.240 y arts. 1110 a 1116 del Código Civil y Comercial).
+- Entrega un código en el momento, manda el mail «Recibimos tu arrepentimiento» si esa dirección ya compró y avisa a las socias. Se resuelven en Contactos; mientras haya uno pendiente se ve en el inicio. La plata se devuelve afuera, desde Mercado Pago o el banco.
+- Si alguna vez se vuelve a montar la portada con `montar-landing/montar.py`, usar `--con-arrepentimiento`: sin esa opción, saca los enlaces.
+
 ## Pendientes conocidos
 
 - La suscripción a las cartas de la web usa Netlify Forms: todavía no guarda los mails.
-- Devoluciones y arrepentimiento: la web y el back office no los ofrecen (decisión del 12/11/2026). Se sacaron la landing, el pie de la tienda, los mails, las páginas `/arrepentimiento` y `/devoluciones` y la sección Devoluciones del back office. Las tablas `devoluciones` y `arrepentimientos` siguen en la base (migración 0011) con sus datos; una devolución hecha en Mercado Pago o Nave no se registra en el pedido, así que no descuenta de Plata.
+- Devoluciones: el back office no las registra (se sacó la sección el 12/11/2026; el botón de arrepentimiento volvió después, sin ella). La tabla `devoluciones` sigue en la base (migración 0011) con sus datos; una devolución hecha en Mercado Pago o Nave no se registra en el pedido, así que no descuenta de Plata.
 
 ## Notas técnicas
 

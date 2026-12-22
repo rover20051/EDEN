@@ -360,6 +360,14 @@ export default async function Seguimiento({ params }: PageProps<"/pedido/[token]
             </p>
           )}
         </div>
+        {p.estado !== "cancelado" && (
+          <p className="mt-4 text-center text-base">
+            Tenés 10 días corridos desde que lo recibís para arrepentirte, sin costo.{" "}
+            <a href={`/arrepentimiento?pedido=${numeroPedido(p.numero)}`} className="inline-flex min-h-11 items-center underline underline-offset-4">
+              Botón de arrepentimiento
+            </a>
+          </p>
+        )}
         <a href="/" className="mt-4 flex min-h-11 items-center justify-center italic text-tenue underline-offset-4 hover:underline">
           Volver al jardín
         </a>
