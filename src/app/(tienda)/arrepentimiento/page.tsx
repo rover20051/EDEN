@@ -37,8 +37,8 @@ export default async function Arrepentimiento({ searchParams }: PageProps<"/arre
         <li>Te damos un código en el momento, en esta misma pantalla.</li>
         <li>Te escribimos para coordinar cómo vuelve la pieza, que tiene que estar sin usar. Si todavía no salió de acá, cancelamos el envío.</li>
         <li>
-          Te devolvemos todo lo que pagaste, por el mismo medio, cuando recibimos la pieza. Con tarjeta, el banco lo acredita según sus tiempos. Si fue por
-          transferencia, va a la cuenta que nos digas.
+          Te devolvemos todo lo que pagaste, por el mismo medio, cuando recibimos la pieza o apenas cancelamos el envío. Con tarjeta, el banco lo acredita
+          según sus tiempos. Si fue por transferencia, va a la cuenta que nos digas.
         </li>
       </ol>
 

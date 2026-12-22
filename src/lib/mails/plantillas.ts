@@ -541,12 +541,15 @@ export function mailArrepentimiento(d: { nombre: string; codigo: string; pedido:
   const cuerpo = [
     caja(dato("Tu código", `<span style="font-family:${MONO};font-size:20px;">${escapar(d.codigo)}</span>`) + (d.pedido ? dato("Pedido", escapar(d.pedido)) : "")),
     espacio(16),
-    parrafo("Te vamos a escribir para coordinar cómo vuelve la pieza. El envío lo pagamos nosotras y, cuando la recibamos, te devolvemos todo lo que pagaste por el mismo medio."),
+    // Con las condiciones escritas: este mail sale siempre igual, sin mirar si la pieza ya salió ni cuándo llegó.
+    parrafo(
+      "Te vamos a escribir para coordinar. Si la pieza todavía no salió, cancelamos el envío y te devolvemos lo que pagaste. Si ya la tenés, son 10 días corridos desde que la recibiste: vuelve sin usar, el envío lo pagamos nosotras y, cuando llega, te devolvemos todo por el mismo medio.",
+    ),
     espacio(8),
   ].join("");
   return armar(t, { nombre, codigo: d.codigo }, {
     asunto: `Recibimos tu arrepentimiento · ${d.codigo}`,
-    preheader: `Tu código es ${d.codigo}. Te escribimos para coordinar la devolución.`,
+    preheader: `Tu código es ${d.codigo}. Te escribimos para coordinar.`,
     ceja: "Botón de arrepentimiento",
     titulo: `Lo recibimos, ${nombre}.`,
     bajada: "Guardá este código por cualquier consulta.",
