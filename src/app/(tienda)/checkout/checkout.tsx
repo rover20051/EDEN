@@ -94,7 +94,7 @@ function medicionDelNavegador(): DatosCheckout["medicion"] {
     const flujo = Object.keys(cookies).find((k) => k.startsWith("_ga_"));
     const ses = flujo ? /^GS\d\.\d\.s?(\d+)/.exec(cookies[flujo]) : null;
     if (ses) m.ga_sesion = ses[1];
-    // Sin _fbp el píxel no corrió (bloqueador, «No, gracias») y a Meta no se le cuenta nada. _fbc es el clic en el anuncio;
+    // Sin _fbp el píxel no corrió (bloqueador, cookies apagadas en /privacidad) y a Meta no se le cuenta nada. _fbc es el clic en el anuncio;
     // si la cookie ya venció, se arma como pide Meta con el fbclid y la fecha de esa visita.
     if (cookies._fbp) {
       m.fbp = cookies._fbp;

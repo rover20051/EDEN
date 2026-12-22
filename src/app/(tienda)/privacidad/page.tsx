@@ -4,8 +4,8 @@ import { pixelMeta } from "@/lib/medicion-meta";
 import { EMAIL, SITIO } from "@/lib/seo";
 import { ElegirCookies } from "./cookies";
 
-// Qué datos guarda la tienda, con quién los comparte y cómo decir que no a las cookies de medición. Es la página a la que
-// lleva el aviso de cookies (/medicion.js). Si se suma un servicio que recibe datos de la gente, actualizar acá.
+// Qué datos guarda la tienda, con quién los comparte y cómo decir que no a las cookies de medición. Se llega desde el pie:
+// la web no muestra cartel para aceptar cookies. Si se suma un servicio que recibe datos de la gente, actualizar acá.
 // La parte de Meta aparece solo con el píxel cargado en Vercel.
 
 export const metadata: Metadata = {
