@@ -297,6 +297,10 @@ export function preguntas(cat: CatalogoPublico | null, grupos: Grupo[]): { p: st
     },
     { p: "¿Cómo se paga?", r: "Con tarjeta o por transferencia bancaria. El medio de pago se elige al finalizar el pedido en casaeden.com.ar." },
     {
+      p: "¿Y si me arrepiento de la compra?",
+      r: "Tenés 10 días corridos desde que la recibís, sin explicar el motivo y sin costo: el envío de vuelta lo paga Edén. Se pide con el botón de arrepentimiento, en casaeden.com.ar/arrepentimiento.",
+    },
+    {
       p: "¿Cómo me comunico con Edén?",
       r: `Por mail a ${EMAIL}, desde la página de contacto de casaeden.com.ar o por Instagram (@casa__edenn).`,
     },

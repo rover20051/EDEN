@@ -911,6 +911,7 @@ export function Checkout({
             </p>
           )}
           {avisoStock}
+          <Derecho />
           <div className="flex items-center gap-4">
             <p className="flex shrink-0 flex-col leading-tight">
               <span className="font-maquina text-[0.68rem] uppercase tracking-[0.12em] text-tenue">
@@ -934,7 +935,8 @@ export function Checkout({
             </p>
           )}
           {avisoStock && <div className="mt-4">{avisoStock}</div>}
-          <div className="mt-6 grid">
+          <div className="mt-6 grid gap-3">
+            <Derecho />
             <BotonConfirmar medio={medio} total={total} pendiente={pendiente} bloqueado={bloqueado} />
           </div>
           <p className="mt-4 text-center italic text-tenue">De regreso al Jardín.</p>
@@ -944,6 +946,17 @@ export function Checkout({
     </form>
   );
 }
+
+/** Destacado y justo antes del botón que confirma la compra: si no se informa ahí, el plazo no corre (art. 1111 del Código Civil y Comercial). */
+const Derecho = () => (
+  <p className="text-center text-base leading-snug font-semibold">
+    Tenés 10 días desde que lo recibís para{" "}
+    <a href="/arrepentimiento" target="_blank" rel="noopener" className="underline underline-offset-4">
+      arrepentirte
+    </a>
+    .
+  </p>
+);
 
 /** `corto`: en la barra del celular el total ya está al lado, así que el botón no lo repite. */
 function BotonConfirmar({

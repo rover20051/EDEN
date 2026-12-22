@@ -95,6 +95,10 @@ p{margin:0 0 1.1em}
 .umbral.abriendo .ventana{transform:scale(7);opacity:0}
 .umbral.abriendo .umbral-centro > :not(.ventana){opacity:0;transition:opacity .4s}
 .umbral.oculto{display:none}
+/* Botón de arrepentimiento: a la vista desde el primer acceso (Disposición 954/2025) */
+.umbral-arrepentimiento{padding:.6rem;font-size:1rem;color:var(--texto-suave);text-underline-offset:3px}
+.barra-arrepentimiento{color:inherit;text-underline-offset:3px;white-space:nowrap;margin-left:.6rem}
+.pie-legal a{color:inherit;text-underline-offset:3px}
 
 /* ---------- Navegación ---------- */
 .nav{
@@ -2057,10 +2061,11 @@ body:has(.ficha.abierta) .wa-flotante,body:has(.cajon.abierto) .wa-flotante,body
   <div class="umbral-centro">
     <div class="ventana" aria-hidden="true"></div>
     <button class="boton" id="entrar" type="button">Entrar al jardín</button>
+    <a class="umbral-arrepentimiento" href="/arrepentimiento">Botón de arrepentimiento</a>
   </div>
 </div>
 
-<div class="barra-cafe" id="barraCafe"><span id="barraTexto">Envíos solo por moto · Gratis a CABA</span></div>
+<div class="barra-cafe" id="barraCafe"><span id="barraTexto">Envíos solo por moto · Gratis a CABA</span> <a class="barra-arrepentimiento" href="/arrepentimiento">Botón de arrepentimiento</a></div>
 <header class="nav" id="nav">
   <div class="nav-izq">
     <button class="menu-btn" id="abrirMenu" type="button" aria-haspopup="dialog" aria-controls="menu" aria-label="Abrir menú"><span class="hamb" aria-hidden="true"></span></button>
@@ -2114,6 +2119,7 @@ body:has(.ficha.abierta) .wa-flotante,body:has(.cajon.abierto) .wa-flotante,body
   </nav>
   <div class="menu-pie">
     <a href="https://www.instagram.com/casa__edenn/" target="_blank" rel="noopener">Instagram @casa__edenn</a>
+    <p><a href="/arrepentimiento">Botón de arrepentimiento</a></p>
   </div>
 </aside>
 
@@ -2276,6 +2282,8 @@ body:has(.ficha.abierta) .wa-flotante,body:has(.cajon.abierto) .wa-flotante,body
           <p>Usamos la Nueva Versión Internacional (NVI), en español.</p></details>
         <details><summary>¿Cómo puedo comunicarme con ustedes?</summary>
           <p>Escribinos desde la <a href="#contacto" data-contacto>página de contacto</a>, a hola@casaeden.com.ar o por <a href="https://www.instagram.com/casa__edenn/" target="_blank" rel="noopener">Instagram @casa__edenn</a>. Nos encanta conversar.</p></details>
+        <details><summary>¿Y si me arrepiento de la compra?</summary>
+          <p>Tenés 10 días corridos desde que la recibís, sin explicar el motivo y sin costo: el envío de vuelta lo pagamos nosotras. Se pide con el <a href="/arrepentimiento">botón de arrepentimiento</a>, donde también está qué hacer si tu pieza llegó con un problema.</p></details>
       </div>
     </div>
   </section>
@@ -2296,7 +2304,7 @@ body:has(.ficha.abierta) .wa-flotante,body:has(.cajon.abierto) .wa-flotante,body
     <div><h3>Ayuda</h3><ul><li><a href="#preguntas">Preguntas frecuentes</a></li><li><a href="/preguntas-frecuentes">Envíos y pagos</a></li><li><a href="#contacto" data-contacto>Contacto</a></li></ul></div>
     <div><h3>Síguenos</h3><ul><li><a href="https://www.instagram.com/casa__edenn/" target="_blank" rel="noopener">Instagram</a></li></ul></div>
   </div>
-  <div class="pie-legal"><span>© 2026 Edén</span></div>
+  <div class="pie-legal"><span>© 2026 Edén</span><a href="/arrepentimiento">Botón de arrepentimiento</a></div>
 </footer>
 
 <div class="historia" id="devocionales" role="dialog" aria-modal="true" aria-label="Cartas del jardín" aria-hidden="true">
@@ -2682,7 +2690,7 @@ function sinCatalogo(){
   if(CATALOGO) return;
   FALLO_CATALOGO = true; tienda.classList.remove("cargando"); carritoTienda.pintar();
 }
-/* Aviso de la barra de arriba: lo escribe el back office (Ajustes). Vacío, la barra se va */
+/* Aviso de la barra de arriba: lo escribe el back office (Ajustes). Vacío, queda solo el botón de arrepentimiento */
 function avisoBarra(txt){
   const barra = $("#barraCafe"), span = $("#barraTexto"); if(!barra || !span) return;
   span.textContent = txt; span.hidden = !txt;
