@@ -38,7 +38,7 @@ export function FormArrepentimiento({ pedidoInicial }: { pedidoInicial: string }
         <h2 className="text-3xl font-light text-musgo">Listo, lo recibimos</h2>
         <p className="mt-4 text-base italic text-tenue">Tu código</p>
         <p className="font-maquina text-2xl tracking-wide">{codigo}</p>
-        <p className="mt-4">Guardalo por cualquier consulta. Te escribimos para coordinar cómo vuelve la pieza y la devolución de tu dinero.</p>
+        <p className="mt-4">Guardalo por cualquier consulta. Te escribimos para coordinar; más abajo te contamos cómo sigue.</p>
       </section>
     );
   }
