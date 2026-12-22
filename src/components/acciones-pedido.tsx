@@ -1,5 +1,4 @@
 import {
-  cancelarPedido,
   confirmarPago,
   extenderVencimiento,
   marcarEntregado,
@@ -8,6 +7,7 @@ import {
   rechazarComprobante,
 } from "@/app/admin/actions";
 import { Accion } from "@/components/accion";
+import { CancelarPedido } from "@/components/cancelar-pedido";
 import { claseBoton } from "@/components/estilos";
 import { FormDespacho } from "@/components/form-despacho";
 import { icono } from "@/components/stitch";
@@ -85,8 +85,8 @@ export function AccionesPedido({
       break;
   }
 
-  // Una venta ya cobrada se cierra registrando la devolución, para que quede cuánta plata volvió.
-  const cancelable = pedido.estado === "pendiente_pago" || (["pagado", "en_preparacion"].includes(pedido.estado) && (esSalida(pedido) || pedido.total === 0));
+  // Se puede cancelar en cualquier etapa (en «Hoy», solo las reservas vencidas; en el detalle, siempre).
+  const cobrado = pedido.pagos.some((g) => g.estado === "aprobado");
   const extras = (
     <>
       {pedido.estado === "pendiente_pago" && tieneComprobante(pedido) && (
@@ -99,20 +99,8 @@ export function AccionesPedido({
           Reservar 24 h más
         </Accion>
       )}
-      {cancelable && (completo || vencido(pedido)) && (
-        <Accion
-          accion={cancelarPedido.bind(null, id)}
-          variante="peligro"
-          className={ancho}
-          confirmar={
-            esSalida(pedido)
-              ? "¿Cancelar esta salida sin cobro? Las piezas vuelven al stock y su costo deja de contarse como regalado."
-              : "¿Cancelar el pedido? Se libera el stock."
-          }
-        >
-          {icono("cancel", "text-[15px]")}
-          <span>{esSalida(pedido) ? "Cancelar salida" : "Cancelar pedido"}</span>
-        </Accion>
+      {(completo || vencido(pedido)) && (
+        <CancelarPedido id={id} numero={pedido.numero} estado={pedido.estado} salida={esSalida(pedido)} cobrado={cobrado} className={ancho} />
       )}
     </>
   );

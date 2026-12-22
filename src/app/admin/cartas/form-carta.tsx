@@ -2,22 +2,26 @@
 
 import { useRouter } from "next/navigation";
 import { startTransition, useActionState, useEffect } from "react";
+import { CampoFoto } from "@/app/admin/productos/foto";
 import { Mensaje } from "@/components/accion";
 import { guardarCarta } from "./acciones";
 
 const etiqueta = "mb-0.5 block font-label-sm text-[10px] uppercase tracking-wider text-outline";
 const campo = "w-full rounded-2xl bg-surface-container-lowest px-3 py-2 font-body-sm text-[14px] text-primary shadow-sm outline-none placeholder:italic placeholder:text-outline/70 focus:ring-2 focus:ring-secondary/40";
 
-type CartaForm = { id: string; asunto: string; titulo: string; cuerpo: string; mes: string | null; numero: number | null };
+type CartaForm = { id: string; asunto: string; titulo: string; cuerpo: string; mes: string | null; numero: number | null; foto_path?: string | null; epigrafe?: string | null };
 
 export function FormCarta({
   carta,
+  conFoto = true,
   trabada = false,
   meses,
   numeroSugerido,
   mesSugerido,
 }: {
   carta: CartaForm | null;
+  /** Falso mientras no se corrió la migración 0026: se ocultan la foto y el epígrafe. */
+  conFoto?: boolean;
   /** Programada o ya enviada: el mes y el número no se tocan (se mandan igual, sin cambios). */
   trabada?: boolean;
   meses: { valor: string; etiqueta: string }[];
@@ -73,6 +77,15 @@ export function FormCarta({
         <span className={etiqueta}>Carta completa</span>
         <textarea name="cuerpo" required rows={18} maxLength={20000} defaultValue={carta?.cuerpo} placeholder="Escribí acá la carta. Los links que pegues quedan clickeables." className={`${campo} resize-y leading-relaxed`} />
       </label>
+      {conFoto && (
+        <div className="flex flex-col gap-3 rounded-2xl bg-surface-container-lowest p-3 shadow-sm">
+          <CampoFoto actual={carta?.foto_path ? `/img/bo/${carta.foto_path}` : null} etiqueta="Foto grande de la carta (si no ponés ninguna, va la de la Carta I)" />
+          <label>
+            <span className={etiqueta}>Epígrafe (debajo de la foto, en dos líneas)</span>
+            <textarea name="epigrafe" rows={2} maxLength={200} defaultValue={carta?.epigrafe ?? ""} placeholder={"Jardín, Edén\nColección I · De regreso al jardín"} className={`${campo} resize-y`} />
+          </label>
+        </div>
+      )}
       <details className="rounded-2xl bg-surface-container-lowest px-3 py-2 font-body-sm text-[13px] text-primary shadow-sm">
         <summary className="cursor-pointer font-label-sm text-[10px] uppercase tracking-wider text-outline">Cómo se escribe</summary>
         <ul className="mt-2 flex list-disc flex-col gap-1 pl-4">

@@ -1229,6 +1229,20 @@ button.cj-nota:hover .cj-nota-abrir{transform:translateX(4px)}
 .tonos .tono-linea .tono-nombre{display:inline;flex-basis:auto;margin:0;white-space:normal;font-family:inherit;font-size:inherit;letter-spacing:0;text-transform:none;color:var(--tinta);overflow:visible}
 .tonos .tono-linea .tono-cuenta{color:var(--texto-suave);font-style:italic;white-space:nowrap}
 .tono-todos{margin:.4rem 0 .7rem;font-size:.98rem;line-height:1.35;font-style:italic;color:var(--texto-suave)}
+.tonos .tono-linea .tono-agotado{font-style:italic;color:var(--texto-suave)}
+/* Agotado en todos los colores (como «Origen» en la Opción A): sin fila de colores, la frase en su lugar con el mismo alto,
+   cartel «Agotado» arriba de la foto y la foto apagada */
+.tonos.tonos-agotado{min-height:calc(26px + .35rem + 1.35rem);margin-left:0}
+.tonos.tonos-agotado .tono-linea{margin:0}
+.ciclo-agotado img{filter:grayscale(1) contrast(.88) brightness(1.06)}
+.ciclo-agotado::after{content:"";position:absolute;inset:0;z-index:1;background:rgba(253,250,245,.3);pointer-events:none}
+.ciclo-agotado .quedan-foto,.ciclo-agotado .distintivo{display:none !important}
+.agotado-foto{position:absolute;top:.6rem;left:.6rem;z-index:2;font-family:inherit;font-size:.74rem;line-height:1.2;letter-spacing:.22em;text-transform:uppercase;color:var(--tinta);background:rgba(251,247,240,.94);padding:.35rem .65rem;box-shadow:0 1px 0 rgba(44,34,28,.08);pointer-events:none}
+@media (max-width:640px){.tonos.tonos-agotado{min-height:calc(26px + .35rem + 1.25rem)}}
+/* Tarjetas de Biblias, Journals y categorías: todas del mismo alto y el botón siempre abajo, alineado con las de al lado */
+#biblias > .pieza,#journals > .pieza,#filasExtra .coleccion > .pieza{display:flex;flex-direction:column}
+#biblias > .pieza > .pie,#journals > .pieza > .pie,#filasExtra .coleccion > .pieza > .pie{margin-top:auto}
+#biblias > .pieza > .tonos + .hojas,#journals > .pieza > .tonos + .hojas,#filasExtra .coleccion > .pieza > .tonos + .hojas{margin-top:0}
 .pieza .pie{flex-direction:column;align-items:stretch;gap:.5rem}
 .pieza .pie .precio{font-size:1.1rem}
 .pieza .boton.agregar.uno{width:100%;justify-content:center;text-align:center;white-space:nowrap;background:var(--tinta) !important;border-color:var(--tinta) !important;color:#FBF7EE !important}
@@ -1236,7 +1250,7 @@ button.cj-nota:hover .cj-nota-abrir{transform:translateX(4px)}
 .pieza .boton.agregar.uno.hecho{background:var(--oro) !important;border-color:var(--oro) !important}
 .pieza .pie .agotado-txt:not(:only-child){display:none}
 .pieza .pie .espera{width:calc(100% - 2px);margin-left:1px}
-.pieza .pie .espera .regalar{display:block;width:100%;box-sizing:border-box;text-align:center;font-style:normal;text-decoration:none;color:var(--tinta);border:1px solid var(--tinta);border-radius:999px;padding:.6rem .6rem .66rem;white-space:nowrap}
+.pieza .pie .espera .regalar{display:block;width:100%;box-sizing:border-box;text-align:center;font-style:normal;text-decoration:none;color:var(--tinta);border:1px solid var(--tinta);border-radius:999px;padding:.6rem .6rem .66rem;white-space:nowrap;margin:0}
 .pieza .pie .espera .regalar:hover{background:#E9DBBF;border-color:#E9DBBF}
 @media (max-width:640px){.pieza .boton.agregar.uno{padding-left:.5rem !important;padding-right:.5rem !important;font-size:.92rem}.tonos .tono-linea{font-size:.92rem}.pieza .pie .espera .regalar{font-size:.86rem;padding-left:.4rem;padding-right:.4rem}}
 
@@ -2384,7 +2398,7 @@ body:has(.ficha.abierta) .wa-flotante,body:has(.cajon.abierto) .wa-flotante,body
       <h3>Escribinos</h3>
       <div class="ns-esc-grid">
         <div><p class="ns-esc-etq">Correos</p><p><a href="mailto:mich@casaeden.com.ar">mich@casaeden.com.ar</a></p><p><a href="mailto:nari@casaeden.com.ar">nari@casaeden.com.ar</a></p></div>
-        <div><p class="ns-esc-etq">Instagram</p><p><a href="https://instagram.com/nariterrazas" target="_blank" rel="noopener">@nariterrazas</a></p><p><a href="https://instagram.com/michejaramillom" target="_blank" rel="noopener">@michejaramillom</a></p></div>
+        <div><p class="ns-esc-etq">Instagram</p><p><a href="https://instagram.com/nazarena.terrazas" target="_blank" rel="noopener">@nazarena.terrazas</a></p><p><a href="https://instagram.com/michejaramillom" target="_blank" rel="noopener">@michejaramillom</a></p></div>
       </div>
     </div>
     <div class="ns-pie">
@@ -2582,6 +2596,10 @@ const grupoDe = p => !p ? null : p.variantes ? p : PROD[p.base] || null;
 const variantesDe = p => { const g = grupoDe(p); return g ? g.variantes : []; };
 const agotado = v => !v || v.stock <= 0 || v.activo === false;
 const disponible = v => CATALOGO && !!v && !!v.slug && v.precio > 0 && !agotado(v);
+/* Un diseño sin stock en ningún color (con el catálogo del back office ya cargado) */
+const todoAgotado = g => { const vs = variantesDe(g); return CATALOGO && vs.length > 0 && vs.every(v => agotado(v)); };
+/* Orden de las tarjetas: las que tienen stock primero y las agotadas al fondo, sin cambiar el orden dentro de cada grupo */
+const conStockPrimero = lista => [...lista.filter(g => !todoAgotado(g)), ...lista.filter(todoAgotado)];
 const fotoReal = v => !!(v && v.imagen);
 /* Variante que muestra la tarjeta al cargar: la primera que se puede comprar y tiene foto */
 function primerVar(p){
@@ -2860,8 +2878,9 @@ function piezaInterior(p){
   const vs = g.variantes, ini = primerVar(g);
   const imgs = vs.map(v => { const src = esc(fotoDe(v)), luego = DIFERIR_COLORES && v !== ini;
     return `<img class="${v === ini ? "ve" : ""}" src="${luego ? FOTO_VACIA : src}"${luego ? ` data-src="${src}"` : ""} alt="${v === ini ? esc(altDe(v)) : ""}" data-tono-img="${esc(v.id)}" loading="lazy">`; }).join("");
-  const ciclo = `<span class="ciclo">${imgs}<span class="distintivo"${CATALOGO && ini.etiqueta ? "" : " hidden"}>${esc(CATALOGO ? ini.etiqueta : "")}</span>${cartelQuedan(textoQuedan(ini))}</span>`;
-  const tonos = tonosTarjeta(g, ini) + hojasTarjeta(ini);
+  const todos = todoAgotado(g);
+  const ciclo = `<span class="ciclo${todos ? " ciclo-agotado" : ""}">${imgs}${todos ? `<span class="agotado-foto">Agotado</span>` : ""}<span class="distintivo"${CATALOGO && ini.etiqueta ? "" : " hidden"}>${esc(CATALOGO ? ini.etiqueta : "")}</span>${cartelQuedan(textoQuedan(ini))}</span>`;
+  const tonos = tonosTarjeta(g, ini) + (todos ? "" : hojasTarjeta(ini));
   // Las Biblias abren su ficha al tocar la foto o el nombre
   const enlace = g.tipo === "biblia" ? `#biblia/${esc(slugDe(g))}` : "";
   return (enlace
@@ -2873,7 +2892,9 @@ function piezaInterior(p){
 function tonosTarjeta(g, ini){
   if(!conTonos(g)) return "";
   const palabra = palabraDe(g.tipo), nom = esc(g.nombre);
-  if(CATALOGO && g.variantes.every(v => agotado(v))) return `<p class="tono-todos">Agotado en todos los colores</p>`;
+  /* Agotado en todos los colores: sin los colores (sería repetir lo mismo); en su lugar, con el mismo alto,
+     dice «Agotado en todos los colores», así queda alineada con las que tienen stock */
+  if(todoAgotado(g)) return `<div class="tonos tonos-agotado"><span class="tono-linea"><span class="tono-agotado">Agotado en todos los colores</span></span></div>`;
   const cuantos = mismaHoja(g.variantes, ini).length, cuenta = cuantos > 1 ? `${cuantos} colores` : "único color";
   return `<div class="tonos" role="group" aria-label="Colores de ${esc(palabra)} ${nom}">${mismaHoja(g.variantes, ini).map(v => {
     const sin = CATALOGO && agotado(v);
@@ -2947,7 +2968,7 @@ function articulo(g){
 function pintarProductos(){
   for(const [tipo,cont] of [["biblia","#biblias"],["journal","#journals"]]){
     const box = $(cont); box.innerHTML = "";
-    visibles(tipo).forEach(g => box.appendChild(articulo(g)));
+    conStockPrimero(visibles(tipo)).forEach(g => box.appendChild(articulo(g)));
   }
   // Categorías creadas en el back office: una fila por cada una, debajo de los Journals
   const extra = $("#filasExtra"); if(!extra) return; extra.innerHTML = "";
@@ -2956,7 +2977,7 @@ function pintarProductos(){
   grupos.forEach(({ c, lista }) => {
     const h = document.createElement("h3"); h.className = "grupo"; h.id = "grupo-" + String(c.slug).replace(/[^\w-]/g, ""); h.textContent = c.nombre;
     const box = document.createElement("div"); box.className = "coleccion cinco";
-    lista.forEach(g => box.appendChild(articulo(g)));
+    conStockPrimero(lista).forEach(g => box.appendChild(articulo(g)));
     extra.append(h, box);
   });
 }
