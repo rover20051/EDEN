@@ -1099,6 +1099,8 @@ button.cj-nota:hover .cj-nota-abrir{transform:translateX(4px)}
 .fb-set:hover{color:var(--oro)}
 .fb-fija{position:sticky;bottom:0;z-index:4;display:flex;align-items:center;gap:1rem;padding:.7rem clamp(1rem,4vw,2.5rem) calc(.7rem + env(safe-area-inset-bottom,0px));background:color-mix(in srgb,var(--papel) 96%,transparent);backdrop-filter:blur(6px);box-shadow:0 -1px 0 var(--linea)}
 .fb-fija[hidden]{display:none}
+/* El aviso de cookies (/medicion.js) sube para no tapar «Agregar al carrito»; con la barra del carrito, también */
+body:has(.ficha.abierta .fb-fija:not([hidden])){--aviso-sube:4.2rem}
 .fb-fija-nombre{flex:1;font-size:1.25rem}
 .fb-fija-precio{color:var(--texto-suave)}
 .fb-fija .boton.lleno{padding:.55rem 1.2rem .6rem}
@@ -1856,7 +1858,7 @@ img.cj-flores{transform-origin:50% 100%}
   .barra-compra-txt{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .barra-compra-txt small{font-size:.95rem;font-style:italic;color:var(--texto-suave);margin-left:.35rem}
   .barra-compra-ir{flex:none;background:var(--tinta);color:var(--papel);padding:.6rem 1.15rem .65rem;font-size:1rem}
-  body.con-barra{padding-bottom:calc(3.9rem + env(safe-area-inset-bottom,0px))}
+  body.con-barra{padding-bottom:calc(3.9rem + env(safe-area-inset-bottom,0px));--aviso-sube:3.9rem}
   body.con-barra #bandaPrueba{bottom:calc(4.6rem + env(safe-area-inset-bottom,0px))}
 }
 @media (max-width:520px){
@@ -3422,8 +3424,9 @@ function medirFicha(g){
   try{
     const v = g && g.variantes ? g.variantes.find(x => x.slug) : g;
     const it = v && itemMedido({ p:v });
-    if(it) window.edenMedir("ver", { valor:it.precio, items:[it] });
+    if(it){ window.edenMedir("ver", { valor:it.precio, items:[it] }); return true; }
   }catch(e){}
+  return false;
 }
 /* Una línea del carrito: un producto suelto (variante con slug) o un set ("pack:<slug>") */
 function lineaDe(id){
@@ -4050,18 +4053,19 @@ const CONTACTO = { correo:"hola@casaeden.com.ar", whatsapp:"5491150541283" };
   visorF.addEventListener("touchend", e => { const dx = e.changedTouches[0].clientX - vx; if(Math.abs(dx) > 50){ verGrande(i + (dx < 0 ? 1 : -1)); ver(i); } });
 
   /* Abrir, cambiar y cerrar */
+  let sinMedir = false; // entrando directo a una Biblia, la ficha se abre antes que el catálogo: se cuenta cuando llega
   async function abrir(p){
     if(ficha.classList.contains("abierta")){
       if((actual && (p.base || p.id) === actual.base && colorFicha === actual.color) || ocupado) return;
       ocupado = true;
       if(!quieto){ cuerpo.classList.add("fb-saliendo"); await espera(380); }
-      pintar(p); ficha.scrollTop = 0; cuerpo.classList.remove("fb-saliendo"); medirFicha(p);
+      pintar(p); ficha.scrollTop = 0; cuerpo.classList.remove("fb-saliendo"); sinMedir = !medirFicha(p);
       if(!quieto){ cuerpo.classList.remove("fb-entrando"); void cuerpo.offsetWidth; cuerpo.classList.add("fb-entrando"); }
       $("#fbNombre").focus({ preventScroll:true });
       ocupado = false; return;
     }
     focoAntes = document.activeElement; desdeTarjeta = tocoTarjeta; tocoTarjeta = false;
-    pintar(p); ficha.scrollTop = 0; medirFicha(p);
+    pintar(p); ficha.scrollTop = 0; sinMedir = !medirFicha(p);
     ficha.classList.add("abierta"); ficha.setAttribute("aria-hidden","false");
     document.body.style.overflow = "hidden";
     if(!quieto){ cuerpo.classList.remove("fb-entrando"); void cuerpo.offsetWidth; cuerpo.classList.add("fb-entrando"); }
@@ -4132,7 +4136,7 @@ const CONTACTO = { correo:"hola@casaeden.com.ar", whatsapp:"5491150541283" };
   const inicial = deHash(); if(inicial) abrir(inicial);
   /* Con el catálogo: la ficha abierta muestra colores, precio y stock; un enlace a una Biblia nueva del back office se abre recién ahora */
   addEventListener("eden:catalogo", () => {
-    if(actual){ const g = PROD[actual.base]; if(g){ const st = ficha.scrollTop; pintar(g); ficha.scrollTop = st; } else cerrar(false); }
+    if(actual){ const g = PROD[actual.base]; if(g){ const st = ficha.scrollTop; pintar(g); ficha.scrollTop = st; if(sinMedir) sinMedir = !medirFicha(g); } else cerrar(false); }
     else { const p = deHash(); if(p) abrir(p); }
   });
 })();

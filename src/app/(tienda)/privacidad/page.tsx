@@ -46,7 +46,7 @@ export default function Privacidad() {
               Si comprás: tu nombre, mail, WhatsApp y dirección de entrega, y lo que quieras agregar en la nota o en el mensaje de un regalo. Sin los
               datos de contacto y entrega no podemos tomar el pedido.
             </li>
-            <li>Si nos escribís, te anotás a las Cartas del jardín o pedís que te avisemos de una pieza: lo que completes en ese formulario.</li>
+            <li>Si completás otro formulario de la tienda, como el de contacto, el de las Cartas del jardín o el de aviso de una pieza: lo que escribas ahí.</li>
             <li>Si dejás una reseña: tu nombre, el texto y la foto que subas.</li>
             <li>
               Junto con tu pedido: de dónde llegaste a la tienda (por ejemplo, Instagram o un buscador) y el identificador de medición que Google
@@ -89,9 +89,10 @@ export default function Privacidad() {
               </p>
               <p>
                 A Meta le llega qué páginas de la tienda viste, si agregaste una pieza al carrito, nos escribiste por WhatsApp desde un producto o te
-                anotaste a las Cartas o a una lista de espera y, cuando se confirma tu pago, que hubo una compra y de cuánto fue. Como cualquier página
-                que visitás, también ve tu dirección IP y qué navegador usás. No le mandamos tu nombre, mail, teléfono ni domicilio, ni le decimos qué
-                compraste. Su píxel no está en la página donde completás tus datos y pagás, ni en la de tu pedido.
+                anotaste a las Cartas o a una lista de espera y, cuando se confirma tu pago, que hubo una compra y de cuánto fue, con el identificador que
+                dejó en tu navegador. Como cualquier página que visitás, también ve tu dirección IP y qué navegador usás. No le mandamos tu nombre,
+                mail, teléfono ni domicilio, ni le decimos qué compraste. Su píxel no está en la página donde completás tus datos y pagás, ni en la de
+                tu pedido.
               </p>
             </>
           )}
