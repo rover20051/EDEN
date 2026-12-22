@@ -44,8 +44,9 @@ const AVISO = `<span>Usamos cookies de Google y de Meta para medir las visitas y
   .map((x) => `<button type="button" style="font:inherit;color:inherit;background:none;border:1px solid currentColor;border-radius:999px;min-height:44px;padding:.3rem 1.2rem .4rem;cursor:pointer">${x}</button>`)
   .join("")}</span>`;
 // Abajo y por encima de las fichas y las cartas de la portada (65), pero debajo del menú y del carrito (80): no tapa «Finalizar pedido».
+// La portada lo sube (--aviso-sube) cuando muestra abajo «Agregar al carrito» o la barra del carrito.
 const ESTILO_AVISO =
-  "position:fixed;z-index:79;left:.75rem;right:.75rem;bottom:calc(.75rem + env(safe-area-inset-bottom,0px));max-width:34rem;margin:0 auto;box-sizing:border-box;padding:.8rem 1rem .9rem;border-radius:16px;background:#2C221C;color:#FDFAF5;font-size:1rem;line-height:1.35;text-align:center;box-shadow:0 14px 34px -14px rgba(44,34,28,.7)";
+  "position:fixed;z-index:79;left:.75rem;right:.75rem;bottom:calc(.75rem + var(--aviso-sube,0px) + env(safe-area-inset-bottom,0px));max-width:34rem;margin:0 auto;box-sizing:border-box;padding:.8rem 1rem .9rem;border-radius:16px;background:#2C221C;color:#FDFAF5;font-size:1rem;line-height:1.35;text-align:center;box-shadow:0 14px 34px -14px rgba(44,34,28,.7)";
 
 function script(ga: string, pixel: string) {
   return `(function(){
