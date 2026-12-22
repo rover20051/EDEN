@@ -76,7 +76,7 @@ export async function procesarPagoNave(e: EntornoNave, idPago: string, soloToken
         return { estado: "revisar", pedidoId: p.id };
       }
       const nuevo = (r as { nuevo: boolean }).nuevo;
-      if (nuevo) after(() => notificarPagoConfirmado(p.id));
+      if (nuevo) after(() => notificarPagoConfirmado(p.id, { prueba: e === "prueba" }));
       return { estado: "aprobado", pedidoId: p.id, nuevo };
     }
     case "PENDING": {

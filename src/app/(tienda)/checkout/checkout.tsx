@@ -74,8 +74,8 @@ const ORIGENES: [string, string][] = [
 
 /**
  * De dónde vino la visita (lo guarda la portada en «eden-visita») y el id de Google Analytics de este navegador
- * (cookies _ga y _ga_XXXX), para que la venta llegue a Analytics con su origen cuando se confirma el pago.
- * Nada personal: ni mail ni nombre.
+ * (cookies _ga y _ga_XXXX), para que la venta llegue a Analytics con su origen cuando se confirma el pago. Si el píxel
+ * de Meta corrió en este navegador, también sus cookies (_fbp y _fbc). Nada personal: ni mail ni nombre.
  */
 function medicionDelNavegador(): DatosCheckout["medicion"] {
   const m: Record<string, string> = {};
@@ -83,7 +83,7 @@ function medicionDelNavegador(): DatosCheckout["medicion"] {
     const visita = JSON.parse(localStorage.getItem("eden-visita") ?? "null") as Record<string, unknown> | null;
     if (visita && typeof visita === "object")
       for (const k of ["fuente", "medio", "campana", "gclid", "fbclid", "sitio", "entrada", "fecha"])
-        if (typeof visita[k] === "string" && visita[k]) m[k] = String(visita[k]).slice(0, 200);
+        if (typeof visita[k] === "string" && visita[k]) m[k] = String(visita[k]).slice(0, k === "fbclid" ? 300 : 200);
   } catch {}
   try {
     const cookies = Object.fromEntries(document.cookie.split("; ").map((c) => [c.slice(0, c.indexOf("=")), c.slice(c.indexOf("=") + 1)]));
@@ -94,6 +94,13 @@ function medicionDelNavegador(): DatosCheckout["medicion"] {
     const flujo = Object.keys(cookies).find((k) => k.startsWith("_ga_"));
     const ses = flujo ? /^GS\d\.\d\.s?(\d+)/.exec(cookies[flujo]) : null;
     if (ses) m.ga_sesion = ses[1];
+    // Sin _fbp el píxel no corrió (bloqueador, «No, gracias») y a Meta no se le cuenta nada. _fbc es el clic en el anuncio;
+    // si la cookie ya venció, se arma como pide Meta con el fbclid y la fecha de esa visita.
+    if (cookies._fbp) {
+      m.fbp = cookies._fbp;
+      if (cookies._fbc) m.fbc = cookies._fbc;
+      else if (m.fbclid) m.fbc = `fb.1.${Date.parse(m.fecha) || Date.now()}.${m.fbclid}`;
+    }
   } catch {}
   return Object.keys(m).length ? m : undefined;
 }

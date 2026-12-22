@@ -65,7 +65,7 @@ export async function pagarConTarjetaPrueba(token: string, datos: DatosTarjeta):
     return { ok: false, error: "No pudimos confirmar el pago. Probá de nuevo en un momento." };
   }
   const r = data as { id: string; nuevo: boolean };
-  if (r.nuevo) after(() => notificarPagoConfirmado(r.id));
+  if (r.nuevo) after(() => notificarPagoConfirmado(r.id, { prueba: true }));
   return { ok: true };
 }
 

@@ -91,7 +91,7 @@ export async function procesarPagoMP(e: EntornoMP, idPago: string, soloToken?: s
         return { estado: "revisar", pedidoId: p.id };
       }
       const nuevo = (r as { nuevo: boolean }).nuevo;
-      if (nuevo) after(() => notificarPagoConfirmado(p.id));
+      if (nuevo) after(() => notificarPagoConfirmado(p.id, { prueba: e === "prueba" }));
       return { estado: "aprobado", pedidoId: p.id, nuevo };
     }
     case "pending":

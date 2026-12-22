@@ -35,6 +35,9 @@ export default function TiendaLayout({ children }: { children: React.ReactNode }
       <main className={`mx-auto w-full max-w-6xl flex-1 py-10 md:py-14 ${lados}`}>{children}</main>
       <footer className={`border-t border-borde pt-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-center text-base italic text-tenue ${lados}`}>
         Edén · Biblias artesanales de cuero, hechas a mano en Argentina.
+        <Link href="/privacidad" className="mx-auto mt-1 flex min-h-11 w-fit items-center px-2 underline underline-offset-4 hover:text-tinta">
+          Privacidad y cookies
+        </Link>
       </footer>
     </div>
   );
