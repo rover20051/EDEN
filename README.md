@@ -151,7 +151,7 @@ Qué hace, y qué no:
 
 - `/arrepentimiento` tiene el formulario y la política de cambios. Está enlazado en la puerta, la barra, el menú, el pie y la ficha de cada Biblia de la portada, arriba de todas las páginas de la tienda, antes de confirmar la compra y en el link de cada pedido (Disposición 954/2025, art. 34 de la Ley 24.240 y arts. 1110 a 1116 del Código Civil y Comercial).
 - Entrega un código en el momento, manda el mail «Recibimos tu arrepentimiento» si esa dirección ya compró y avisa a las socias. Si la persona no escribió el número y tiene varias compras, no adivina: el aviso dice que hay que buscarla. Se resuelven en Contactos; mientras haya uno pendiente se ve en el inicio. La plata se devuelve afuera, desde Mercado Pago o el banco.
-- Si alguna vez se vuelve a montar la portada con `montar-landing/montar.py`, usar `--con-arrepentimiento`: sin esa opción, saca los enlaces.
+- La portada se edita directo en `public/index.html`. No volver a generarla con `montar-landing/montar.py`: quedó viejo y borraría estos enlaces y la medición (`/medicion.js`).
 
 ## Pendientes conocidos
 
