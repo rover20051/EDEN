@@ -12,9 +12,9 @@ import { pixelMeta } from "@/lib/medicion-meta";
 // El píxel de Meta corre solo en la vidriera (VIDRIERA): nunca en el checkout, en el link privado de un pedido ni en la baja
 // de las Cartas, donde la dirección o los campos tienen datos de la persona. Recibe el evento y el monto, no el producto; con
 // «autoConfig» apagado no lee los botones ni los datos de la página, y con «disablePushState» no anota cada cambio de vista.
-// Con el píxel prendido aparece el aviso de cookies que piden los términos de Meta. En la portada con la puerta cerrada no se
-// vería, así que el píxel anota los eventos pero recién se carga cuando la persona entra. «No, gracias» apaga Google y Meta en
-// ese navegador y borra sus cookies (localStorage «eden-cookies» = "no"); se puede cambiar en /privacidad.
+// Con el píxel prendido aparece el aviso de cookies que piden los términos de Meta. Los eventos se anotan, pero Meta se carga
+// recién cuando el aviso se ve de verdad: en la portada lo pueden tapar la puerta o una carta abierta. «No, gracias» apaga
+// Google y Meta en ese navegador y borra sus cookies (localStorage «eden-cookies» = "no"); se puede cambiar en /privacidad.
 
 const GA = /^G-[A-Z0-9]{4,16}$/;
 
@@ -39,9 +39,12 @@ const VISITA = String.raw`try{
 }catch(_){}`;
 
 const AVISO = `<span>Usamos cookies de Google y de Meta para medir las visitas y nuestros anuncios. <a href="/privacidad#cookies" style="color:inherit;text-decoration:underline;text-underline-offset:3px;white-space:nowrap">Más información</a></span>
-<span style="display:inline-flex;gap:.6rem;margin:.4rem 0 .1rem .8rem;white-space:nowrap">${["No, gracias", "Entendido"]
-  .map((x) => `<button type="button" style="font:inherit;color:inherit;background:none;border:1px solid currentColor;border-radius:999px;min-height:40px;padding:.2rem 1rem .3rem;cursor:pointer">${x}</button>`)
+<span style="display:flex;justify-content:center;gap:.7rem;margin-top:.6rem">${["No, gracias", "Entendido"]
+  .map((x) => `<button type="button" style="font:inherit;color:inherit;background:none;border:1px solid currentColor;border-radius:999px;min-height:44px;padding:.3rem 1.2rem .4rem;cursor:pointer">${x}</button>`)
   .join("")}</span>`;
+// Abajo y por encima de las fichas y las cartas de la portada (65), pero debajo del menú y del carrito (80): no tapa «Finalizar pedido».
+const ESTILO_AVISO =
+  "position:fixed;z-index:79;left:.75rem;right:.75rem;bottom:calc(.75rem + env(safe-area-inset-bottom,0px));max-width:34rem;margin:0 auto;box-sizing:border-box;padding:.8rem 1rem .9rem;border-radius:16px;background:#2C221C;color:#FDFAF5;font-size:1rem;line-height:1.35;text-align:center;box-shadow:0 14px 34px -14px rgba(44,34,28,.7)";
 
 function script(ga: string, pixel: string) {
   return `(function(){
@@ -53,7 +56,7 @@ function vidriera(){return VIDRIERA.test(location.pathname);}
 function cargar(src){var s=d.createElement("script");s.async=true;s.src=src;d.head.appendChild(s);}
 function apagar(){
   if(GA)w["ga-disable-"+GA]=true;
-  if(w.fbq)w.fbq("consent","revoke");
+  if(w.fbq){if(w.fbq.callMethod)w.fbq("consent","revoke");else w.fbq.queue.length=0;}
   GA=PX="";
   var host=location.hostname.split(".");
   d.cookie.split("; ").forEach(function(c){
@@ -61,30 +64,28 @@ function apagar(){
     for(var i=0;i<=host.length;i++)d.cookie=n+"=;path=/;max-age=0"+(i<host.length?";domain="+host.slice(i).join("."):"");
   });
 }
+function cargarMeta(){if(PX&&!w.fbq.cargado){w.fbq.cargado=1;cargar("https://connect.facebook.net/en_US/fbevents.js");}}
 function aviso(){
-  var barra=d.getElementById("barraCafe"),a=d.createElement("div"),remedir=function(){w.dispatchEvent(new Event("resize"));};
-  a.setAttribute("role","region");a.setAttribute("aria-label","Aviso de cookies");a.innerHTML=${JSON.stringify(AVISO)};
-  a.style.cssText="text-align:center;font-size:.95rem;line-height:1.35;"+(barra?"margin-top:.5rem;padding-top:.5rem;border-top:1px solid rgba(253,250,245,.25)":"background:#2C221C;color:#FDFAF5;padding:.6rem 1rem");
+  if(d.readyState==="loading")return d.addEventListener("DOMContentLoaded",aviso);
+  var a=d.createElement("div");
+  a.setAttribute("role","region");a.setAttribute("aria-label","Aviso de cookies");a.style.cssText=${JSON.stringify(ESTILO_AVISO)};a.innerHTML=${JSON.stringify(AVISO)};
   [].forEach.call(a.getElementsByTagName("button"),function(b,i){b.onclick=function(){
     try{localStorage.setItem("eden-cookies",i?"si":"no");}catch(_){}
-    if(!i)apagar();
-    a.remove();if(barra&&!barra.textContent.trim())barra.hidden=true;
-    remedir();
+    if(i)cargarMeta();else apagar();
+    a.remove();w.dispatchEvent(new Event("eden-cookies"));
   };});
-  if(barra){barra.hidden=false;barra.appendChild(a);}else d.body.insertBefore(a,d.body.firstChild);
-  remedir();
-}
-function cargarMeta(){cargar("https://connect.facebook.net/en_US/fbevents.js");if(!eligio)aviso();}
-function alEntrar(){
-  if(d.readyState==="loading")return d.addEventListener("DOMContentLoaded",alEntrar);
-  var puerta=d.body.classList.contains("cerrado")&&d.getElementById("entrar");
-  if(puerta)puerta.addEventListener("click",cargarMeta,{once:true});else cargarMeta();
+  d.body.appendChild(a);
+  (function mirar(){
+    if(!a.isConnected)return;
+    var r=a.getBoundingClientRect();
+    if(a.contains(d.elementFromPoint(r.left+r.width/2,r.top+r.height/2)))cargarMeta();else setTimeout(mirar,700);
+  })();
 }
 if(eligio==="no")apagar();
 if(GA){w.dataLayer=w.dataLayer||[];w.gtag=w.gtag||function(){w.dataLayer.push(arguments);};w.gtag("js",new Date());w.gtag("config",GA);cargar("https://www.googletagmanager.com/gtag/js?id="+GA);}
 if(PX&&vidriera()&&!w.fbq){
   var f=w.fbq=function(){f.callMethod?f.callMethod.apply(f,arguments):f.queue.push(arguments);};if(!w._fbq)w._fbq=f;f.push=f;f.loaded=true;f.version="2.0";f.queue=[];
-  f.disablePushState=true;w.fbq("set","autoConfig",false,PX);w.fbq("init",PX);w.fbq("track","PageView");alEntrar();
+  f.disablePushState=true;w.fbq("set","autoConfig",false,PX);w.fbq("init",PX);w.fbq("track","PageView");if(eligio)cargarMeta();else aviso();
 }
 var EVENTOS={ver:["view_item","ViewContent"],agregar:["add_to_cart","AddToCart"],checkout:["begin_checkout"],compra:["purchase"],reservado:["pedido_reservado"],whatsapp:["contacto_whatsapp","Contact"],suscripcion:["generate_lead","Lead"],lista_espera:["lista_de_espera","ListaEspera",1]};
 function medir(ev,datos){

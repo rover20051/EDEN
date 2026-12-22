@@ -91,7 +91,8 @@ export async function confirmarPedido(datos: DatosCheckout): Promise<ResultadoCh
   const parsed = checkoutSchema.safeParse(datos);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Revisá los datos" };
   const d = parsed.data;
-  if ((await estadoVenta()) === "cerrada") return { ok: false, error: "Todavía no abrimos las ventas. ¡Muy pronto!" };
+  const venta = await estadoVenta();
+  if (venta === "cerrada") return { ok: false, error: "Todavía no abrimos las ventas. ¡Muy pronto!" };
   if (esVistaPrevia()) return { ok: false, error: "Esta es una vista previa: acá no se toman pedidos." };
   const modo = await modoPago();
   if (d.medio_pago === "tarjeta" && !modo) {
@@ -166,8 +167,9 @@ export async function confirmarPedido(datos: DatosCheckout): Promise<ResultadoCh
   // Origen de la visita para medir qué trae ventas (migración 0024). Si la columna todavía no existe, solo se avisa en el log.
   if (d.medicion && Object.keys(d.medicion).length)
     after(async () => {
-      // Meta pide también el tipo de navegador para contar la venta (medicion-meta.ts); sin su píxel no se guarda.
-      const navegador = d.medicion?.fbp ? ((await headers()).get("user-agent") ?? "").slice(0, 400) : "";
+      // Meta pide también el tipo de navegador para contar la venta (medicion-meta.ts). Sin su píxel, o con el link de
+      // prueba, no se guarda: así una compra de prueba no se manda aunque después se confirme desde el back office.
+      const navegador = d.medicion?.fbp && venta !== "prueba" ? ((await headers()).get("user-agent") ?? "").slice(0, 400) : "";
       const { error: e } = await sb.from("pedidos").update({ medicion: { ...d.medicion, ...(navegador ? { navegador } : {}) } }).eq("id", pedido.id);
       if (e) console.error("[medicion] no se guardó el origen del pedido", e.message);
     });

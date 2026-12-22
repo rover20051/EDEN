@@ -3,7 +3,11 @@
 import { useSyncExternalStore } from "react";
 
 const CLAVE = "eden-cookies"; // la misma que lee /medicion.js
-const suscribir = () => () => {};
+// El aviso de cookies avisa con este evento cuando la persona elige ahí.
+const suscribir = (alCambiar: () => void) => {
+  addEventListener(CLAVE, alCambiar);
+  return () => removeEventListener(CLAVE, alCambiar);
+};
 function elegido() {
   try {
     return localStorage.getItem(CLAVE) ?? "";
