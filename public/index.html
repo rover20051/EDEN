@@ -277,7 +277,7 @@ footer{border-top:1px solid var(--linea);padding:4rem clamp(1.25rem,5vw,3rem) 2r
 footer h3{font-weight:400;font-size:1.25rem;color:var(--tinta);margin:0 0 .8rem}
 footer ul{list-style:none;margin:0;padding:0}
 footer li{margin:0 0 .4rem}
-.pie-legal{max-width:1180px;margin:3.5rem auto 0;padding-top:1.5rem;border-top:1px solid var(--linea);font-size:.95rem;display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap}
+.pie-legal{max-width:1180px;margin:3.5rem auto 0;padding-top:1.5rem;border-top:1px solid var(--linea);font-size:.95rem;display:flex;gap:.4rem 1.5rem;flex-wrap:wrap}
 @media (max-width:860px){.pie-rejilla{grid-template-columns:1fr 1fr}.pie-marca{grid-column:1 / -1}}
 
 .devo-cab{text-align:center;padding:clamp(5rem,10vw,8rem) 1.5rem 0}
@@ -4009,7 +4009,7 @@ const CONTACTO = { correo:"hola@casaeden.com.ar", whatsapp:"5491150541283" };
           ${precioFicha(p)}
           ${coloresFicha(p)}
           ${compraFicha(p)}
-          <p class="fb-confianza">Envío por moto, gratis a CABA · <a href="#ayuda">Envíos y cambios</a></p>
+          <p class="fb-confianza">Envío por moto, gratis a CABA · <a href="#ayuda">Envíos y cambios</a> · <a href="/arrepentimiento">Botón de arrepentimiento</a></p>
           ${setVisible() ? `<a class="fb-set" href="#grupo-sets" data-categoria="set" data-preset-b="${esc(p.id)}">Sumale el journal y llevate el set por ${fmt(PRECIO_SET)}</a>` : ""}
           <div class="fb-specs">${especs}</div>
         </div>

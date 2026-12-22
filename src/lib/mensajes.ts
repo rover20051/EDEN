@@ -390,7 +390,11 @@ export async function notificarArrepentimiento(a: { codigo: string; nombre: stri
       pedidoId: null,
       tipo: "aviso_arrepentimiento",
       texto: `↩️ Arrepentimiento ${escapar(a.codigo)} · ${escapar(nombreCorto(a.nombre))}${pedido ? ` · ${escapar(pedido)}` : ""}\n${
-        pedido ? "Coordiná la vuelta de la pieza y la devolución." : "No coincide con ninguna compra de ese mail: revisalo antes de responder."
+        pedido
+          ? "Coordiná la vuelta de la pieza y la devolución."
+          : a.esCliente
+            ? "Ese mail compró, pero no quedó claro qué pedido es: buscalo en Pedidos."
+            : "Ese mail no figura en ninguna compra: puede haber comprado con otro."
       }`,
     });
     if (!a.esCliente) return;
