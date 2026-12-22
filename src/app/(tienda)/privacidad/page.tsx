@@ -48,7 +48,10 @@ export default function Privacidad() {
             </li>
             <li>Si nos escribís, te anotás a las Cartas del jardín o pedís que te avisemos de una pieza: lo que completes en ese formulario.</li>
             <li>Si dejás una reseña: tu nombre, el texto y la foto que subas.</li>
-            <li>De dónde llegaste a la tienda (por ejemplo, Instagram o un buscador), junto con tu pedido.</li>
+            <li>
+              Junto con tu pedido: de dónde llegaste a la tienda (por ejemplo, Instagram o un buscador) y el identificador de medición que Google
+              {conMeta ? " y Meta dejan en tu navegador, con el tipo de navegador que usás" : " deja en tu navegador"}.
+            </li>
           </ul>
         </Seccion>
 
@@ -62,7 +65,10 @@ export default function Privacidad() {
         <Seccion titulo="Con quién los compartimos">
           <p>No vendemos tus datos. Los ve el equipo de Edén y, cada uno para su parte, estos servicios:</p>
           <ul>
-            <li>Mercado Pago, que cobra. Los datos de tu tarjeta van directo a Mercado Pago: no los vemos ni los guardamos.</li>
+            <li>
+              Mercado Pago o Nave, que cobran. El formulario de la tarjeta es de ellos y puede tener su propia medición. Los datos de tu tarjeta les llegan
+              directo: no los vemos ni los guardamos.
+            </li>
             <li>Quien lleva tu pedido, que recibe lo necesario para entregarlo.</li>
             <li>Supabase (donde están guardados los pedidos), Vercel (donde está publicada la tienda) y Resend (que manda los mails).</li>
             <li>Google{conMeta && " y Meta"}, para medir las visitas{conMeta && " y los anuncios"}. Más abajo te contamos cómo decir que no.</li>
