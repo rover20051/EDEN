@@ -133,11 +133,11 @@ Apagado hasta que estén las dos variables en Vercel, **solo en Production**, y 
 
 Qué hace, y qué no:
 
-- El píxel corre en la portada, `/coleccion`, `/preguntas-frecuentes` y `/privacidad`. Nunca en `/checkout`, `/pedido/…` ni `/baja`: ahí la dirección o los campos tienen datos de la persona. Manda visitas, ver un producto, agregar al carrito, consulta por WhatsApp, Cartas y lista de espera, con el monto y sin el producto.
+- El píxel corre en la portada, `/coleccion`, `/preguntas-frecuentes` y `/privacidad`. Nunca en `/checkout`, `/pedido/…` ni `/baja`: ahí la dirección o los campos tienen datos de la persona. Manda visitas, ver un producto, agregar al carrito, consulta por WhatsApp, Cartas y lista de espera, con el monto. El producto no va como dato, pero Meta también recibe la dirección de la página, y la de una Biblia nombra su diseño.
 - La venta la manda el servidor cuando se confirma el pago (`src/lib/medicion-meta.ts`): monto, identificador que el píxel dejó en ese navegador y tipo de navegador. Ni nombre, ni mail, ni teléfono. En el historial del pedido queda «Venta contada en Meta».
 - No se cuentan los pedidos sin ese identificador (cargados a mano, por WhatsApp, con bloqueador de anuncios o de quien dijo que no) ni los pagos hechos con el link de prueba. Es normal que Meta muestre menos ventas que el back office.
 - Con el píxel prendido aparece abajo el aviso de cookies («No, gracias» apaga Google y Meta en ese navegador). Meta se carga recién cuando ese aviso se ve, y `/privacidad` suma la parte de Meta. Lo piden los términos de las herramientas de Meta.
-- En el Administrador de eventos, dejar **apagadas** las coincidencias avanzadas automáticas (mandarían el mail y el teléfono), «Automatically include more detailed page and product info» (el nombre y la descripción de cada producto) y «Measure conversions on customer devices». Las dos últimas vienen prendidas, y `/privacidad` dice que Meta no recibe eso.
+- En el Administrador de eventos, dejar **apagadas** las coincidencias avanzadas automáticas (mandarían el mail y el teléfono), «Automatically include more detailed page and product info» (el nombre y la descripción de cada producto) y «Measure conversions on customer devices». Las dos últimas pueden aparecer ya prendidas, y `/privacidad` dice que Meta no recibe eso.
 
 ## Reglas que no se rompen
 
