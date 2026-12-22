@@ -8,6 +8,10 @@ const GENERALES = [
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
 ];
 const NO_INDEXAR = { key: "X-Robots-Tag", value: "noindex, nofollow" };
+// Direcciones con datos de la persona (el link del pedido, el mail en la baja de las Cartas): al salir de ahí, la página
+// siguiente (y el píxel de Meta, que corre en la portada) recibe solo el dominio. El checkout también: de ahí se pasa al
+// pedido sin recargar y sigue valiendo su cabecera.
+const SIN_DIRECCION = { key: "Referrer-Policy", value: "strict-origin" };
 // El back office y el ingreso: en ningún marco y fuera de los buscadores.
 const PRIVADAS = [
   { key: "X-Frame-Options", value: "DENY" },
@@ -23,7 +27,8 @@ const nextConfig: NextConfig = {
     return [
       { source: "/:path*", headers: GENERALES },
       ...["/admin/:path*", "/login", "/api/admin/:path*"].map((source) => ({ source, headers: PRIVADAS })),
-      ...["/pedido/:path*", "/checkout"].map((source) => ({ source, headers: [NO_INDEXAR] })),
+      ...["/pedido/:path*", "/checkout"].map((source) => ({ source, headers: [NO_INDEXAR, SIN_DIRECCION] })),
+      { source: "/baja", headers: [SIN_DIRECCION] },
     ];
   },
   // La web pública sigue siendo el HTML original (public/index.html) hasta migrarla a componentes.

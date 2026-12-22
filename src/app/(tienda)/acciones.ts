@@ -1,6 +1,7 @@
 "use server";
 
 import { normalizarWhatsApp } from "@/lib/telefono";
+import { headers } from "next/headers";
 import { after } from "next/server";
 import { z } from "zod";
 import { cartaAlSuscribirse } from "@/lib/carta-del-mes";
@@ -64,6 +65,9 @@ const checkoutSchema = z.object({
       sitio: z.string().trim().max(120).optional(),
       entrada: z.string().trim().max(200).optional(),
       fecha: z.string().trim().max(40).optional(),
+      // Lo que dejó el píxel de Meta (cookies _fbp y _fbc). Si viene raro, se descarta solo eso.
+      fbp: z.string().regex(/^fb\.\d{1,2}\.\d{10,16}\.[\w.-]{1,60}$/).optional().catch(undefined),
+      fbc: z.string().regex(/^fb\.\d{1,2}\.\d{10,16}\.[\w.-]{1,500}$/).optional().catch(undefined),
     })
     .optional()
     .catch(undefined),
@@ -162,7 +166,9 @@ export async function confirmarPedido(datos: DatosCheckout): Promise<ResultadoCh
   // Origen de la visita para medir qué trae ventas (migración 0024). Si la columna todavía no existe, solo se avisa en el log.
   if (d.medicion && Object.keys(d.medicion).length)
     after(async () => {
-      const { error: e } = await sb.from("pedidos").update({ medicion: d.medicion }).eq("id", pedido.id);
+      // Meta pide también el tipo de navegador para contar la venta (medicion-meta.ts); sin su píxel no se guarda.
+      const navegador = d.medicion?.fbp ? ((await headers()).get("user-agent") ?? "").slice(0, 400) : "";
+      const { error: e } = await sb.from("pedidos").update({ medicion: { ...d.medicion, ...(navegador ? { navegador } : {}) } }).eq("id", pedido.id);
       if (e) console.error("[medicion] no se guardó el origen del pedido", e.message);
     });
   // Se suscribió al comprar: a Resend y la carta de este mes al toque.

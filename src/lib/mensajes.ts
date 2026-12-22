@@ -1,6 +1,7 @@
 import "server-only";
 import { ars, numeroPedido } from "@/lib/format";
 import { avisoYaSalio, mandarAviso, mandarMail, yaRegistrado } from "@/lib/mails/envio";
+import { medirCompraMeta } from "@/lib/medicion-meta";
 import { medirCompraServidor } from "@/lib/medicion-servidor";
 import { textosDeMail } from "@/lib/mails/textos";
 import { escapar } from "@/lib/mails/html";
@@ -227,7 +228,7 @@ export async function notificarCuponEfectivo(pedidoId: string, cupon: { medio: s
 }
 
 /** Pago confirmado (tarjeta aprobada o transferencia confirmada): mail al cliente + aviso a las socias. */
-export async function notificarPagoConfirmado(pedidoId: string): Promise<void> {
+export async function notificarPagoConfirmado(pedidoId: string, { prueba = false }: { prueba?: boolean } = {}): Promise<void> {
   try {
     const d = await cargar(pedidoId);
     if (!d || d.p.tipo === "salida") return;
@@ -245,6 +246,8 @@ export async function notificarPagoConfirmado(pedidoId: string): Promise<void> {
   }
   // La venta en Google Analytics, con el origen de la visita que trajo el pedido (si hay GA_API_SECRET en Vercel).
   await medirCompraServidor(pedidoId);
+  // Y a Meta, para saber qué anuncios venden (si hay META_CAPI_TOKEN). Los pagos hechos con el link de prueba no son ventas.
+  if (!prueba) await medirCompraMeta(pedidoId);
 }
 
 /** Pedido despachado: mail "va en camino" con el seguimiento. */
