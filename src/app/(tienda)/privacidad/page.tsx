@@ -96,7 +96,10 @@ export default function Privacidad() {
               </p>
             </>
           )}
-          <p>Si no querés que usemos estas cookies, tocá el botón. Vale para este navegador, de acá en adelante, y la tienda funciona igual.</p>
+          <p>
+            Si no querés que usemos estas cookies, tocá el botón. Vale para este navegador, de acá en adelante, y la tienda funciona igual. Las compras las
+            seguimos contando en Google Analytics, sin tu nombre ni tus datos de contacto.
+          </p>
           <ElegirCookies />
           {conMeta && (
             <p>
