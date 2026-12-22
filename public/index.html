@@ -1095,8 +1095,9 @@ button.cj-nota:hover .cj-nota-abrir{transform:translateX(4px)}
 .fb-set:hover{color:var(--oro)}
 .fb-fija{position:sticky;bottom:0;z-index:4;display:flex;align-items:center;gap:1rem;padding:.7rem clamp(1rem,4vw,2.5rem) calc(.7rem + env(safe-area-inset-bottom,0px));background:color-mix(in srgb,var(--papel) 96%,transparent);backdrop-filter:blur(6px);box-shadow:0 -1px 0 var(--linea)}
 .fb-fija[hidden]{display:none}
-/* El aviso de cookies (/medicion.js) sube para no tapar «Agregar al carrito»; con la barra del carrito, también */
+/* El aviso de cookies (/medicion.js) sube para no tapar «Agregar al carrito» ni, en el celular, el botón de WhatsApp */
 body:has(.ficha.abierta .fb-fija:not([hidden])){--aviso-sube:4.2rem}
+@media (max-width:860px){ body{--aviso-sube:4.2rem} }
 .fb-fija-nombre{flex:1;font-size:1.25rem}
 .fb-fija-precio{color:var(--texto-suave)}
 .fb-fija .boton.lleno{padding:.55rem 1.2rem .6rem}
@@ -1854,7 +1855,7 @@ img.cj-flores{transform-origin:50% 100%}
   .barra-compra-txt{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .barra-compra-txt small{font-size:.95rem;font-style:italic;color:var(--texto-suave);margin-left:.35rem}
   .barra-compra-ir{flex:none;background:var(--tinta);color:var(--papel);padding:.6rem 1.15rem .65rem;font-size:1rem}
-  body.con-barra{padding-bottom:calc(3.9rem + env(safe-area-inset-bottom,0px));--aviso-sube:3.9rem}
+  body.con-barra{padding-bottom:calc(3.9rem + env(safe-area-inset-bottom,0px))}
   body.con-barra #bandaPrueba{bottom:calc(4.6rem + env(safe-area-inset-bottom,0px))}
 }
 @media (max-width:520px){
