@@ -79,7 +79,7 @@ export default async function Contactos() {
                     {a.pedido.entregado_at ? ` · entregado el ${fecha(a.pedido.entregado_at)}` : " · sin entregar"}
                   </>
                 ) : (
-                  <>No coincide con ninguna compra de ese mail{a.numero_pedido ? ` · escribió «${a.numero_pedido}»` : ""}. Revisalo antes de responder.</>
+                  <>No quedó claro qué pedido es{a.numero_pedido ? ` · escribió «${a.numero_pedido}»` : ""}. Buscalo en Pedidos por su mail o su nombre.</>
                 )}
               </p>
               {a.motivo && <p className="whitespace-pre-wrap break-words font-body-md text-body-md text-on-surface">{a.motivo}</p>}
