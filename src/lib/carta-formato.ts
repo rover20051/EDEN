@@ -1,4 +1,4 @@
-// Formato de las Cartas del jardín: se escriben una vez en el back office y salen igual por mail (día 1) y en la web (día 5).
+// Formato de las Cartas del jardín: se escriben una vez en el back office y salen igual por mail y en la web.
 // Puro: no toca la base, sirve en el servidor y para las pruebas.
 //
 // Cómo se escribe una carta:
@@ -35,7 +35,7 @@ export function romano(n: number): string {
 export const hoyArgentina = (ahora = new Date()) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Argentina/Buenos_Aires" }).format(ahora);
 /** Primer día del mes de hoy en Buenos Aires, "2026-12-01". */
 export const mesArgentina = (ahora = new Date()) => `${hoyArgentina(ahora).slice(0, 8)}01`;
-/** Día en que la carta del mes aparece en la web: el 5. */
+/** Desde qué día las cartas de un mes aparecen en la web: el 5 (si salen por mail más tarde, cuando salen). */
 export const diaWeb = (mes: string) => `${mes.slice(0, 8)}05`;
 /** ¿Ya se ve en la web? */
 export const publicadaEnWeb = (mes: string, ahora = new Date()) => hoyArgentina(ahora) >= diaWeb(mes);

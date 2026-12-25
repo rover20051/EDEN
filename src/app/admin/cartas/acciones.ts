@@ -4,12 +4,13 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import type { Resultado } from "@/app/admin/actions";
 import { requireAdmin } from "@/lib/auth";
-import { faltaColumnaFoto } from "@/lib/carta-formato";
+import { faltaColumnaFoto, mesArgentina, nombreMes } from "@/lib/carta-formato";
 import { MAX_FOTO_BYTES, MIME_FOTO, tipoRealFoto } from "@/lib/fotos";
 import { traerBajas } from "@/lib/cartas";
 import { mandarPrueba } from "@/lib/mails/envio";
 import { type DatosCarta, mailCarta } from "@/lib/mails/plantillas";
 import { casillasPrueba } from "@/lib/mails/remitentes";
+import { esVistaPrevia } from "@/lib/vista-previa";
 
 export type ResultadoCarta = (Resultado & { id?: string }) | null;
 
@@ -18,7 +19,7 @@ const schema = z.object({
   asunto: z.string().trim().min(1, "Falta el asunto").max(120, "El asunto es muy largo"),
   titulo: z.string().trim().min(1, "Falta el título").max(120, "El título es muy largo"),
   cuerpo: z.string().trim().min(1, "Falta el texto de la carta").max(20000, "La carta es muy larga"),
-  /** Mes de la carta ("2027-01-01"): el día 1 sale por mail y el 5 aparece en la web. Vacío = sin mes. */
+  /** Mes de la carta ("2027-01-01"). Puede haber varias en el mismo mes. Vacío = sin mes. */
   mes: z.union([z.literal(""), z.string().regex(/^\d{4}-\d{2}-01$/, "Elegí el mes")]),
   numero: z.union([z.literal(""), z.coerce.number().int("El número va sin decimales").min(1, "El número empieza en 1").max(999)]),
   /** Lo que va debajo de la foto (como «Jardín, Edén / Colección I · De regreso al jardín»). Vacío = el de siempre. */
@@ -28,6 +29,7 @@ const schema = z.object({
 type Supa = Awaited<ReturnType<typeof requireAdmin>>["supabase"];
 const RUTA_FOTO = /^cartas\/[a-z0-9-]+\.(jpg|png|webp)$/;
 const SIN_MIGRACION = "Para guardar la foto y el epígrafe falta correr la migración 0026_carta_foto.sql en Supabase";
+const SIN_VARIAS = "Para tener varias cartas en el mismo mes falta correr la migración 0028_varias_cartas_por_mes.sql en Supabase";
 
 /** Sube la foto de la carta (campo "foto") al bucket "productos", carpeta cartas/. */
 async function subirFotoCarta(supabase: Supa, form: FormData, numero: number | null) {
@@ -92,7 +94,7 @@ export async function guardarCarta(_prev: ResultadoCarta, form: FormData): Promi
     : await supabase.from("cartas").insert(fila).select("id, estado").single();
   if (r.error) {
     if (subida.path) await borrarFotoCarta(supabase, subida.path);
-    return { ok: false, error: r.error.code === "23505" ? "Ya hay otra carta con ese mes o ese número" : r.error.message };
+    return { ok: false, error: r.error.code === "23505" ? (r.error.message.includes("cartas_mes_key") ? SIN_VARIAS : "Ya hay otra carta con ese número") : r.error.message };
   }
   if (!r.data) return { ok: false, error: "No encontramos la carta" };
   // La foto anterior ya no la usa nadie (las rutas no se reusan).
@@ -122,12 +124,16 @@ export async function probarCarta(id: string): Promise<Resultado> {
   return fallos ? { ok: false, error: `Fallaron ${fallos} envíos. Mirá el detalle en Mails y avisos.` } : { ok: true, mensaje: `Prueba enviada a ${casillasPrueba().length} casillas` };
 }
 
-/** Programar: la carta sale sola el día 1 de su mes a las 9 (o en la próxima hora si el mes ya empezó) y el 5 aparece en la web. */
+/** Programar: la carta sale sola el día 1 de su mes a las 9, o en la próxima hora (entre las 9 y las 21) si el mes ya empezó. */
 export async function programarCarta(id: string, programada: boolean): Promise<Resultado> {
   const { supabase } = await requireAdmin();
   const { data: c } = await supabase.from("cartas").select("mes, numero, estado").eq("id", id).maybeSingle();
   if (!c) return { ok: false, error: "No encontramos la carta" };
   if (programada && (!c.mes || !c.numero)) return { ok: false, error: "Para programarla, elegí el mes y el número de la carta" };
+  // El cron solo mira el mes en curso: una carta de un mes que ya pasó no saldría nunca.
+  if (programada && c.estado === "borrador" && c.mes < mesArgentina()) return { ok: false, error: `${nombreMes(c.mes)} ya pasó: para mandarla, elegí ${nombreMes(mesArgentina())} y guardá la carta` };
+  // La vista previa usa la base real: programar ahí haría salir la carta de verdad desde la tienda publicada.
+  if (programada && esVistaPrevia()) return { ok: false, error: "En la vista previa no se programan cartas: saldrían de verdad" };
   if (!programada && c.estado !== "borrador") return { ok: false, error: "Esta carta ya salió por mail: no se puede desprogramar" };
   const { error } = await supabase.from("cartas").update({ programada, updated_at: new Date().toISOString() }).eq("id", id);
   if (error) return { ok: false, error: error.message };

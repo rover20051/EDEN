@@ -6,7 +6,7 @@ import { cartasConfiguradas } from "@/lib/cartas";
 import { fecha, fechaHora } from "@/lib/format";
 import { mailCarta } from "@/lib/mails/plantillas";
 import { casillasPrueba, direccionDe } from "@/lib/mails/remitentes";
-import { diaWeb, faltaColumnaFoto, mesArgentina, nombreMes } from "@/lib/carta-formato";
+import { diaWeb, faltaColumnaFoto, mesArgentina, nombreMes, publicadaEnWeb } from "@/lib/carta-formato";
 import { actualizarBajas, borrarCarta, probarCarta, programarCarta } from "./acciones";
 import { FormCarta } from "./form-carta";
 
@@ -68,12 +68,16 @@ export default async function Cartas({ searchParams }: PageProps<"/admin/cartas"
   const numeroSugerido = Math.max(0, ...cartas.map((c) => c.numero ?? 0)) + 1;
   const mesSugerido = meses.find((m) => m.valor > mesArgentina() && !cartas.some((c) => c.mes === m.valor))?.valor ?? "";
   const estadoDe = (c: Carta) => (c.estado !== "borrador" ? c.estado : c.programada ? "programada" : "borrador");
+  // La que recibe quien se suscribe ahora: la última que salió este mes.
+  const ultimaDelMes = cartas.filter((c) => c.estado === "enviada" && c.mes === mesArgentina()).sort((a, b) => (b.enviada_at ?? "").localeCompare(a.enviada_at ?? ""))[0];
+  const mesPasado = Boolean(abierta?.mes && abierta.mes < mesArgentina());
+  const cuandoSale = !abierta?.mes ? "cuando le pongas mes y número" : abierta.mes > mesArgentina() ? `el ${diaMes(abierta.mes, "1")} a las 9` : "en la próxima hora, entre las 9 y las 21";
   const tarjeta = "flex flex-col gap-2 rounded-2xl bg-surface-container-low p-4 shadow-sm";
   const rotulo = "font-label-sm text-label-sm uppercase tracking-wider text-outline";
 
   return (
     <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-4">
-      <Encabezado ceja="Para quienes se suscribieron" titulo="Cartas del jardín" bajada={`Una por mes: el día 1 a las 9 sale completa por mail a todos, quien se suscribe durante el mes la recibe al toque y el día 5 aparece en la web. Salen desde ${direccionDe("carta")}, solo si están programadas.`}>
+      <Encabezado ceja="Para quienes se suscribieron" titulo="Cartas del jardín" bajada={`Mandá todas las que quieras. Al programarla, sale por mail a todos en la próxima hora (entre las 9 y las 21) o, si es de un mes que no empezó, el día 1 a las 9. Aparece en la web desde el 5, cuando ya salió. Quien se suscribe recibe al toque la última del mes. Salen desde ${direccionDe("carta")}, solo si están programadas.`}>
         <Link href="/admin/cartas" className="flex items-center gap-1.5 rounded-full bg-primary px-4 py-2 font-label-md text-label-md uppercase tracking-wider text-surface">
           <span className="ms text-[16px]">edit</span>
           Nueva carta
@@ -96,22 +100,24 @@ export default async function Cartas({ searchParams }: PageProps<"/admin/cartas"
             <span className={rotulo}>{abierta ? (abierta.numero ? `Carta ${abierta.numero}` : "Carta") : "Nueva carta"}</span>
             {abierta?.mes && (
               <p className="rounded-2xl bg-surface-container-lowest px-3 py-2 font-body-sm text-[13px] text-primary shadow-sm">
-                {abierta.estado === "enviada"
-                  ? `Salió por mail el ${abierta.enviada_at ? fechaHora(abierta.enviada_at) : "—"}${abierta.destinatarios != null ? ` a ${abierta.destinatarios} personas` : ""}. Quien se suscriba este mes la recibe al toque.`
-                  : abierta.programada
-                    ? `Programada: sale por mail el ${diaMes(abierta.mes, "1")} a las 9 (si ese día ya pasó, en la próxima hora).`
-                    : "Borrador: no sale por mail ni se ve en la web hasta que la programes."}
-                {abierta.programada && ` En la web desde el ${diaMes(diaWeb(abierta.mes), "5")}.`}
+                {abierta.estado !== "borrador"
+                  ? `Salió por mail el ${abierta.enviada_at ? fechaHora(abierta.enviada_at) : "—"}${abierta.destinatarios != null ? ` a ${abierta.destinatarios} personas` : ""}.${abierta.id === ultimaDelMes?.id ? " Quien se suscriba este mes la recibe al toque." : ""}`
+                  : mesPasado
+                    ? `${nombreMes(abierta.mes)} ya pasó: así no sale por mail. Para mandarla, ${abierta.programada ? "desprogramala, " : ""}elegí ${nombreMes(mesArgentina())} y guardá.`
+                    : abierta.programada
+                      ? `Programada: sale por mail ${cuandoSale}.`
+                      : "Borrador: no sale por mail ni se ve en la web hasta que la programes."}
+                {abierta.programada && (abierta.estado !== "borrador" || !mesPasado) && ` ${!publicadaEnWeb(abierta.mes) ? `En la web desde el ${diaMes(diaWeb(abierta.mes), "5")}.` : abierta.estado === "borrador" ? "En la web, apenas salga." : "Ya está en la web."}`}
               </p>
             )}
             <FormCarta key={abierta?.id ?? "nueva"} carta={abierta} conFoto={!sinFotos} trabada={Boolean(abierta && (abierta.programada || abierta.estado !== "borrador"))} meses={meses} numeroSugerido={numeroSugerido} mesSugerido={mesSugerido} />
             {abierta && (
               <div className="flex flex-wrap items-center gap-2 border-t border-surface-variant/60 pt-3">
-                {abierta.estado === "borrador" && (
+                {abierta.estado === "borrador" && (abierta.programada || !mesPasado) && (
                   <Accion
                     accion={programarCarta.bind(null, abierta.id, !abierta.programada)}
                     variante={abierta.programada ? "secundaria" : "primaria"}
-                    confirmar={abierta.programada ? undefined : `¿Programar esta carta? Sale por mail a ${activos.length} ${activos.length === 1 ? "persona" : "personas"} el día 1 de su mes a las 9 (si ya pasó, en la próxima hora) y el 5 aparece en la web.`}
+                    confirmar={abierta.programada ? undefined : `¿Programar esta carta? Sale por mail a ${activos.length} ${activos.length === 1 ? "persona" : "personas"} ${cuandoSale}. Una vez que salió, no se puede deshacer.`}
                   >
                     <span className="ms text-[15px]">{abierta.programada ? "edit_calendar" : "schedule_send"}</span>
                     <span>{abierta.programada ? "Desprogramar" : "Programar"}</span>

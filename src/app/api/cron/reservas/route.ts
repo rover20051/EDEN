@@ -10,7 +10,7 @@ export async function GET(req: Request) {
   const enviados = await notificarReservasVencidas();
   // Pedidos reservados que todavía no se pagaron: un recordatorio antes de que venza la reserva.
   const recordatorios = await recordarPedidosSinPagar();
-  // De paso, la carta del mes: el día 1 a las 9 sale a todos (solo manda entre las 9 y las 21).
+  // De paso, las cartas del mes que falten salir (solo manda entre las 9 y las 21).
   const carta = await enviarCartaDelMes();
   return Response.json({ enviados, recordatorios, carta });
 }
