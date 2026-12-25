@@ -35,10 +35,19 @@ export function romano(n: number): string {
 export const hoyArgentina = (ahora = new Date()) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Argentina/Buenos_Aires" }).format(ahora);
 /** Primer día del mes de hoy en Buenos Aires, "2026-12-01". */
 export const mesArgentina = (ahora = new Date()) => `${hoyArgentina(ahora).slice(0, 8)}01`;
+/** Un día y una hora de Buenos Aires ("2026-12-26", "10:30") como instante. Argentina no cambia la hora: siempre es UTC-3. */
+export function instanteArgentina(dia: string, hora: string): Date | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dia) || !/^\d{2}:\d{2}$/.test(hora)) return null;
+  const d = new Date(`${dia}T${hora}:00-03:00`);
+  // Un día que no existe (31/2) se rechaza en lugar de correrse al siguiente.
+  return !Number.isNaN(d.getTime()) && hoyArgentina(d) === dia ? d : null;
+}
+/** La hora de Buenos Aires de un instante, "10:30". */
+export const horaDe = (d: Date) => new Intl.DateTimeFormat("en-GB", { timeZone: "America/Argentina/Buenos_Aires", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(d);
 /** Desde qué día las cartas de un mes aparecen en la web: el 5 (si salen por mail más tarde, cuando salen). */
 export const diaWeb = (mes: string) => `${mes.slice(0, 8)}05`;
-/** ¿Ya se ve en la web? */
-export const publicadaEnWeb = (mes: string, ahora = new Date()) => hoyArgentina(ahora) >= diaWeb(mes);
+/** ¿Ya se ve en la web? Las que se mandan con «Mandar ahora» (web_al_salir) no esperan al 5. */
+export const publicadaEnWeb = (mes: string, webAlSalir = false, ahora = new Date()) => webAlSalir || hoyArgentina(ahora) >= diaWeb(mes);
 
 /** Separa el texto de la carta en partes y bloques. */
 export function leerCarta(cuerpo: string): Parte[] {
@@ -98,6 +107,10 @@ export const EPIGRAFE_CARTA = "Jardín, Edén\nColección I · De regreso al jar
 /** ¿El error de la base es porque todavía no se corrió la migración 0026 (faltan foto_path o epigrafe)? */
 export const faltaColumnaFoto = (e: { code?: string; message?: string } | null | undefined) =>
   Boolean(e && (e.code === "42703" || e.code === "PGRST204") && /foto_path|epigrafe/.test(e.message ?? ""));
+
+/** ¿El error de la base es porque todavía no se corrió la migración 0029 (faltan sale_at o web_al_salir)? */
+export const faltaColumnaHora = (e: { code?: string; message?: string } | null | undefined) =>
+  Boolean(e && (e.code === "42703" || e.code === "PGRST204") && /sale_at|web_al_salir/.test(e.message ?? ""));
 
 /**
  * Foto de una carta (subida desde Back office → Cartas, en el bucket "productos") y su epígrafe.

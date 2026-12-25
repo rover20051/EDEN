@@ -4,9 +4,11 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import type { Resultado } from "@/app/admin/actions";
 import { requireAdmin } from "@/lib/auth";
-import { faltaColumnaFoto, mesArgentina, nombreMes } from "@/lib/carta-formato";
+import { mandarCartaAhora } from "@/lib/carta-del-mes";
+import { faltaColumnaFoto, faltaColumnaHora, instanteArgentina, mesArgentina } from "@/lib/carta-formato";
 import { MAX_FOTO_BYTES, MIME_FOTO, tipoRealFoto } from "@/lib/fotos";
 import { traerBajas } from "@/lib/cartas";
+import { fechaHora } from "@/lib/format";
 import { mandarPrueba } from "@/lib/mails/envio";
 import { type DatosCarta, mailCarta } from "@/lib/mails/plantillas";
 import { casillasPrueba } from "@/lib/mails/remitentes";
@@ -19,7 +21,7 @@ const schema = z.object({
   asunto: z.string().trim().min(1, "Falta el asunto").max(120, "El asunto es muy largo"),
   titulo: z.string().trim().min(1, "Falta el título").max(120, "El título es muy largo"),
   cuerpo: z.string().trim().min(1, "Falta el texto de la carta").max(20000, "La carta es muy larga"),
-  /** Mes de la carta ("2027-01-01"). Puede haber varias en el mismo mes. Vacío = sin mes. */
+  /** Mes de la carta ("2027-01-01"). Puede haber varias en el mismo mes. Vacío = sin mes. Al programarla toma el del día que sale. */
   mes: z.union([z.literal(""), z.string().regex(/^\d{4}-\d{2}-01$/, "Elegí el mes")]),
   numero: z.union([z.literal(""), z.coerce.number().int("El número va sin decimales").min(1, "El número empieza en 1").max(999)]),
   /** Lo que va debajo de la foto (como «Jardín, Edén / Colección I · De regreso al jardín»). Vacío = el de siempre. */
@@ -29,6 +31,7 @@ const schema = z.object({
 type Supa = Awaited<ReturnType<typeof requireAdmin>>["supabase"];
 const RUTA_FOTO = /^cartas\/[a-z0-9-]+\.(jpg|png|webp)$/;
 const SIN_MIGRACION = "Para guardar la foto y el epígrafe falta correr la migración 0026_carta_foto.sql en Supabase";
+const SIN_HORA = "Para elegir el día y la hora falta correr la migración 0029_carta_fecha_y_hora.sql en Supabase";
 const SIN_VARIAS = "Para tener varias cartas en el mismo mes falta correr la migración 0028_varias_cartas_por_mes.sql en Supabase";
 
 /** Sube la foto de la carta (campo "foto") al bucket "productos", carpeta cartas/. */
@@ -124,21 +127,68 @@ export async function probarCarta(id: string): Promise<Resultado> {
   return fallos ? { ok: false, error: `Fallaron ${fallos} envíos. Mirá el detalle en Mails y avisos.` } : { ok: true, mensaje: `Prueba enviada a ${casillasPrueba().length} casillas` };
 }
 
-/** Programar: la carta sale sola el día 1 de su mes a las 9, o en la próxima hora (entre las 9 y las 21) si el mes ya empezó. */
-export async function programarCarta(id: string, programada: boolean): Promise<Resultado> {
+/**
+ * Deja la carta programada para un instante. El mes de la carta (el que se lee en el mail y en la web) pasa a ser el de
+ * ese día. Solo si todavía no salió. Devuelve el error, o null si quedó.
+ */
+async function ponerHora(supabase: Supa, id: string, sale: Date, webAlSalir: boolean): Promise<string | null> {
+  const { data: c } = await supabase.from("cartas").select("numero, estado").eq("id", id).maybeSingle();
+  if (!c) return "No encontramos la carta";
+  if (c.estado !== "borrador") return "Esta carta ya salió por mail";
+  if (!c.numero) return "Primero ponele el número a la carta y guardala";
+  const { data, error } = await supabase
+    .from("cartas")
+    .update({ programada: true, sale_at: sale.toISOString(), web_al_salir: webAlSalir, mes: mesArgentina(sale), updated_at: new Date().toISOString() })
+    .eq("id", id)
+    .eq("estado", "borrador")
+    .select("id")
+    .maybeSingle();
+  if (error) return faltaColumnaHora(error) ? SIN_HORA : error.code === "23505" ? SIN_VARIAS : error.message;
+  return data ? null : "Esta carta ya salió por mail";
+}
+
+/** Programar (o cambiar el horario): sale sola por mail a todos el día y la hora elegidos, de Buenos Aires. */
+export async function programarCarta(id: string, dia: string, hora: string): Promise<Resultado> {
   const { supabase } = await requireAdmin();
-  const { data: c } = await supabase.from("cartas").select("mes, numero, estado").eq("id", id).maybeSingle();
-  if (!c) return { ok: false, error: "No encontramos la carta" };
-  if (programada && (!c.mes || !c.numero)) return { ok: false, error: "Para programarla, elegí el mes y el número de la carta" };
-  // El cron solo mira el mes en curso: una carta de un mes que ya pasó no saldría nunca.
-  if (programada && c.estado === "borrador" && c.mes < mesArgentina()) return { ok: false, error: `${nombreMes(c.mes)} ya pasó: para mandarla, elegí ${nombreMes(mesArgentina())} y guardá la carta` };
+  const sale = instanteArgentina(String(dia), String(hora));
+  if (!sale) return { ok: false, error: "Elegí el día y la hora" };
+  if (sale.getTime() <= Date.now()) return { ok: false, error: "Ese horario ya pasó: elegí otro o tocá «Mandar ahora»" };
+  if (sale.getTime() > Date.now() + 366 * 24 * 60 * 60 * 1000) return { ok: false, error: "Elegí un día dentro del próximo año" };
   // La vista previa usa la base real: programar ahí haría salir la carta de verdad desde la tienda publicada.
-  if (programada && esVistaPrevia()) return { ok: false, error: "En la vista previa no se programan cartas: saldrían de verdad" };
-  if (!programada && c.estado !== "borrador") return { ok: false, error: "Esta carta ya salió por mail: no se puede desprogramar" };
-  const { error } = await supabase.from("cartas").update({ programada, updated_at: new Date().toISOString() }).eq("id", id);
-  if (error) return { ok: false, error: error.message };
+  if (esVistaPrevia()) return { ok: false, error: "En la vista previa no se programan cartas: saldrían de verdad" };
+  const error = await ponerHora(supabase, id, sale, false);
+  if (error) return { ok: false, error };
   refrescar();
-  return { ok: true, mensaje: programada ? "Programada" : "Vuelve a borrador: no sale ni se ve en la web" };
+  return { ok: true, mensaje: `Programada: sale el ${fechaHora(sale)}` };
+}
+
+/** Vuelve a borrador: no sale. Solo si todavía no salió. */
+export async function desprogramarCarta(id: string): Promise<Resultado> {
+  const { supabase } = await requireAdmin();
+  const sacar = (d: Record<string, unknown>) => supabase.from("cartas").update({ ...d, programada: false, updated_at: new Date().toISOString() }).eq("id", id).eq("estado", "borrador").select("id").maybeSingle();
+  let r = await sacar({ sale_at: null, web_al_salir: false });
+  if (faltaColumnaHora(r.error)) r = await sacar({});
+  if (r.error) return { ok: false, error: r.error.message };
+  if (!r.data) return { ok: false, error: "Esta carta ya salió por mail: no se puede desprogramar" };
+  refrescar();
+  return { ok: true, mensaje: "Vuelve a borrador: no sale ni se ve en la web" };
+}
+
+/** Mandar ahora: sale por mail a todos en el momento y se ve en la web, sin esperar al día 5. */
+export async function mandarAhora(id: string): Promise<Resultado> {
+  const { supabase } = await requireAdmin();
+  if (esVistaPrevia()) return { ok: false, error: "En la vista previa no se mandan cartas: saldrían de verdad" };
+  const error = await ponerHora(supabase, id, new Date(), true);
+  if (error) return { ok: false, error };
+  const envio = await mandarCartaAhora(id);
+  if (!envio.ok) {
+    // Si seguro que no salió, vuelve a borrador para que no salga sola más tarde. Si quedó «enviando» o ya salió, no se toca.
+    await supabase.from("cartas").update({ programada: false, sale_at: null, web_al_salir: false }).eq("id", id).eq("estado", "borrador");
+    refrescar();
+    return { ok: false, error: envio.error };
+  }
+  refrescar();
+  return { ok: true, mensaje: `Salió por mail a ${envio.destinatarios} ${envio.destinatarios === 1 ? "persona" : "personas"}. En la web aparece en unos minutos` };
 }
 
 export async function actualizarBajas(): Promise<Resultado> {

@@ -1,6 +1,7 @@
 {
   "crons": [
     { "path": "/api/cron/reservas", "schedule": "20 * * * *" },
+    { "path": "/api/cron/cartas", "schedule": "*/5 * * * *" },
     { "path": "/api/cron/mercadopago", "schedule": "0 13,19 * * *" }
   ]
 }

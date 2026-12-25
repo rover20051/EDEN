@@ -1,15 +1,17 @@
 import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { bajaEnResend, cartasConfiguradas, enviarBroadcast, mandarCartaSuelta } from "@/lib/cartas";
-import { faltaColumnaFoto, hojaWeb, mesArgentina, nombreMes, publicadaEnWeb, romano, tituloHtml } from "@/lib/carta-formato";
+import { faltaColumnaFoto, faltaColumnaHora, hojaWeb, mesArgentina, nombreMes, publicadaEnWeb, romano, tituloHtml } from "@/lib/carta-formato";
 import { mailCarta } from "@/lib/mails/plantillas";
 import { supabaseServidor } from "@/lib/supabase/servidor";
 import { esVistaPrevia } from "@/lib/vista-previa";
 
-// Cartas del mes (pedido de Mich): salen el día 1 a las 9 a toda la base, o en la próxima hora si se programan con el mes
-// ya empezado. Puede haber varias por mes: cada una sale una sola vez. Quien se suscribe recibe al toque la última que
-// salió ese mes. Aparecen en la web cuando ya salieron por mail, desde el día 5. Se escriben en Back office → Cartas y
-// salen solo si están programadas.
+// Cartas del jardín (pedido de Mich y Federico): salen por mail a toda la base el día y la hora que se eligen al
+// programarlas (sale_at), o en el momento con «Mandar ahora». Las que se programaron antes de que se pudiera elegir (sin
+// sale_at) siguen como siempre: el día 1 de su mes a las 9, o en la próxima hora si el mes ya empezó.
+// Puede haber varias por mes: cada una sale una sola vez. Quien se suscribe recibe al toque la última que salió ese mes.
+// Aparecen en la web cuando ya salieron por mail, desde el día 5 (las de «Mandar ahora», en el momento). Se escriben en
+// Back office → Cartas y salen solo si están programadas.
 
 export type CartaMes = {
   id: string;
@@ -22,19 +24,23 @@ export type CartaMes = {
   programada: boolean;
   foto_path?: string | null;
   epigrafe?: string | null;
+  sale_at?: string | null;
+  web_al_salir?: boolean;
 };
 
 const COLUMNAS_BASE = "id, asunto, titulo, cuerpo, mes, numero, estado, programada";
 /** Con la foto y el epígrafe de cada carta (migración 0026). */
 export const COLUMNAS_FOTO = "foto_path, epigrafe";
-
+/** Cuándo sale cada carta y si aparece en la web en el momento (migración 0029). */
+export const COLUMNAS_HORA = "sale_at, web_al_salir";
 
 /**
- * Consulta las cartas con la foto y el epígrafe; si la base todavía no tiene esas columnas, repite sin ellas
- * (así nada deja de andar entre que se publica el código y se corre la migración).
+ * Consulta las cartas con la foto, el epígrafe y la hora de salida; si la base todavía no tiene esas columnas, repite
+ * sin ellas (así nada deja de andar entre que se publica el código y se corre la migración).
  */
 export async function conFotoSiHay<R extends { error: { code?: string; message?: string } | null }>(consulta: (columnas: string) => PromiseLike<R>, base: string): Promise<R> {
-  const r = await consulta(`${base}, ${COLUMNAS_FOTO}`);
+  let r = await consulta(`${base}, ${COLUMNAS_FOTO}, ${COLUMNAS_HORA}`);
+  if (faltaColumnaHora(r.error)) r = await consulta(`${base}, ${COLUMNAS_FOTO}`);
   return faltaColumnaFoto(r.error) ? await consulta(base) : r;
 }
 /** Un envío con error se reintenta en las corridas siguientes, hasta este total. */
@@ -121,36 +127,68 @@ export async function cartaAlSuscribirse(email: string): Promise<void> {
   }
 }
 
+/** ¿Ya le toca salir? Con día y hora elegidos, cuando llegan (a cualquier hora); sin ellos, en su mes entre las 9 y las 21. */
+function leToca(c: Pick<CartaMes, "sale_at" | "mes">): boolean {
+  if (c.sale_at) return Date.parse(c.sale_at) <= Date.now();
+  const h = horaArgentina();
+  return c.mes === mesArgentina() && h >= 9 && h < 21;
+}
+
+/** Manda una carta a toda la base y anota a quién le llegó, así quien se vuelva a suscribir no la recibe de nuevo. */
+async function mandarATodos(cartaId: string) {
+  const envio = await enviarBroadcast(cartaId);
+  if (envio.ok) {
+    const sb = supabaseServidor();
+    const { data: lista } = await sb.from("suscriptores").select("email").is("baja_at", null).not("sincronizado_at", "is", null).limit(5000);
+    const filas = (lista ?? []).map((s) => ({ carta_id: cartaId, email: s.email as string, via: "mes", estado: "enviado", enviado_at: new Date().toISOString() }));
+    for (let i = 0; i < filas.length; i += 500) await sb.from("carta_envios").upsert(filas.slice(i, i + 500), { onConflict: "carta_id,email", ignoreDuplicates: true });
+  } else console.error("[carta del mes] no salió el envío a todos:", envio.error);
+  return envio;
+}
+
 /**
- * Cron de cada hora: el día 1 (o cuando se programen, si el mes ya empezó) manda a toda la base las cartas programadas
- * del mes que falten salir, en orden de número, entre las 9 y las 21. Si una falla, las demás salen igual. Además
- * reintenta los envíos sueltos que fallaron. Nunca tira error. `enviadas`: a cuántas personas salió cada carta.
+ * Manda a toda la base las cartas programadas a las que ya les toca, en orden de número. Si una falla, las demás salen
+ * igual. Corre cada 5 minutos (/api/cron/cartas). Es seguro llamarla de más: cada carta se reserva antes de mandarla.
+ * Nunca tira error. Devuelve a cuántas personas salió cada carta.
+ */
+export async function enviarCartasProgramadas(): Promise<number[]> {
+  const enviadas: number[] = [];
+  if (!listo()) return enviadas;
+  try {
+    const sb = supabaseServidor();
+    const { data, error } = await conFotoSiHay((cols) => sb.from("cartas").select(cols).eq("programada", true).eq("estado", "borrador").order("numero"), COLUMNAS_BASE);
+    if (error) return enviadas;
+    for (const c of (data ?? []) as unknown as CartaMes[]) {
+      if (!leToca(c)) continue;
+      const envio = await mandarATodos(c.id);
+      if (envio.ok) enviadas.push(envio.destinatarios);
+    }
+  } catch (e) {
+    console.error("[carta del mes] enviarCartasProgramadas", e);
+  }
+  return enviadas;
+}
+
+/** «Mandar ahora» del back office: la carta ya quedó programada para este momento. */
+export async function mandarCartaAhora(cartaId: string): Promise<{ ok: true; destinatarios: number } | { ok: false; error: string }> {
+  if (!listo()) return { ok: false, error: "Faltan las claves para mandar las cartas" };
+  return mandarATodos(cartaId);
+}
+
+/**
+ * Cron de cada hora: manda las cartas a las que ya les toca y, entre las 9 y las 21, reintenta los envíos sueltos de
+ * este mes que fallaron. Nunca tira error. `enviadas`: a cuántas personas salió cada carta.
  */
 export async function enviarCartaDelMes(): Promise<{ enviadas: number[]; reintentos: number }> {
-  const r = { enviadas: [] as number[], reintentos: 0 };
-  if (!listo()) return r;
+  const r = { enviadas: await enviarCartasProgramadas(), reintentos: 0 };
   const h = horaArgentina();
-  if (h < 9 || h >= 21) return r;
+  if (!listo() || h < 9 || h >= 21) return r;
   try {
     const sb = supabaseServidor();
     const { data, error } = await conFotoSiHay((cols) => sb.from("cartas").select(cols).eq("mes", mesArgentina()).eq("programada", true).order("numero"), COLUMNAS_BASE);
-    if (error || !data?.length) return r; // sin la migración, o sin cartas programadas este mes
-    const cartas = data as unknown as CartaMes[];
-
-    for (const c of cartas) {
-      if (c.estado !== "borrador") continue;
-      const envio = await enviarBroadcast(c.id);
-      if (envio.ok) {
-        r.enviadas.push(envio.destinatarios);
-        // Se anota a quién le llegó, así quien se vuelva a suscribir este mes no la recibe de nuevo.
-        const { data: lista } = await sb.from("suscriptores").select("email").is("baja_at", null).not("sincronizado_at", "is", null).limit(5000);
-        const filas = (lista ?? []).map((s) => ({ carta_id: c.id, email: s.email as string, via: "mes", estado: "enviado", enviado_at: new Date().toISOString() }));
-        for (let i = 0; i < filas.length; i += 500) await sb.from("carta_envios").upsert(filas.slice(i, i + 500), { onConflict: "carta_id,email", ignoreDuplicates: true });
-      } else console.error("[carta del mes] no salió el envío del mes:", envio.error);
-    }
-
-    // Reintentos de los envíos sueltos que fallaron (solo de las cartas de este mes, y no a quien se dio de baja).
-    const porId = new Map(cartas.map((c) => [c.id, c]));
+    if (error || !data?.length) return r;
+    // Solo de las cartas de este mes, y no a quien se dio de baja.
+    const porId = new Map((data as unknown as CartaMes[]).map((c) => [c.id, c]));
     const { data: fallidos } = await sb.from("carta_envios").select("carta_id, email, intentos").in("carta_id", [...porId.keys()]).eq("estado", "error").lt("intentos", MAX_INTENTOS).limit(REINTENTOS_POR_CORRIDA);
     if (!fallidos?.length) return r;
     const { data: bajas } = await sb.from("suscriptores").select("email").in("email", [...new Set(fallidos.map((f) => f.email as string))]).not("baja_at", "is", null);
@@ -162,12 +200,12 @@ export async function enviarCartaDelMes(): Promise<{ enviadas: number[]; reinten
   return r;
 }
 
-/** Cartas que ya se ven en la web (desde el día 5 de su mes y una vez que salieron por mail), con su hoja armada. */
+/** Cartas que ya se ven en la web (una vez que salieron por mail y desde el día 5 de su mes, salvo las de «Mandar ahora»), con su hoja armada. */
 export async function cartasDeLaWeb(): Promise<{ n: number; numero: string; fecha: string; titulo: string; hoja: string }[]> {
   const sb = supabaseServidor();
   const { data, error } = await conFotoSiHay((cols) => sb.from("cartas").select(cols).eq("programada", true).neq("estado", "borrador").not("mes", "is", null).not("numero", "is", null).order("numero"), "titulo, cuerpo, mes, numero");
   if (error) return [];
-  return ((data ?? []) as unknown as Pick<CartaMes, "titulo" | "cuerpo" | "mes" | "numero" | "foto_path" | "epigrafe">[])
-    .filter((c) => publicadaEnWeb(c.mes))
+  return ((data ?? []) as unknown as Pick<CartaMes, "titulo" | "cuerpo" | "mes" | "numero" | "foto_path" | "epigrafe" | "web_al_salir">[])
+    .filter((c) => publicadaEnWeb(c.mes, c.web_al_salir))
     .map((c) => ({ n: c.numero, numero: romano(c.numero), fecha: nombreMes(c.mes), titulo: tituloHtml(c.titulo), hoja: hojaWeb(c) }));
 }
