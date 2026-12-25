@@ -49,7 +49,7 @@ export function FormCarta({
       <input type="hidden" name="id" value={carta?.id ?? ""} />
       <div className="grid grid-cols-2 gap-3">
         <label>
-          <span className={etiqueta}>Mes en que sale (puede haber varias)</span>
+          <span className={etiqueta}>Mes (al programarla toma el del día que sale)</span>
           {trabada && <input type="hidden" name="mes" value={carta?.mes ?? ""} />}
           <select name={trabada ? undefined : "mes"} disabled={trabada} defaultValue={carta ? (carta.mes ?? "") : mesSugerido} className={`${campo} disabled:opacity-60`}>
             <option value="">Sin mes</option>

@@ -116,7 +116,8 @@ export async function traerBajas(): Promise<number> {
 }
 
 /**
- * Manda la carta a todas las personas activas. Marca "enviando" solo si seguía en borrador: dos clics no mandan dos veces.
+ * Manda la carta a todas las personas activas. Marca "enviando" solo si seguía programada y sin salir: dos clics no
+ * mandan dos veces, y si la desprogramaron un instante antes no sale.
  * Si algo falla antes de mandar, vuelve a borrador para poder reintentar.
  */
 export async function enviarBroadcast(cartaId: string): Promise<{ ok: true; destinatarios: number } | { ok: false; error: string }> {
@@ -124,7 +125,7 @@ export async function enviarBroadcast(cartaId: string): Promise<{ ok: true; dest
   const sb = supabaseServidor();
   // Con la foto y el epígrafe de la carta; si la base todavía no tiene esas columnas, la consulta falla entera (no cambia
   // nada) y se repite sin ellas.
-  const marcar = (cols: string) => sb.from("cartas").update({ estado: "enviando" }).eq("id", cartaId).eq("estado", "borrador").select(cols).maybeSingle();
+  const marcar = (cols: string) => sb.from("cartas").update({ estado: "enviando" }).eq("id", cartaId).eq("estado", "borrador").eq("programada", true).select(cols).maybeSingle();
   const primero = await marcar("asunto, titulo, cuerpo, mes, numero, foto_path, epigrafe");
   const { data: dCarta } = faltaColumnaFoto(primero.error) ? await marcar("asunto, titulo, cuerpo, mes, numero") : primero;
   const carta = dCarta as unknown as DatosCarta | null;
