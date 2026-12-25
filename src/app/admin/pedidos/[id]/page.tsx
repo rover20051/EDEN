@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AccionesPedido } from "@/components/acciones-pedido";
 import { CancelarPedido } from "@/components/cancelar-pedido";
+import { CostoEnvio } from "@/components/editar-costo-envio";
 import { claseBoton } from "@/components/estilos";
 import { EstadoBadge } from "@/components/ui";
 import { fotoDe } from "@/lib/fotos";
@@ -39,7 +40,7 @@ type Detalle = Omit<PedidoFila, "cliente" | "items" | "pagos"> & {
 type Evento = {
   id: number;
   tipo: string;
-  detalle: { a?: Estado; motivo?: string | null; total_antes?: number; total_despues?: number; origen?: string; desde?: Estado; vuelve_al_stock?: boolean };
+  detalle: { a?: Estado; motivo?: string | null; total_antes?: number; total_despues?: number; origen?: string; desde?: Estado; vuelve_al_stock?: boolean; antes?: number; despues?: number };
   actor: string;
   created_at: string;
 };
@@ -59,6 +60,7 @@ const EVENTOS: Record<string, string> = {
   ga4_compra: "Venta contada en Google Analytics",
   resena: "La clienta dejó una reseña",
   cancelacion: "Pedido cancelado",
+  costo_envio: "Costo de envío corregido",
 };
 
 const ORIGENES_ENTREGA: Record<string, string> = { uber: "Uber", andreani: "Andreani", correo_argentino: "Correo Argentino" };
@@ -125,6 +127,8 @@ export default async function DetallePedido({ params }: PageProps<"/admin/pedido
       const totales = !salida && antes != null && despues != null && antes !== despues ? ` · total ${ars(antes)} → ${ars(despues)}` : "";
       return `Productos cambiados${motivo ? `: ${motivo}` : ""}${totales}`;
     }
+    if (e.tipo === "costo_envio" && e.detalle.antes != null && e.detalle.despues != null)
+      return `Costo de envío corregido: ${ars(e.detalle.antes)} → ${ars(e.detalle.despues)}`;
     return EVENTOS[e.tipo] ?? e.tipo;
   };
   const seccion = "rounded-2xl bg-surface-container-low p-3.5 shadow-sm";
@@ -425,10 +429,7 @@ export default async function DetallePedido({ params }: PageProps<"/admin/pedido
                         <span className="text-outline">Seguimiento:</span>
                         <span className="select-all rounded-full bg-surface-container px-2 py-0.5 font-code-num text-code-num font-bold text-primary">{p.envio.seguimiento ?? "—"}</span>
                       </div>
-                      <div className="flex justify-between">
-                        <span className="text-outline">Costo real del envío:</span>
-                        <span className="font-code-num text-code-num font-bold text-primary">{ars(p.envio.costo_real)}</span>
-                      </div>
+                      <CostoEnvio pedidoId={p.id} costo={p.envio.costo_real} />
                     </div>
                   </>
                 ) : (

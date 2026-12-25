@@ -180,6 +180,38 @@ export async function despachar(pedidoId: string, _prev: Resultado | null, form:
   return r;
 }
 
+/**
+ * Corrige el costo real del envío (lo que paga Edén) de un pedido que ya salió, también si ya se entregó.
+ * No toca el total del pedido, lo cobrado ni manda mails: cambia la caja y los números, y queda en el historial.
+ * `antes` es el costo que se veía en pantalla: si otra persona lo cambió mientras tanto, no lo pisa.
+ */
+export async function editarCostoEnvio(pedidoId: string, antes: number, form: FormData): Promise<Resultado> {
+  if (!z.uuid().safeParse(pedidoId).success || !z.number().int().nonnegative().safeParse(antes).success) return fallo("Pedido inválido");
+  const texto = String(form.get("costo") ?? "").trim();
+  if (texto.includes("-") || /[.,]\d{1,2}$/.test(texto)) return fallo("Escribí el costo en pesos, sin centavos (por ejemplo, 5.800)");
+  const costo = aPesos(texto);
+  if (costo == null) return fallo("Falta el costo real del envío");
+  if (costo > 10_000_000) return fallo("Ese costo es demasiado alto: revisalo");
+  if (costo === antes) return ok("El costo quedó igual");
+
+  const { supabase } = await requireAdmin();
+  const { data, error } = await supabase
+    .from("envios")
+    .update({ costo_real: costo })
+    .eq("pedido_id", pedidoId)
+    .eq("costo_real", antes)
+    .select("id");
+  if (error) return fallo(error.message);
+  if (!data?.length) return fallo("No se guardó: el costo de este envío cambió mientras lo editabas. Recargá la página y probá de nuevo");
+
+  const { error: errorHistorial } = await supabase
+    .from("eventos")
+    .insert({ pedido_id: pedidoId, tipo: "costo_envio", detalle: { antes, despues: costo } });
+  if (errorHistorial) console.error("[costo de envío] se guardó, pero no quedó en el historial:", errorHistorial.message);
+  revalidatePath("/admin", "layout");
+  return ok(errorHistorial ? "Costo de envío actualizado (no se pudo anotar en el historial)" : "Costo de envío actualizado");
+}
+
 // ───────────── Plata ─────────────
 
 const gastoSchema = z.object({
