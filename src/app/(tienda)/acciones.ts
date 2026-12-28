@@ -194,7 +194,8 @@ export async function confirmarPedido(datos: DatosCheckout): Promise<ResultadoCh
   // Envío por empresa: se vuelve a cotizar y tiene que coincidir con lo que la persona vio y eligió.
   let envio: { empresa: string; servicio: string; precio: number; gratis_si_alcanza: boolean } | undefined;
   const aj = await ajustesEnvio(sb);
-  if (aj.porEmpresa) {
+  // Sin ninguna empresa activa (envío solo por moto) sigue como siempre: la base usa la tabla por provincia.
+  if (aj.porEmpresa && Object.values(aj.empresas).some((e) => e?.activa)) {
     const cot = await cotizarEnvios(aj, { cp: d.codigo_postal, provincia: d.provincia }, carrito.piezas, carrito.valor);
     if (cot.opciones.length) {
       const elegida = cot.opciones.find((o) => o.id === d.envio?.id);

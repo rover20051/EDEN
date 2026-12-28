@@ -16,7 +16,7 @@ import {
 export type Piezas = Record<TipoProducto, number>;
 
 export type AjustesEnvio = {
-  /** false: falta correr la migración 0021; el checkout sigue con la tabla general por provincia. */
+  /** false: falta correr la migración 0030; el checkout sigue con la tabla general por provincia. */
   porEmpresa: boolean;
   cpOrigen: string | null;
   paquetes: Paquetes;
@@ -71,7 +71,7 @@ export async function ajustesEnvio(sb: SupabaseClient): Promise<AjustesEnvio> {
       tarifas: (data.envio_tarifas as Record<string, number> | null) ?? {},
       gratisDesde: (data.envio_gratis_desde as number | null) ?? null,
     };
-  // Sin la migración 0021: solo la tabla general.
+  // Sin la migración 0030: solo la tabla general.
   const { data: viejo } = await sb.from("ajustes").select("envio_tarifas, envio_gratis_desde").eq("id", 1).maybeSingle();
   return {
     porEmpresa: false,

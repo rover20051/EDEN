@@ -241,6 +241,7 @@ export function Checkout({
   entorno = "real",
   efectivoAparte = false,
   clavePublicaEfectivo = "",
+  envioPorEmpresas = false,
 }: {
   catalogo: CatalogoPublico;
   modoTarjeta: "mercadopago" | "nave" | "prueba" | null;
@@ -250,6 +251,8 @@ export function Checkout({
   /** Tarjeta con Nave y efectivo con Mercado Pago: el efectivo es otra opción. */
   efectivoAparte?: boolean;
   clavePublicaEfectivo?: string;
+  /** Hay alguna empresa de envío activa en Ajustes → Envíos. Si no, la web sigue con el envío por moto. */
+  envioPorEmpresas?: boolean;
 }) {
   const crudo = useSyncExternalStore(suscribir, leerCarrito, () => "[]");
   const router = useRouter();
@@ -287,7 +290,8 @@ export function Checkout({
   const [elegidaId, setElegida] = useState<string | null>(null);
   const [vueltaEnvio, setVueltaEnvio] = useState(0);
   const itemsEnvio = itemsParaEnvio(crudo, catalogo);
-  const claveEnvio = provincia && cpActual && itemsEnvio.length ? JSON.stringify([provincia, cpActual, itemsEnvio, vueltaEnvio]) : "";
+  // Sin empresas activas (envío solo por moto) no se cotiza: el envío sale de la tabla por provincia, como siempre.
+  const claveEnvio = envioPorEmpresas && provincia && cpActual && itemsEnvio.length ? JSON.stringify([provincia, cpActual, itemsEnvio, vueltaEnvio]) : "";
   useEffect(() => {
     if (!claveEnvio) return;
     let vigente = true;
@@ -388,7 +392,19 @@ export function Checkout({
   // "Envío gratis desde": la opción más barata queda sin cargo (la base hace la misma cuenta al crear el pedido).
   const alcanzaGratis = gratisDesde !== null && neto >= gratisDesde;
   const precioOpcion = (o: OpcionEnvio) => (o.masBarata && alcanzaGratis ? 0 : o.precio);
-  const envio: number | null | undefined = !cotizado?.ok ? undefined : elegida ? precioOpcion(elegida) : cotizado.aCoordinar ? null : undefined;
+  const envio: number | null | undefined = !envioPorEmpresas
+    ? !provincia
+      ? undefined
+      : gratisDesde !== null && neto >= gratisDesde
+        ? 0
+        : (catalogo.envio.tarifas[provincia] ?? null)
+    : !cotizado?.ok
+      ? undefined
+      : elegida
+        ? precioOpcion(elegida)
+        : cotizado.aCoordinar
+          ? null
+          : undefined;
   const total = neto + (envio ?? 0);
   const faltaParaGratis = gratisDesde !== null && neto < gratisDesde ? gratisDesde - neto : 0;
 
@@ -609,7 +625,7 @@ export function Checkout({
             {textoEnvio(envio, calculandoEnvio)}
           </dd>
         </div>
-        {faltaParaGratis > 0 && opcionesEnvio.length > 0 && <p className="text-[0.95rem] italic text-tenue">Te faltan {ars(faltaParaGratis)} para el envío gratis.</p>}
+        {faltaParaGratis > 0 && (!envioPorEmpresas || opcionesEnvio.length > 0) && <p className="text-[0.95rem] italic text-tenue">Te faltan {ars(faltaParaGratis)} para el envío gratis.</p>}
         <div className="mt-2 flex items-baseline justify-between border-t border-tinta/10 pt-4 text-2xl font-semibold">
           <dt>Total</dt>
           <dd className="tabular-nums">{ars(total)}</dd>
@@ -796,7 +812,7 @@ export function Checkout({
               />
             </Campo>
           </div>
-          {opcionesEnvio.length > 0 ? (
+          {envioPorEmpresas && opcionesEnvio.length > 0 ? (
             <fieldset className="mt-5 flex flex-col overflow-hidden rounded-xl border border-tinta/20 bg-fondo-input">
               <legend className="sr-only">Forma de envío</legend>
               {opcionesEnvio.map((o) => {
@@ -821,7 +837,7 @@ export function Checkout({
             </fieldset>
           ) : null}
           <p className="mt-4 text-base italic text-tenue" aria-live="polite">
-            {opcionesEnvio.length === 0 && !calculandoEnvio && !(cotizado && !cotizado.ok)
+            {!envioPorEmpresas
               ? !provincia
                 ? "Por ahora enviamos únicamente por moto. El día y el horario de entrega los coordinamos por WhatsApp."
                 : envio === null

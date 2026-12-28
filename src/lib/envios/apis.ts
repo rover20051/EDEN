@@ -36,13 +36,57 @@ function masBaratas(lista: Cotizada[]) {
 }
 
 // ── Correo Argentino · API MiCorreo ──────────────────────────────────────────────────────────────────────
-// Credenciales: usuario y clave de la API (las da Correo Argentino al pedir el acceso a la API de MiCorreo) y el
-// número de cliente de MiCorreo (CORREO_ARGENTINO_CUSTOMER_ID). Si no está el número, se averigua con el mail y la
-// clave de la cuenta de MiCorreo. CORREO_ARGENTINO_PRUEBA=1 usa el ambiente de prueba.
+// Según el manual «Correo Argentino: API MiCorreo» (18/05/2026). Credenciales, que da Correo Argentino para cada
+// ambiente (prueba y producción por separado): usuario y clave de la API (CORREO_ARGENTINO_USUARIO y
+// CORREO_ARGENTINO_CLAVE) y el número de cliente de MiCorreo (CORREO_ARGENTINO_CUSTOMER_ID). Si no está el número,
+// se averigua una vez con el mail y la clave de la cuenta de MiCorreo (CORREO_ARGENTINO_EMAIL y
+// CORREO_ARGENTINO_PASSWORD). CORREO_ARGENTINO_PRUEBA=1 usa el ambiente de prueba. Ojo: Correo cotiza desde la
+// sucursal de la cuenta de MiCorreo, aunque igual pide el C. P. de origen.
 const correoBase = () =>
   env("CORREO_ARGENTINO_PRUEBA") === "1" ? "https://apitest.correoargentino.com.ar/micorreo/v1" : "https://api.correoargentino.com.ar/micorreo/v1";
 let correoToken: { valor: string; vence: number } | null = null;
 let correoCliente: string | null = null;
+
+/** Límites de /rates: 1 a 50.000 g, cada lado hasta 200 cm y la suma de los tres hasta 300 cm, todo en enteros. */
+export function medidasCorreo(b: Bulto) {
+  const d = { weight: Math.ceil(b.peso_g), height: Math.ceil(b.alto), width: Math.ceil(b.ancho), length: Math.ceil(b.largo) };
+  const lados = [d.height, d.width, d.length];
+  const entra = d.weight >= 1 && d.weight <= 50000 && lados.every((l) => l >= 1 && l <= 200) && lados.reduce((x, y) => x + y, 0) <= 300;
+  return entra ? d : null;
+}
+
+/** Cuándo vence el token: el "exp" del JWT; si no se puede leer, "expires" (hora de Argentina); si no, 30 minutos. */
+export function venceTokenCorreo(token: string, expires: string | undefined, ahora = Date.now()) {
+  try {
+    const exp = Number(JSON.parse(Buffer.from(token.split(".")[1] ?? "", "base64url").toString("utf8")).exp);
+    if (Number.isFinite(exp) && exp > 0) return exp * 1000;
+  } catch {
+    // sigue con "expires"
+  }
+  const t = expires ? Date.parse(`${expires.trim().replace(" ", "T")}-03:00`) : NaN;
+  return Number.isFinite(t) ? t : ahora + 30 * 60_000;
+}
+
+async function pedirCorreo(ruta: string, cuerpo: unknown, reintento = true): Promise<unknown> {
+  const token = await tokenCorreo();
+  const r = await fetch(`${correoBase()}${ruta}`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+    body: JSON.stringify(cuerpo),
+    signal: AbortSignal.timeout(ESPERA_MS),
+    cache: "no-store",
+  });
+  // Token vencido o rechazado: se pide uno nuevo una sola vez.
+  if (r.status === 401 && reintento) {
+    correoToken = null;
+    return pedirCorreo(ruta, cuerpo, false);
+  }
+  if (!r.ok) {
+    const d = (await r.json().catch(() => null)) as { message?: unknown } | null;
+    throw new Error(`Correo Argentino ${ruta} respondió ${r.status}${d?.message ? `: ${String(d.message).slice(0, 120)}` : ""}`);
+  }
+  return r.json();
+}
 
 async function tokenCorreo() {
   if (correoToken && correoToken.vence > Date.now() + 60_000) return correoToken.valor;
@@ -50,24 +94,35 @@ async function tokenCorreo() {
   const r = await pedir(`${correoBase()}/token`, { method: "POST", headers: { Authorization: `Basic ${basic}` } });
   const d = (await r.json()) as { token?: string; expires?: string };
   if (!d.token) throw new Error("Correo Argentino no devolvió el token");
-  const vence = d.expires ? Date.parse(d.expires.replace(" ", "T")) : NaN;
-  correoToken = { valor: d.token, vence: Number.isFinite(vence) ? vence : Date.now() + 30 * 60_000 };
+  correoToken = { valor: d.token, vence: venceTokenCorreo(d.token, d.expires) };
   return d.token;
 }
 
-async function clienteCorreo(token: string) {
+async function clienteCorreo() {
   const fijo = env("CORREO_ARGENTINO_CUSTOMER_ID");
   if (fijo) return fijo;
   if (correoCliente) return correoCliente;
-  const r = await pedir(`${correoBase()}/users/validate`, {
-    method: "POST",
-    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ email: env("CORREO_ARGENTINO_EMAIL"), password: env("CORREO_ARGENTINO_PASSWORD") }),
-  });
-  const d = (await r.json()) as { customerId?: string | number };
+  const d = (await pedirCorreo("/users/validate", { email: env("CORREO_ARGENTINO_EMAIL"), password: env("CORREO_ARGENTINO_PASSWORD") })) as {
+    customerId?: string | number;
+  };
   if (!d.customerId) throw new Error("Correo Argentino no devolvió el número de cliente");
+  // Es texto con ceros adelante ("0090000025"): no se pasa a número.
   correoCliente = String(d.customerId);
   return correoCliente;
+}
+
+type TarifaCorreo = { deliveredType?: string; productType?: string; price?: unknown; deliveryTimeMin?: unknown; deliveryTimeMax?: unknown };
+
+/** Lee la respuesta de /rates: una tarifa por servicio (D domicilio, S sucursal) y producto (Clásico, Expreso). */
+export function leerTarifasCorreo(d: unknown): Cotizada[] {
+  const lista: Cotizada[] = [];
+  for (const x of ((d as { rates?: TarifaCorreo[] } | null)?.rates ?? []) as TarifaCorreo[]) {
+    const precio = pesos(x.price);
+    const servicio = x.deliveredType === "S" ? "sucursal" : x.deliveredType === "D" ? "domicilio" : null;
+    if (precio && servicio) lista.push({ servicio, precio, dias: diasDe(x.deliveryTimeMin, x.deliveryTimeMax) });
+  }
+  // Si trae Clásico y Expreso, queda el más barato de cada servicio.
+  return masBaratas(lista);
 }
 
 const correoArgentino: Cotizador = {
@@ -75,26 +130,13 @@ const correoArgentino: Cotizador = {
     Boolean(env("CORREO_ARGENTINO_USUARIO") && env("CORREO_ARGENTINO_CLAVE")) &&
     Boolean(env("CORREO_ARGENTINO_CUSTOMER_ID") || (env("CORREO_ARGENTINO_EMAIL") && env("CORREO_ARGENTINO_PASSWORD"))),
   async cotizar(origen, destino, b) {
-    const token = await tokenCorreo();
-    const customerId = await clienteCorreo(token);
-    const r = await pedir(`${correoBase()}/rates`, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        customerId,
-        postalCodeOrigin: origen,
-        postalCodeDestination: destino,
-        dimensions: { weight: b.peso_g, height: b.alto, width: b.ancho, length: b.largo },
-      }),
-    });
-    const d = (await r.json()) as { rates?: { deliveredType?: string; price?: unknown; deliveryTimeMin?: unknown; deliveryTimeMax?: unknown }[] };
-    const lista: Cotizada[] = [];
-    for (const x of d.rates ?? []) {
-      const precio = pesos(x.price);
-      const servicio = x.deliveredType === "S" ? "sucursal" : x.deliveredType === "D" ? "domicilio" : null;
-      if (precio && servicio) lista.push({ servicio, precio, dias: diasDe(x.deliveryTimeMin, x.deliveryTimeMax) });
-    }
-    return masBaratas(lista);
+    const dimensions = medidasCorreo(b);
+    // Fuera de los límites de Correo: el checkout usa su tabla por provincia.
+    if (!dimensions) throw new Error("El paquete supera los límites de Correo Argentino");
+    const customerId = await clienteCorreo();
+    // Sin deliveredType, Correo devuelve a domicilio y a sucursal en la misma respuesta.
+    const d = await pedirCorreo("/rates", { customerId, postalCodeOrigin: origen, postalCodeDestination: destino, dimensions });
+    return leerTarifasCorreo(d);
   },
 };
 

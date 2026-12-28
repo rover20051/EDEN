@@ -88,7 +88,7 @@ export default async function DetallePedido({ params }: PageProps<"/admin/pedido
   ]);
   // Aparte y tolerante: si la base todavía no tiene las columnas del precio especial, el pedido se ve igual.
   const { data: especiales } = await supabase.from("pedido_items").select("id, precio_lista, precio_usd, tipo_cambio").eq("pedido_id", id);
-  // Igual con la empresa de envío que eligió el cliente en la web (migración 0021).
+  // Igual con la empresa de envío que eligió el cliente en la web (migración 0030).
   const { data: envioElegido } = await supabase.from("pedidos").select("envio_empresa, envio_servicio").eq("id", id).maybeSingle();
   const { count: pedidosCliente } = data
     ? await supabase

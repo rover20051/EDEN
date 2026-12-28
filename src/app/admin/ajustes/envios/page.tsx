@@ -15,7 +15,7 @@ export default async function Envios() {
   const { supabase } = await requireAdmin();
   const { data, error } = await supabase.from("ajustes").select("envio_tarifas, envio_gratis_desde").eq("id", 1).maybeSingle();
   const sinMigracion = Boolean(error);
-  // Aparte: sin la migración 0021 la página sigue mostrando la tabla general.
+  // Aparte: sin la migración 0030 la página sigue mostrando la tabla general.
   const { data: nuevo, error: errorNuevo } = await supabase
     .from("ajustes")
     .select("envio_cp_origen, envio_paquetes, envio_empresas")
@@ -46,7 +46,7 @@ export default async function Envios() {
       )}
       {!sinMigracion && sinEmpresas && (
         <p className="rounded-2xl bg-error-container px-4 py-3 font-body-md text-body-sm text-error">
-          Falta correr la migración <b>0021_envios_por_empresa.sql</b> en Supabase: hasta entonces el checkout usa solo la tabla general de abajo.
+          Falta correr la migración <b>0030_envios_por_empresa.sql</b> en Supabase: hasta entonces el checkout usa solo la tabla general de abajo.
         </p>
       )}
 

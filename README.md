@@ -38,13 +38,15 @@ Para entrar a `/admin`, el mail tiene que estar en **Ajustes → Cuentas** y ten
 - Un cambio de modelo es por otro del mismo tipo y conserva el precio cobrado. Una línea nueva entra al precio de hoy. Las piezas de un pack se pueden cambiar de modelo, pero no sacar ni cambiar de cantidad.
 - El total se recalcula (subtotal y Set; el descuento y el envío quedan). Los pagos no se tocan: si el total cambió, el detalle muestra cuánto falta cobrar o hay que devolver. El historial guarda qué había antes, qué quedó, los dos totales y el motivo.
 
-## Envíos por empresa en el checkout (migración 0021)
+## Envíos por empresa en el checkout (migración 0030)
 
-- Quien compra completa provincia y código postal y elige entre las empresas activas (Correo Argentino, Andreani, OCA, Vía Cargo), a domicilio o a sucursal, con el precio a su C. P. El envío elegido se suma al total que paga. Se corre `supabase/migrations/0021_envios_por_empresa.sql` una vez en Supabase → SQL Editor; sin ella el checkout sigue con la tabla general por provincia, como antes.
+- Quien compra completa provincia y código postal y elige entre las empresas activas (Correo Argentino, Andreani, OCA, Vía Cargo), a domicilio o a sucursal, con el precio a su C. P. El envío elegido se suma al total que paga. Se corre `supabase/migrations/0030_envios_por_empresa.sql` una vez en Supabase → SQL Editor; sin ella el checkout sigue con la tabla general por provincia, como antes.
 - Back office → Ajustes → Envíos: activar cada empresa, su tabla por provincia, el C. P. de origen y el peso y las medidas de cada pieza embalada.
 - Cada empresa cotiza en vivo cuando están sus credenciales en Vercel (solo servidor, nunca en el código). Sin credenciales, o si la empresa tarda más de 6 segundos o falla, se usa su tabla por provincia. Si ninguna empresa llega a esa provincia, la tabla general; y si tampoco, se coordina por WhatsApp.
 - Al confirmar, el servidor vuelve a cotizar: si el precio cambió, avisa y no crea el pedido. El "envío gratis desde" deja sin cargo la opción más barata.
 - El pedido guarda la empresa y el servicio elegidos (se ven en el detalle del pedido).
+- Mientras ninguna empresa esté activa en Ajustes → Envíos, el checkout sigue igual que hoy: envío solo por moto, con la tabla general por provincia. La portada y los mails todavía dicen «solo por moto»: cambiarlos es aparte.
+- Correo Argentino (manual «API MiCorreo» del 18/05/2026): pide un token con usuario y clave (Basic), después cotiza con `POST /rates` a domicilio y a sucursal juntos. Límites: 1 a 50.000 g, cada lado hasta 200 cm y la suma hasta 300 cm; si el paquete no entra, usa la tabla. Cotiza desde la sucursal de la cuenta de MiCorreo. Si Correo devuelve 401, pide un token nuevo una vez. Prueba sin servidores de Correo: `node --experimental-strip-types` sobre `src/lib/envios/apis.ts` con respuestas del manual (ver el PR).
 
 | Empresa | Variables en Vercel | De dónde salen |
 |---|---|---|
