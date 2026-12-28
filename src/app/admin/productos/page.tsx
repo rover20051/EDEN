@@ -7,10 +7,11 @@ import type { Espera } from "./espera";
 import { Packs, type PackAdmin } from "./packs";
 import { NuevoProducto } from "./producto";
 import { FormTanda } from "./tanda";
+import { HistoricoVendidos, vendidosPorProducto } from "./vendidos";
 
 const tarjeta = "relative flex flex-col justify-between overflow-hidden rounded-2xl bg-surface-container-lowest p-3 shadow-sm";
 
-type FilaProducto = Omit<ProductoCatalogo, "stock" | "espera" | "foto_url" | "verbo" | "descripcion" | "foto_path" | "categoria_nombre" | "frase" | "medidas" | "fotos_extra"> &
+type FilaProducto = Omit<ProductoCatalogo, "stock" | "vendidas" | "espera" | "foto_url" | "verbo" | "descripcion" | "foto_path" | "categoria_nombre" | "frase" | "medidas" | "fotos_extra"> &
   Partial<Pick<ProductoCatalogo, "verbo" | "descripcion" | "foto_path">>;
 
 const BASE = "id, nombre, tipo, diseno, precio, precio_anterior, etiqueta, activo";
@@ -18,7 +19,7 @@ const BASE = "id, nombre, tipo, diseno, precio, precio_anterior, etiqueta, activ
 export default async function Productos({ searchParams }: PageProps<"/admin/productos">) {
   const { tanda } = await searchParams;
   const { supabase } = await requireAdmin();
-  const [completo, { data: stock }, { data: lotes }, packsRes, { data: espera }, categorias, { data: fichas }, { data: colores }, extras] = await Promise.all([
+  const [completo, { data: stock }, { data: lotes }, packsRes, { data: espera }, categorias, { data: fichas }, { data: colores }, extras, vendidos, variantes] = await Promise.all([
     supabase.from("productos").select(`${BASE}, verbo, descripcion, foto_path`).order("orden").order("nombre"),
     supabase.from("v_stock").select("producto_id, disponibles"),
     supabase
@@ -34,6 +35,9 @@ export default async function Productos({ searchParams }: PageProps<"/admin/prod
     supabase.from("colores").select("id, nombre").order("orden"),
     // Aparte: las fotos extra llegan con la migración 0016; sin ella, la galería no se muestra.
     supabase.from("productos").select("id, fotos_extra"),
+    vendidosPorProducto(supabase),
+    // Aparte: el color de cada producto llega con la migración 0015.
+    supabase.from("productos").select("id, color"),
   ]);
   // Aparte: las hojas de los journals (rayado / liso) llegan con la migración 0019.
   const conHojas = !(await supabase.from("productos").select("hoja").limit(1)).error;
@@ -62,8 +66,10 @@ export default async function Productos({ searchParams }: PageProps<"/admin/prod
     foto_url: urlFotoPublica(p.foto_path),
     fotos_extra: extrasDe.get(p.id) ?? [],
     stock: disp.get(p.id) ?? 0,
+    vendidas: vendidos ? (vendidos.get(p.id) ?? 0) : null,
     espera: esperaPor.get(p.id) ?? [],
   }));
+  const colorDe = new Map((variantes.data ?? []).map((v) => [v.id as string, v.color as string | null]));
   const packs: PackAdmin[] = packsRes.error
     ? []
     : (packsRes.data ?? []).map(({ foto_path, pack_items, ...k }) => ({ ...k, foto_url: urlFotoPublica(foto_path), items: pack_items ?? [] }));
@@ -196,6 +202,11 @@ export default async function Productos({ searchParams }: PageProps<"/admin/prod
           {esperanTotal} {esperanTotal === 1 ? "persona espera" : "personas esperan"} que vuelva algún producto. Tocá el número de la columna “Esperan” para ver quiénes: cuando cargues una tanda les avisamos por mail.
         </p>
       )}
+
+      <HistoricoVendidos
+        productos={vendidos && catalogo.map((p) => ({ id: p.id, nombre: p.nombre, tipo: p.tipo, diseno: p.diseno, color: colorDe.get(p.id) ?? null, vendidas: p.vendidas ?? 0 }))}
+        colores={colores ?? []}
+      />
 
       {!sinMigracion && (
         <Packs

@@ -19,6 +19,8 @@ export type ProductoCatalogo = {
   etiqueta: string | null;
   activo: boolean;
   stock: number;
+  /** Unidades vendidas desde siempre. null: no se pudieron leer los pedidos. */
+  vendidas: number | null;
   verbo: string | null;
   descripcion: string | null;
   frase: string | null;
@@ -137,6 +139,7 @@ function Fila({ p, onEditar, onEspera }: { p: ProductoCatalogo; onEditar: () => 
           {p.stock}
         </span>
       </td>
+      <td className={`px-3 py-1.5 text-center font-code-num text-code-num ${p.vendidas ? "text-primary" : "text-outline"}`}>{p.vendidas ?? "—"}</td>
       <td className="px-3 py-1.5 text-center">
         <button
           type="button"
@@ -210,6 +213,9 @@ export function TablaCatalogo({ productos, galeriaLista = false }: { productos: 
               </th>
               <th className="px-3 py-2">Etiqueta comercial</th>
               <th className="px-3 py-2 text-center">Stock</th>
+              <th className="px-3 py-2 text-center" title="Unidades vendidas desde el primer pedido">
+                Vendidas
+              </th>
               <th className="px-3 py-2 text-center" title="Personas que pidieron que les avisemos cuando vuelva">
                 Esperan
               </th>
